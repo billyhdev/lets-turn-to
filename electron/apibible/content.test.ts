@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest';
+import { htmlToText, parsePassageJson, passageId, pickWanted } from './content';
+
+const ref = { book: 43, chapter: 3, verseStart: 16, verseEnd: 17 };
+
+describe('passage ids', () => {
+  it('builds USFM ids', () => {
+    expect(passageId({ book: 43, chapter: 3, verseStart: 16, verseEnd: 16 })).toBe('JHN.3.16');
+    expect(passageId(ref)).toBe('JHN.3.16-JHN.3.17');
+    expect(passageId({ book: 1, chapter: 1, verseStart: 1, verseEnd: 1 })).toBe('GEN.1.1');
+    expect(passageId({ book: 66, chapter: 22, verseStart: 21, verseEnd: 21 })).toBe('REV.22.21');
+    expect(passageId({ book: 62, chapter: 4, verseStart: 8, verseEnd: 8 })).toBe('1JN.4.8');
+  });
+});
+
+describe('JSON passage content', () => {
+  const content = [
+    {
+      name: 'para',
+      type: 'tag',
+      attrs: { style: 'p' },
+      items: [
+        { name: 'verse', type: 'tag', attrs: { number: '16', style: 'v', sid: 'JHN 3:16' }, items: [{ text: '16', type: 'text' }] },
+        { text: 'For God so loved the world that he gave his one and only Son,', type: 'text', attrs: { verseId: 'JHN.3.16' } },
+        {
+          name: 'note',
+          type: 'note',
+          attrs: { style: 'f', caller: '+' },
+          items: [
+            { name: 'char', type: 'tag', attrs: { style: 'fr' }, items: [{ text: '3:16 ', type: 'text', attrs: { verseId: 'JHN.3.16' } }] },
+            { name: 'char', type: 'tag', attrs: { style: 'ft' }, items: [{ text: 'Or his only begotten Son', type: 'text', attrs: { verseId: 'JHN.3.16' } }] },
+          ],
+        },
+        { text: ' that whoever believes in him shall not perish', type: 'text', attrs: { verseId: 'JHN.3.16' } },
+      ],
+    },
+    {
+      name: 'para',
+      type: 'tag',
+      attrs: { style: 'q1' },
+      items: [{ text: 'but have eternal life.', type: 'text', attrs: { verseId: 'JHN.3.16' } }],
+    },
+    {
+      name: 'para',
+      type: 'tag',
+      attrs: { style: 'p' },
+      items: [
+        { name: 'verse', type: 'tag', attrs: { number: '17', style: 'v', sid: 'JHN 3:17' }, items: [{ text: '17', type: 'text' }] },
+        { text: 'For God did not send his Son into the world to condemn the world.', type: 'text', attrs: { verseId: 'JHN.3.17' } },
+      ],
+    },
+  ];
+
+  it('keeps verse text as given, without numbers or notes, joining paragraphs with a space', () => {
+    const r = parsePassageJson(content, ref);
+    expect(r.verses).toEqual([
+      { verse: 16, text: 'For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.' },
+      { verse: 17, text: 'For God did not send his Son into the world to condemn the world.' },
+    ]);
+  });
+
+  it('collects footnotes by verse, without the origin reference', () => {
+    expect(parsePassageJson(content, ref).footnotes).toEqual([{ verse: 16, text: 'Or his only begotten Son' }]);
+  });
+
+  it('ignores verses outside the passage and odd input', () => {
+    expect(parsePassageJson(content, { ...ref, verseEnd: 16 }).verses.map((v) => v.verse)).toEqual([16]);
+    expect(parsePassageJson(null, ref)).toEqual({ verses: [], footnotes: [] });
+  });
+});
+
+describe('choosing the key’s Bibles', () => {
+  it('prefers abbreviations, then names, English only', () => {
+    const picked = pickWanted([
+      { id: 'a', abbreviation: 'NIV11', name: 'New International Version 2011', language: { id: 'eng' } },
+      { id: 'b', abbreviation: 'NLT', name: 'New Living Translation', language: { id: 'eng' } },
+      { id: 'c', abbreviation: 'xyz', name: 'The Message', language: { id: 'eng' } },
+      { id: 'd', abbreviation: 'NIV', name: 'Nueva Versión Internacional', language: { id: 'spa' } },
+    ]);
+    expect(picked.map((p) => [p.code, p.bible.id])).toEqual([
+      ['NIV', 'a'],
+      ['NLT', 'b'],
+      ['MSG', 'c'],
+    ]);
+  });
+});
+
+describe('notices', () => {
+  it('turns API HTML into plain text', () => {
+    expect(htmlToText('<p>Copyright &copy; 2011 by <b>Biblica, Inc.&reg;</b></p>')).toBe('Copyright © 2011 by Biblica, Inc.®');
+  });
+});

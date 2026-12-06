@@ -263,7 +263,7 @@ describe('bilingual card', () => {
     c.lookup('3 john 1:15');
     expect(live()).toBe('3 John 1:15');
     expect(c.state.live!.texts.map((t) => t.lang)).toEqual(['en']);
-    expect(c.state.notices.at(-1)).toMatch(/English only/);
+    expect(c.state.notices.at(-1)).toMatch(/Left off the screen/);
   });
 
   it('secondary can be set to none', () => {

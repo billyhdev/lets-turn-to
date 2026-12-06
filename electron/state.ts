@@ -7,13 +7,21 @@ export type CardText = {
   translation: string; // code, e.g. 'WEB'
   translationName: string; // display name, e.g. '개역한글'
   verses: { verse: number; text: string }[];
+  /** API.Bible text only: still being fetched. The projector shows nothing until it arrives. */
+  loading?: boolean;
+  /** API.Bible text only: the copyright notice shown under the verse. */
+  notice?: string;
+  /** API.Bible text only: footnotes, for the control window. */
+  footnotes?: { verse: number; text: string }[];
+  /** API.Bible text only: token reported to FUMS each time this text is displayed. */
+  fumsToken?: string;
 };
 
 export type Card = {
   ref: VerseRef;
   /** "John 3:16" and "요한복음 3:16" */
   label: { en: string; ko: string };
-  texts: CardText[]; // English first, Korean beneath when available
+  texts: CardText[]; // in the chosen on-screen order
   heardAs: string;
   confidence: Confidence;
 };
@@ -24,12 +32,11 @@ export type AppState = {
   listening: boolean;
   engineStatus: EngineStatus;
   mode: 'auto' | 'ask';
-  translation: string; // primary (English) code
-  secondary: string | null; // Korean code, or null for none
+  translations: string[]; // codes shown on screen, top to bottom, e.g. ['WEB', 'KRV']
   transcriptTail: string; // last ~200 characters
   context: { book: number; chapter: number } | null;
   pending: Card | null;
-  live: (Card & { page: number; pages: number }) | null;
+  live: (Card & { page: number; pages: number; shownAt: number }) | null; // shownAt: when it went live, to tell displays apart
   blanked: boolean;
   history: VerseRef[]; // most recent first, max 20
   notices: string[]; // newest last, max 5
@@ -41,8 +48,7 @@ export const initialState = (): AppState => ({
   listening: false,
   engineStatus: 'off',
   mode: 'auto',
-  translation: 'WEB',
-  secondary: 'KRV',
+  translations: ['WEB', 'KRV'],
   transcriptTail: '',
   context: null,
   pending: null,
@@ -67,7 +73,7 @@ export type UiCommand =
   | { type: 'blank' }
   | { type: 'clear' }
   | { type: 'showHistory'; index: number }
-  | { type: 'setTranslation'; primary: string; secondary: string | null }
+  | { type: 'setTranslations'; codes: string[] }
   | { type: 'testOutput' }
   | { type: 'pages'; pages: number; pageStarts: number[] }
   | { type: 'level'; level: number };

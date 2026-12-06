@@ -9,7 +9,7 @@ type Display = Awaited<ReturnType<typeof window.stv.listDisplays>>[number];
 type Translation = Awaited<ReturnType<typeof window.stv.listTranslations>>[number];
 
 export function SettingsPanel({ state, onClose }: { state: AppState; onClose: () => void }) {
-  const [s, setS] = useState<(Settings & { hasKey: boolean }) | null>(null);
+  const [s, setS] = useState<(Settings & { hasKey: boolean; hasApiBibleKey: boolean }) | null>(null);
   const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
   const [displays, setDisplays] = useState<Display[]>([]);
   const [translations, setTranslations] = useState<Translation[]>([]);
@@ -27,10 +27,8 @@ export function SettingsPanel({ state, onClose }: { state: AppState; onClose: ()
   if (!s) return null;
   const save = async (p: Partial<Settings>) => {
     const next = await window.stv.setSettings(p);
-    setS({ ...next, hasKey: s.hasKey });
+    setS({ ...next, hasKey: s.hasKey, hasApiBibleKey: s.hasApiBibleKey });
   };
-  const english = translations.filter((t) => t.lang === 'en');
-  const korean = translations.filter((t) => t.lang === 'ko');
 
   return (
     <div className="modal" role="dialog" aria-label="Settings">
@@ -101,36 +99,12 @@ export function SettingsPanel({ state, onClose }: { state: AppState; onClose: ()
           </div>
         </fieldset>
 
-        <fieldset>
-          <legend>Translations</legend>
-          <label>
-            English
-            <select
-              value={state.translation}
-              onChange={(e) => window.stv.send({ type: 'setTranslation', primary: e.target.value, secondary: state.secondary })}
-            >
-              {english.map((t) => (
-                <option key={t.code} value={t.code}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Korean
-            <select
-              value={state.secondary ?? ''}
-              onChange={(e) => window.stv.send({ type: 'setTranslation', primary: state.translation, secondary: e.target.value || null })}
-            >
-              <option value="">None</option>
-              {korean.map((t) => (
-                <option key={t.code} value={t.code}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </fieldset>
+        <ApiBibleSettings hasKey={s.hasApiBibleKey} onChanged={(hasKey) => {
+          setS({ ...s, hasApiBibleKey: hasKey });
+          void window.stv.listTranslations().then(setTranslations);
+        }} />
+
+        <OnScreenSettings state={state} translations={translations} />
 
         <fieldset>
           <legend>Look and behaviour</legend>
@@ -323,6 +297,176 @@ function HideTimingSettings({ s, save }: { s: Settings; save: (p: Partial<Settin
       <div className="row">
         <button onClick={() => void save({ ...TIMING_DEFAULTS })}>Reset these to defaults</button>
       </div>
+    </fieldset>
+  );
+}
+
+type Credit = Awaited<ReturnType<typeof window.stv.apiBibleCredits>>[number];
+
+/** API.Bible key, which translations it gives, the required credit link and the full notices. */
+function ApiBibleSettings({ hasKey, onChanged }: { hasKey: boolean; onChanged: (hasKey: boolean) => void }) {
+  const [key, setKey] = useState('');
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [credits, setCredits] = useState<Credit[]>([]);
+  const [showCredits, setShowCredits] = useState(false);
+
+  const loadCredits = () => void window.stv.apiBibleCredits().then(setCredits);
+  useEffect(loadCredits, []);
+
+  const report = (r: Awaited<ReturnType<typeof window.stv.checkApiBible>>) => {
+    if (!r.ok) setStatus(`Problem: ${r.error}.`);
+    else if (!r.found.length) setStatus('The key works, but it does not include NIV, NLT or MSG.');
+    else setStatus(`Available: ${r.found.join(', ')}.${r.missing.length ? ` Not on this key: ${r.missing.join(', ')}.` : ''}`);
+    loadCredits();
+  };
+  const run = async (f: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await f();
+    } catch (e) {
+      setStatus(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <fieldset>
+      <legend>API.Bible (NIV, NLT, The Message)</legend>
+      <p className="hint">
+        These translations are copyrighted, so they are not stored in the app. Each verse is fetched from API.Bible when it is shown, which
+        needs the internet. Fetched verses are kept encrypted on this Mac for at most 30 days, and are deleted if the key is removed or
+        stops including that translation. Each time one of these verses is shown, an anonymous usage count is sent to API.Bible, as its
+        terms require. At most 25 verses can be shown at a time.
+      </p>
+      <p className="hint">{hasKey ? 'A key is saved. Enter a new one to replace it.' : 'Paste your API.Bible key to turn these on.'}</p>
+      <div className="row">
+        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste API.Bible key" autoComplete="off" />
+        <button
+          disabled={!key.trim() || busy}
+          onClick={() =>
+            void run(async () => {
+              const r = await window.stv.setApiBibleKey(key);
+              setKey('');
+              onChanged(true);
+              report(r);
+            })
+          }
+        >
+          Save key
+        </button>
+        {hasKey && (
+          <>
+            <button disabled={busy} onClick={() => void run(async () => report(await window.stv.checkApiBible()))}>
+              Check again
+            </button>
+            <button
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await window.stv.setApiBibleKey(null);
+                  onChanged(false);
+                  setStatus('Key removed and saved verses deleted.');
+                  loadCredits();
+                })
+              }
+            >
+              Remove key
+            </button>
+          </>
+        )}
+      </div>
+      {busy && <p className="hint">Checking with API.Bible…</p>}
+      {status && <p className="hint">{status}</p>}
+      <p>
+        <a
+          href="https://api.bible"
+          onClick={(e) => {
+            e.preventDefault();
+            void window.stv.openExternal('https://api.bible');
+          }}
+        >
+          Powered by API.Bible
+        </a>
+      </p>
+      {credits.length > 0 && (
+        <div>
+          <button onClick={() => setShowCredits(!showCredits)}>{showCredits ? 'Hide' : 'Show'} copyright notices</button>
+          {showCredits && (
+            <div className="credits">
+              {credits.map((c) => (
+                <div key={c.code}>
+                  <h3>
+                    {c.code}: {c.name}
+                  </h3>
+                  {c.copyright && <p className="hint">{c.copyright}</p>}
+                  {c.info && <p className="hint">{c.info}</p>}
+                  <p className="hint">{c.publisherSite}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
+/** Which translations appear on the projector, and in what order (top to bottom). */
+function OnScreenSettings({ state, translations }: { state: AppState; translations: Translation[] }) {
+  const shown = state.translations.filter((c) => translations.some((t) => t.code === c));
+  const hidden = translations.filter((t) => !shown.includes(t.code));
+  const byCode = new Map(translations.map((t) => [t.code, t]));
+  const set = (codes: string[]) => window.stv.send({ type: 'setTranslations', codes });
+  const move = (i: number, d: -1 | 1) => {
+    const next = [...shown];
+    const j = i + d;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j]!, next[i]!];
+    set(next);
+  };
+  const lang = (t?: Translation) => (t ? `${t.lang === 'ko' ? 'Korean' : 'English'}${t.remote ? ', API.Bible' : ''}` : '');
+
+  return (
+    <fieldset>
+      <legend>On screen</legend>
+      <p className="hint">
+        Tick each translation to show on the projector. They appear top to bottom in this order; use the arrows to move one up or down.
+        The first one decides whether a verse can be shown: if it has no text for that verse, nothing is shown. A translation lower down
+        that lacks the verse is just left off. While the pastor reads, the app follows the first English translation in the list.
+      </p>
+      <ol className="order">
+        {shown.map((code, i) => (
+          <li key={code}>
+            <label className="check">
+              <input type="checkbox" checked disabled={shown.length === 1} onChange={() => set(shown.filter((c) => c !== code))} />
+              {byCode.get(code)?.name ?? code} <span className="hint">({lang(byCode.get(code))})</span>
+            </label>
+            <button aria-label={`Move ${code} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+              ↑
+            </button>
+            <button aria-label={`Move ${code} down`} disabled={i === shown.length - 1} onClick={() => move(i, 1)}>
+              ↓
+            </button>
+          </li>
+        ))}
+      </ol>
+      {hidden.length > 0 && (
+        <>
+          <p className="hint">Not shown:</p>
+          <ul className="order">
+            {hidden.map((t) => (
+              <li key={t.code}>
+                <label className="check">
+                  <input type="checkbox" checked={false} onChange={() => set([...shown, t.code])} />
+                  {t.name} <span className="hint">({lang(t)})</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </fieldset>
   );
 }

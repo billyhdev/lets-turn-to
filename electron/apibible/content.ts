@@ -1,0 +1,154 @@
+// Pure helpers for API.Bible: passage ids and turning a JSON passage into per-verse text.
+// No Electron, no network. The text is never edited: only whitespace between pieces is joined.
+
+import type { VerseRef } from '../../parser/shared/types';
+
+/** USFM book codes for book ids 1 (Genesis) to 66 (Revelation), as API.Bible uses them. */
+export const USFM = [
+  'GEN', 'EXO', 'LEV', 'NUM', 'DEU', 'JOS', 'JDG', 'RUT', '1SA', '2SA', '1KI', '2KI', '1CH', '2CH', 'EZR', 'NEH', 'EST', 'JOB',
+  'PSA', 'PRO', 'ECC', 'SNG', 'ISA', 'JER', 'LAM', 'EZK', 'DAN', 'HOS', 'JOL', 'AMO', 'OBA', 'JON', 'MIC', 'NAM', 'HAB', 'ZEP',
+  'HAG', 'ZEC', 'MAL', 'MAT', 'MRK', 'LUK', 'JHN', 'ACT', 'ROM', '1CO', '2CO', 'GAL', 'EPH', 'PHP', 'COL', '1TH', '2TH', '1TI',
+  '2TI', 'TIT', 'PHM', 'HEB', 'JAS', '1PE', '2PE', '1JN', '2JN', '3JN', 'JUD', 'REV',
+] as const;
+
+/** API.Bible shows at most this many verses at a time (licence terms). */
+export const MAX_REMOTE_VERSES = 25;
+
+export function verseId(book: number, chapter: number, verse: number): string {
+  const code = USFM[book - 1];
+  if (!code) throw new Error(`No book ${book}`);
+  return `${code}.${chapter}.${verse}`;
+}
+
+/** "JHN.3.16" for one verse, "JHN.3.16-JHN.3.18" for a range. */
+export function passageId(ref: VerseRef): string {
+  const a = verseId(ref.book, ref.chapter, ref.verseStart);
+  return ref.verseEnd > ref.verseStart ? `${a}-${verseId(ref.book, ref.chapter, ref.verseEnd)}` : a;
+}
+
+export type Footnote = { verse: number; text: string };
+export type PassageText = { verses: { verse: number; text: string }[]; footnotes: Footnote[] };
+
+type Node = {
+  type?: string;
+  name?: string;
+  text?: string;
+  attrs?: Record<string, unknown>;
+  items?: Node[];
+};
+
+/** Verse number from a verse id such as "JHN.3.16" (or "JHN.3.16-17": the first verse). */
+function verseOf(id: unknown, ref: VerseRef): number | null {
+  if (typeof id !== 'string') return null;
+  const parts = id.split('.');
+  if (parts.length < 3) return null;
+  const n = parseInt(parts[2]!, 10);
+  if (!Number.isFinite(n) || n < ref.verseStart || n > ref.verseEnd) return null;
+  return n;
+}
+
+function textOf(n: Node): string {
+  if (n.type === 'text') return n.text ?? '';
+  return (n.items ?? []).map(textOf).join('');
+}
+
+const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
+
+/**
+ * Reads content-type=json passage content. Verse text comes from text nodes tagged with a verseId;
+ * verse-number tags are skipped; footnotes (note tags) are collected separately, keyed to their verse.
+ */
+export function parsePassageJson(content: unknown, ref: VerseRef): PassageText {
+  const verses = new Map<number, string>();
+  const notes: Footnote[] = [];
+  let current: number | null = null;
+
+  const walk = (n: Node): void => {
+    if (n.type === 'text') {
+      const v = verseOf(n.attrs?.verseId, ref);
+      if (v !== null) {
+        current = v;
+        verses.set(v, (verses.get(v) ?? '') + (n.text ?? ''));
+      }
+      return;
+    }
+    if (n.name === 'verse') {
+      const sid = n.attrs?.sid;
+      if (typeof sid === 'string') {
+        const m = /:(\d+)/.exec(sid);
+        if (m) current = parseInt(m[1]!, 10);
+      }
+      return; // the verse number itself is not text
+    }
+    if (n.name === 'note') {
+      const first = (n.items ?? []).find((i) => i.attrs?.verseId);
+      const v = verseOf(first?.attrs?.verseId, ref) ?? current;
+      // Drop the leading "3:16" origin reference (style fr); keep the note text as given.
+      const body = (n.items ?? []).filter((i) => i.attrs?.style !== 'fr').map(textOf).join('');
+      const text = tidy(body);
+      if (v !== null && text) notes.push({ verse: v, text });
+      return;
+    }
+    for (const c of n.items ?? []) walk(c);
+    // Separate paragraphs and poetry lines by a space so words do not run together.
+    if (n.name === 'para' && current !== null) verses.set(current, (verses.get(current) ?? '') + ' ');
+  };
+
+  if (Array.isArray(content)) for (const n of content as Node[]) walk(n);
+  return {
+    verses: [...verses.entries()]
+      .map(([verse, text]) => ({ verse, text: tidy(text) }))
+      .filter((v) => v.text)
+      .sort((a, b) => a.verse - b.verse),
+    footnotes: notes,
+  };
+}
+
+/** API.Bible info fields are HTML; the credits view shows plain text. */
+export function htmlToText(html: string): string {
+  return tidy(
+    html
+      .replace(/<\s*br\s*\/?>/gi, '\n')
+      .replace(/<\/p>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&copy;/g, '©')
+      .replace(/&reg;/g, '®')
+      .replace(/&trade;/g, '™'),
+  );
+}
+
+/** The translations Billy's key is expected to include, and how to recognise them in /bibles. */
+export const WANTED = [
+  { code: 'NIV', abbreviations: ['NIV', 'NIV11', 'NIV2011'], name: /new international version/i, publisherSite: 'Biblica.com' },
+  { code: 'NLT', abbreviations: ['NLT', 'NLT15'], name: /new living translation/i, publisherSite: 'Tyndale.com' },
+  { code: 'MSG', abbreviations: ['MSG', 'TM'], name: /\bmessage\b/i, publisherSite: 'NavPress.com' },
+] as const;
+
+export type BibleSummary = {
+  id: string;
+  abbreviation?: string;
+  abbreviationLocal?: string;
+  name?: string;
+  nameLocal?: string;
+  language?: { id?: string };
+};
+
+/** Picks the key's Bible for each wanted translation: an exact abbreviation first, then the name. */
+export function pickWanted(bibles: BibleSummary[]): { code: string; bible: BibleSummary }[] {
+  const out: { code: string; bible: BibleSummary }[] = [];
+  const abbr = (b: BibleSummary) => [b.abbreviation, b.abbreviationLocal].map((x) => (x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+  const english = bibles.filter((b) => !b.language?.id || b.language.id === 'eng');
+  for (const w of WANTED) {
+    const byAbbr = english.find((b) => abbr(b).some((a) => (w.abbreviations as readonly string[]).includes(a)));
+    const byName = english.find((b) => w.name.test(b.name ?? '') || w.name.test(b.nameLocal ?? ''));
+    const bible = byAbbr ?? byName;
+    if (bible) out.push({ code: w.code, bible });
+  }
+  return out;
+}

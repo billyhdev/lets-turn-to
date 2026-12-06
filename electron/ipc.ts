@@ -1,18 +1,32 @@
 // IPC between the windows and the main process, plus the listening session:
 // speech engine lifecycle, silence gate, silence auto-stop and the schedule.
 
-import { BrowserWindow, ipcMain, screen } from 'electron';
-import type { BibleStore } from './bible/store';
+import { BrowserWindow, ipcMain, screen, shell } from 'electron';
+import { type RemoteBibles, describeError } from './apibible/remote';
+import type { CompositeBible } from './bible/composite';
 import type { Controller } from './controller';
 import { DeepgramEngine } from './speech/deepgram';
 import type { SpeechEngine } from './speech/engine';
 import { en } from '../parser/en';
-import { HIDE_TIMING_KEYS, getApiKey, hasApiKey, hideTimingFrom, loadSettings, saveSettings, setApiKey, type Settings } from './settings';
+import {
+  HIDE_TIMING_KEYS,
+  displayTranslationsFrom,
+  getApiKey,
+  hasApiBibleKey,
+  hasApiKey,
+  hideTimingFrom,
+  loadSettings,
+  saveSettings,
+  setApiBibleKey,
+  setApiKey,
+  type Settings,
+} from './settings';
 import type { UiCommand } from './state';
 
 export type Session = {
   controller: Controller;
-  bible: BibleStore;
+  bible: CompositeBible;
+  remote: RemoteBibles;
   operator: () => BrowserWindow | null;
   overlay: () => BrowserWindow | null;
   rebuildOverlay: () => void;
@@ -101,9 +115,9 @@ export function wireIpc(s: Session): void {
       case 'showHistory':
         controller.showHistory(cmd.index);
         break;
-      case 'setTranslation':
-        controller.setTranslation(cmd.primary, cmd.secondary);
-        saveSettings({ translation: cmd.primary, secondary: cmd.secondary });
+      case 'setTranslations':
+        controller.setTranslations(cmd.codes);
+        saveSettings({ displayTranslations: cmd.codes });
         break;
       case 'testOutput':
         controller.lookup('john 3:16');
@@ -135,7 +149,7 @@ export function wireIpc(s: Session): void {
     }
   });
 
-  ipcMain.handle('settings:get', () => ({ ...loadSettings(), hasKey: hasApiKey() }));
+  ipcMain.handle('settings:get', () => ({ ...loadSettings(), hasKey: hasApiKey(), hasApiBibleKey: hasApiBibleKey() }));
   ipcMain.handle('settings:set', (_ev, patch: Partial<Settings>) => {
     const next = saveSettings(patch);
     cached = null;
@@ -153,7 +167,33 @@ export function wireIpc(s: Session): void {
       primary: d.id === screen.getPrimaryDisplay().id,
     })),
   );
-  ipcMain.handle('translations:list', () => s.bible.translations().map(({ code, name, lang }) => ({ code, name, lang })));
+  ipcMain.handle('translations:list', () => s.bible.translations());
+
+  // API.Bible: the key goes in encrypted and never comes back out; saved verses are cleared on any change.
+  const checkApiBible = async (): Promise<{ ok: boolean; found: string[]; missing: string[]; error?: string }> => {
+    try {
+      const r = await s.remote.refresh();
+      return { ok: true, ...r };
+    } catch (e) {
+      return { ok: false, found: s.remote.list().map((t) => t.code), missing: [], error: describeError(e) };
+    } finally {
+      controller.setTranslations(displayTranslationsFrom(loadSettings()));
+    }
+  };
+  ipcMain.handle('apibible:setKey', async (_ev, key: string | null) => {
+    setApiBibleKey(key);
+    s.remote.clearCache();
+    return checkApiBible();
+  });
+  ipcMain.handle('apibible:check', () => checkApiBible());
+  ipcMain.handle('apibible:credits', () =>
+    s.remote.list().map(({ code, name, copyright, info, publisherSite }) => ({ code, name, copyright, info, publisherSite })),
+  );
+  // Only these sites open in the browser (Powered by API.Bible, publisher links).
+  const EXTERNAL = ['https://api.bible', 'https://www.biblica.com', 'https://www.tyndale.com', 'https://www.navpress.com'];
+  ipcMain.handle('openExternal', (_ev, url: string) => {
+    if (EXTERNAL.some((x) => url === x || url.startsWith(`${x}/`))) void shell.openExternal(url);
+  });
 
   // Schedule: start inside a slot, stop when it ends (only if the schedule started it).
   setInterval(() => {

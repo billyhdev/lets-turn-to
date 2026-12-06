@@ -1,13 +1,16 @@
 // Main process: windows, menu-bar presence, display handling, and wiring.
 // All logic lives here or in modules it owns; the windows only capture audio and draw state.
 
-import { BrowserWindow, Menu, Tray, app, globalShortcut, nativeImage, screen } from 'electron';
-import { existsSync } from 'node:fs';
+import { BrowserWindow, Menu, Tray, app, globalShortcut, nativeImage, safeStorage, screen } from 'electron';
+import { randomUUID } from 'node:crypto';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { RemoteBibles, describeError } from './apibible/remote';
+import { CompositeBible } from './bible/composite';
 import { BibleStore } from './bible/store';
 import { Controller } from './controller';
 import { en } from '../parser/en';
-import { hideTimingFrom, loadSettings, type Settings } from './settings';
+import { displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings } from './settings';
 import { wireIpc, type Session } from './ipc';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
@@ -81,13 +84,51 @@ function main(): void {
 
   const dbPath = [join(ROOT, 'data', 'bible.sqlite'), join(process.resourcesPath ?? '', 'bible.sqlite')].find((p) => existsSync(p));
   if (!dbPath) throw new Error('bible.sqlite not found. Run "npm run db:build" first.');
-  const bible = new BibleStore(dbPath);
+  const local = new BibleStore(dbPath);
   const settings = loadSettings();
+  let deviceId = settings.fumsDeviceId;
+  if (!deviceId) {
+    deviceId = randomUUID();
+    saveSettings({ fumsDeviceId: deviceId });
+  }
+  const cacheFile = join(app.getPath('userData'), 'apibible-cache.bin');
+  const remote = new RemoteBibles({
+    getKey: getApiBibleKey,
+    fetch: (input, init) => fetch(input, init),
+    now: () => Date.now(),
+    readCache: () => (existsSync(cacheFile) ? readFileSync(cacheFile, 'utf8') : null),
+    writeCache: (data) => (data === null ? rmSync(cacheFile, { force: true }) : writeFileSync(cacheFile, data)),
+    encrypt: (text) => {
+      if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is not available');
+      return safeStorage.encryptString(text).toString('base64');
+    },
+    decrypt: (blob) => safeStorage.decryptString(Buffer.from(blob, 'base64')),
+    loadTranslations: () => loadSettings().apiBibleTranslations ?? [],
+    saveTranslations: (t) => void saveSettings({ apiBibleTranslations: t }),
+    deviceId,
+    log: (m) => console.warn(m),
+  });
+  const bible = new CompositeBible(local, remote);
   app.setLoginItemSettings({ openAtLogin: settings.openAtLogin });
 
+  // FUMS: report each display of API.Bible text once, when it is actually on the projector.
+  let reportedFor = -1;
+  const reported = new Set<string>();
+  const reportUsage = () => {
+    const live = controller.state.live;
+    if (!live || controller.state.blanked || live.texts.some((t) => t.loading)) return;
+    if (live.shownAt !== reportedFor) {
+      reportedFor = live.shownAt;
+      reported.clear();
+    }
+    const fresh = live.texts.filter((t) => t.fumsToken && !reported.has(t.translation));
+    for (const t of fresh) reported.add(t.translation);
+    if (fresh.length) void remote.reportDisplay(fresh.map((t) => t.fumsToken!));
+  };
   const broadcast = () => {
     for (const w of [operator, overlay]) if (w && !w.isDestroyed()) w.webContents.send('state', controller.state);
     updateTray();
+    reportUsage();
   };
   const controller = new Controller({
     bible,
@@ -95,12 +136,26 @@ function main(): void {
     onState: broadcast,
     dismissPhrases: settings.dismissPhrases,
     hideTiming: hideTimingFrom(settings),
-    initial: { mode: settings.mode, translation: settings.translation, secondary: settings.secondary },
+    onNeedRemote: (code, ref) => {
+      remote.fetchPassage(code, ref).then(
+        (r) => controller.fillRemote(code, ref, r),
+        (e: unknown) => controller.fillRemote(code, ref, { error: describeError(e) }),
+      );
+    },
+    initial: { mode: settings.mode, translations: displayTranslationsFrom(settings) },
   });
+  // Check the key's translations at startup; the last known list is used until then.
+  if (getApiBibleKey()) {
+    remote.refresh().then(
+      () => controller.setTranslations(displayTranslationsFrom(loadSettings())),
+      (e: unknown) => controller.notice(`API.Bible check failed: ${describeError(e)}. Using the translations found last time.`),
+    );
+  }
   controllerRef = controller;
   const session: Session = {
     controller,
     bible,
+    remote,
     operator: () => operator,
     overlay: () => overlay,
     rebuildOverlay,

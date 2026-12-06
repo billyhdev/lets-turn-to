@@ -195,17 +195,39 @@ function CardView({ card }: { card: Card }) {
         {card.label.en}
         {card.texts.some((t) => t.lang === 'ko') && <span className="ko"> · {card.label.ko}</span>}
       </div>
-      {card.texts.map((t) => (
-        <p key={t.translation} className={`verse ${t.lang}`}>
-          {t.verses.map((v) => (
-            <span key={v.verse}>
-              <sup>{v.verse}</sup>
-              {v.text}{' '}
-            </span>
-          ))}
-          <span className="tr">{t.translationName}</span>
-        </p>
-      ))}
+      {card.texts.map((t) =>
+        t.loading ? (
+          <p key={t.translation} className="verse loading">
+            Getting {t.translationName} from API.Bible…
+          </p>
+        ) : (
+          <div key={t.translation}>
+            <p className={`verse ${t.lang}`}>
+              {t.verses.map((v) => (
+                <span key={v.verse}>
+                  <sup>{v.verse}</sup>
+                  {v.text}{' '}
+                </span>
+              ))}
+              <span className="tr">{t.translationName}</span>
+            </p>
+            {t.footnotes && t.footnotes.length > 0 && (
+              <details>
+                <summary className="hint">
+                  {t.translationName} footnotes ({t.footnotes.length})
+                </summary>
+                <ol className="footnotes">
+                  {t.footnotes.map((f, i) => (
+                    <li key={i}>
+                      <strong>v{f.verse}</strong> {f.text}
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
+          </div>
+        ),
+      )}
     </div>
   );
 }

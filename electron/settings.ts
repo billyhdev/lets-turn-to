@@ -3,6 +3,7 @@
 import { app, safeStorage } from 'electron';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { RemoteTranslation } from './apibible/remote';
 import type { HideTiming } from './readalong';
 
 export type ScheduleSlot = { day: number; start: string; end: string }; // day 0 = Sunday, times "HH:MM"
@@ -12,6 +13,8 @@ export type Settings = {
   outputDisplay: { id: number; bounds: { x: number; y: number; width: number; height: number } } | null;
   translation: string;
   secondary: string | null;
+  /** Translations on screen, top to bottom. Null until first changed: then [translation, secondary]. */
+  displayTranslations: string[] | null;
   mode: 'auto' | 'ask';
   fontSize: number; // px at 1080p, starting size for auto-fit
   minFontSize: number;
@@ -33,6 +36,10 @@ export type Settings = {
   overlayWindowType: 'default' | 'panel'; // spike variant for full-screen layering
   numerals: boolean;
   endpointingMs: number;
+  /** NIV, NLT, MSG etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
+  apiBibleTranslations: RemoteTranslation[];
+  /** Anonymous id for API.Bible usage reporting (FUMS). Random, not tied to any person. */
+  fumsDeviceId: string | null;
 };
 
 export const defaultSettings = (): Settings => ({
@@ -40,6 +47,7 @@ export const defaultSettings = (): Settings => ({
   outputDisplay: null,
   translation: 'WEB',
   secondary: 'KRV',
+  displayTranslations: null,
   mode: 'auto',
   fontSize: 56,
   minFontSize: 32,
@@ -60,9 +68,11 @@ export const defaultSettings = (): Settings => ({
   overlayWindowType: 'default',
   numerals: false,
   endpointingMs: 300,
+  apiBibleTranslations: [],
+  fumsDeviceId: null,
 });
 
-type Stored = Settings & { deepgramKeyEnc?: string };
+type Stored = Settings & { deepgramKeyEnc?: string; apiBibleKeyEnc?: string };
 
 const file = () => join(app.getPath('userData'), 'settings.json');
 
@@ -76,14 +86,14 @@ function readStored(): Stored {
 }
 
 export function loadSettings(): Settings {
-  const { deepgramKeyEnc: _omit, ...s } = readStored();
+  const { deepgramKeyEnc: _omit, apiBibleKeyEnc: _omit2, ...s } = readStored();
   return s;
 }
 
 export function saveSettings(patch: Partial<Settings>): Settings {
   const next = { ...readStored(), ...patch };
   writeFileSync(file(), JSON.stringify(next, null, 2));
-  const { deepgramKeyEnc: _omit, ...s } = next;
+  const { deepgramKeyEnc: _omit, apiBibleKeyEnc: _omit2, ...s } = next;
   return s;
 }
 
@@ -130,4 +140,38 @@ export function hideTimingFrom(s: Settings): HideTiming {
     minMs,
     maxMs: Math.max(minMs, sec('hideTimerMaxSeconds')),
   };
+}
+
+// ---------------------------------------------------------------- API.Bible key (encrypted like the Deepgram key)
+
+export function hasApiBibleKey(): boolean {
+  return !!readStored().apiBibleKeyEnc;
+}
+
+/** Saves the key, or removes it when key is null or blank. */
+export function setApiBibleKey(key: string | null): void {
+  const stored = readStored();
+  if (!key || !key.trim()) {
+    delete stored.apiBibleKeyEnc;
+  } else {
+    if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is not available on this machine.');
+    stored.apiBibleKeyEnc = safeStorage.encryptString(key.trim()).toString('base64');
+  }
+  writeFileSync(file(), JSON.stringify(stored, null, 2));
+}
+
+export function getApiBibleKey(): string | null {
+  const enc = readStored().apiBibleKeyEnc;
+  if (!enc) return null;
+  try {
+    return safeStorage.decryptString(Buffer.from(enc, 'base64'));
+  } catch {
+    return null;
+  }
+}
+
+/** The on-screen translation order, from the newer list or the original English + Korean pair. */
+export function displayTranslationsFrom(s: Settings): string[] {
+  if (s.displayTranslations?.length) return s.displayTranslations;
+  return [s.translation, s.secondary].filter((c): c is string => !!c);
 }

@@ -8,6 +8,7 @@ import { formatRef, isValidRef, sameRef } from '../parser/shared/books';
 import { tokensFromText } from '../parser/en/normalise';
 import type { TranscriptEvent } from './speech/engine';
 import { type AppState, type Card, type CardText, initialState } from './state';
+import { MAX_REMOTE_VERSES } from './apibible/content';
 import { DEFAULT_HIDE_TIMING, type HideTiming, ReadAlong, hideAfterMs, words } from './readalong';
 
 export const SETTLE_MS = 600;
@@ -25,6 +26,10 @@ const TAIL_CHARS = 200;
 export interface BibleSource extends Counts {
   getVerses(translation: string, ref: VerseRef): { verse: number; text: string }[];
   translations(): { code: string; name: string; lang: 'en' | 'ko' }[];
+  /** True for API.Bible translations, which are fetched when shown. */
+  isRemote?(translation: string): boolean;
+  /** Cached API.Bible text for ref, or null if it must be fetched. */
+  remoteCached?(translation: string, ref: VerseRef): RemoteCardText | null;
 }
 
 export interface Clock {
@@ -48,6 +53,8 @@ export type ControllerOptions = {
   dismissPhrases?: string[];
   /** When a live verse hides. Defaults to DEFAULT_HIDE_TIMING. */
   hideTiming?: HideTiming;
+  /** Called when a card needs API.Bible text that is not cached; answer with fillRemote. */
+  onNeedRemote?: (translation: string, ref: VerseRef) => void;
   initial?: Partial<AppState>;
 };
 
@@ -64,6 +71,7 @@ export class Controller {
   private readonly onState: (s: AppState) => void;
   private readonly dismissPhrases: string[];
   private hideTiming: HideTiming;
+  private readonly onNeedRemote: (translation: string, ref: VerseRef) => void;
 
   // transcript buffer
   private finals: Token[] = [];
@@ -90,14 +98,19 @@ export class Controller {
     this.onState = o.onState ?? (() => {});
     this.dismissPhrases = (o.dismissPhrases ?? []).map((p) => words(p).join(' ')).filter(Boolean);
     this.hideTiming = o.hideTiming ?? DEFAULT_HIDE_TIMING;
+    this.onNeedRemote = o.onNeedRemote ?? (() => {});
     this.state = { ...initialState(), ...o.initial };
-    // Fall back to translations that exist (WEB may not have been imported).
+    // Keep only translations that exist (WEB may not have been imported; the API.Bible key may be gone).
+    this.state.translations = this.usable(this.state.translations);
+  }
+
+  /** The chosen translations that exist, in order; the first English one if none do. */
+  private usable(codes: string[]): string[] {
     const available = this.bible.translations();
-    if (!available.some((t) => t.code === this.state.translation)) {
-      const firstEn = available.find((t) => t.lang === 'en');
-      if (firstEn) this.state.translation = firstEn.code;
-    }
-    if (this.state.secondary && !available.some((t) => t.code === this.state.secondary)) this.state.secondary = null;
+    const ok = [...new Set(codes)].filter((c) => available.some((t) => t.code === c));
+    if (ok.length) return ok;
+    const firstEn = available.find((t) => t.lang === 'en' && !this.bible.isRemote?.(t.code)) ?? available[0];
+    return firstEn ? [firstEn.code] : [];
   }
 
   // ---------------------------------------------------------------- transcript
@@ -362,34 +375,59 @@ export class Controller {
 
   // ---------------------------------------------------------------- cards
 
-  /** Builds a card, or returns null if the primary translation lacks any verse of ref. */
+  /**
+   * Builds a card with the chosen translations in their on-screen order. Returns null if the first
+   * translation lacks any verse of ref; a later one that lacks a verse is left off (never mismatched).
+   * API.Bible texts not yet cached are marked loading and requested (see fillRemote).
+   */
   private card(ref: VerseRef, heardAs: string, confidence: 'high' | 'low'): Card | null {
     const names = new Map(this.bible.translations().map((t) => [t.code, t]));
     const texts: CardText[] = [];
     const want = ref.verseEnd - ref.verseStart + 1;
-    const primary = this.bible.getVerses(this.state.translation, ref);
-    const p = names.get(this.state.translation);
-    if (primary.length !== want) {
-      this.notice(`${p?.name ?? this.state.translation} has no text for part of ${formatRef(ref)}; not shown.`);
-      return null;
-    }
-    texts.push({ lang: p?.lang ?? 'en', translation: this.state.translation, translationName: p?.name ?? this.state.translation, verses: primary });
-    if (this.state.secondary) {
-      const sec = this.bible.getVerses(this.state.secondary, ref);
-      const s = names.get(this.state.secondary);
-      if (sec.length === want) {
-        texts.push({ lang: s?.lang ?? 'ko', translation: this.state.secondary, translationName: s?.name ?? this.state.secondary, verses: sec });
-      } else {
-        // Never show mismatched verses side by side.
-        this.notice(`${s?.name ?? this.state.secondary} has no text for part of ${formatRef(ref)}; showing English only.`);
+    const requests: string[] = [];
+    for (const [i, code] of this.state.translations.entries()) {
+      const info = names.get(code);
+      const name = info?.name ?? code;
+      const missing = (why: string) => {
+        if (i === 0) this.notice(`${why} Not shown.`);
+        else this.notice(`${why} Left off the screen.`);
+      };
+      if (this.bible.isRemote?.(code)) {
+        if (want > MAX_REMOTE_VERSES) {
+          missing(`${code} can show at most ${MAX_REMOTE_VERSES} verses at a time; ${formatRef(ref)} is ${want}.`);
+          if (i === 0) return null;
+          continue;
+        }
+        const cached = this.bible.remoteCached?.(code, ref);
+        if (cached && cached.verses.length === want) texts.push(remoteText(code, cached));
+        else {
+          // Shown once the text arrives (fillRemote); the projector waits until then.
+          texts.push({ lang: info?.lang ?? 'en', translation: code, translationName: code, verses: [], loading: true });
+          requests.push(code);
+        }
+        continue;
       }
+      const verses = this.bible.getVerses(code, ref);
+      if (verses.length !== want) {
+        missing(`${name} has no text for part of ${formatRef(ref)}.`);
+        if (i === 0) return null;
+        continue;
+      }
+      texts.push({ lang: info?.lang ?? 'en', translation: code, translationName: name, verses });
     }
+    if (!texts.length) return null;
+    for (const code of requests) this.onNeedRemote(code, ref);
     return { ref, label: { en: formatRef(ref, 'en'), ko: formatRef(ref, 'ko') }, texts, heardAs, confidence };
   }
 
   private putLive(card: Card, keepPage = false): void {
     const prev = this.state.live;
-    this.state.live = { ...card, page: keepPage && prev ? prev.page : 1, pages: keepPage && prev ? prev.pages : 1 };
+    this.state.live = {
+      ...card,
+      page: keepPage && prev ? prev.page : 1,
+      pages: keepPage && prev ? prev.pages : 1,
+      shownAt: this.clock.now(),
+    };
     if (!this.state.history.length || !sameRef(this.state.history[0], card.ref)) {
       this.state.history = [card.ref, ...this.state.history].slice(0, HISTORY_MAX);
     }
@@ -398,8 +436,60 @@ export class Controller {
     this.lastShownAt = this.clock.now();
     this.ctx = { book: card.ref.book, chapter: card.ref.chapter, lastVerse: card.ref.verseEnd, low: false };
     this.pageStarts = [];
-    this.readAlong = new ReadAlong(card.texts[0]?.verses ?? []);
+    this.readAlong = new ReadAlong(readingText(card));
     this.armHideTimer();
+  }
+
+  // ---------------------------------------------------------------- API.Bible text
+
+  /**
+   * API.Bible text arrived (or failed) for cards waiting on it. On failure, or if verses are missing,
+   * the text is replaced by a built-in English translation not already on the card, or left off.
+   */
+  fillRemote(translation: string, ref: VerseRef, result: RemoteCardText | { error: string }): void {
+    const want = ref.verseEnd - ref.verseStart + 1;
+    const slot = (c: Card | null) =>
+      c && sameRef(c.ref, ref) ? c.texts.findIndex((t) => t.translation === translation && t.loading) : -1;
+    const liveAt = slot(this.state.live);
+    const pendingAt = slot(this.state.pending);
+    if (liveAt < 0 && pendingAt < 0) return;
+
+    const ok = !('error' in result) && result.verses.length === want;
+    const replacement = (card: Card): CardText | null => {
+      if (ok) return remoteText(translation, result as RemoteCardText);
+      const fallback = this.bible
+        .translations()
+        .find((t) => t.lang === 'en' && !this.bible.isRemote?.(t.code) && !card.texts.some((x) => x.translation === t.code));
+      const verses = fallback ? this.bible.getVerses(fallback.code, ref) : [];
+      return fallback && verses.length === want ? { lang: 'en', translation: fallback.code, translationName: fallback.name, verses } : null;
+    };
+    const apply = (card: Card, at: number): boolean => {
+      const t = replacement(card);
+      if (t) card.texts[at] = t;
+      else card.texts.splice(at, 1);
+      return card.texts.length > 0;
+    };
+
+    if (!ok) {
+      const why = 'error' in result ? result.error : `${translation} has no text for part of ${formatRef(ref)}`;
+      const sample = this.state.live && liveAt >= 0 ? this.state.live : this.state.pending!;
+      const t = replacement(sample);
+      this.notice(`Could not show ${translation} for ${formatRef(ref)}: ${why}.${t ? ` Showing ${t.translationName} instead.` : ''}`);
+    }
+
+    const live = this.state.live;
+    if (live && liveAt >= 0) {
+      if (apply(live, liveAt)) {
+        live.page = 1;
+        live.pages = 1;
+        this.pageStarts = [];
+        this.readAlong = new ReadAlong(readingText(live));
+        this.armHideTimer();
+      } else this.clear();
+    }
+    const pending = this.state.pending;
+    if (pending && pendingAt >= 0 && !apply(pending, pendingAt)) this.state.pending = null;
+    this.emit();
   }
 
   // ---------------------------------------------------------------- hiding
@@ -533,9 +623,9 @@ export class Controller {
     this.emit();
   }
 
-  setTranslation(primary: string, secondary: string | null): void {
-    this.state.translation = primary;
-    this.state.secondary = secondary;
+  /** Which translations appear on screen, top to bottom. Rebuilds the cards on screen and waiting. */
+  setTranslations(codes: string[]): void {
+    this.state.translations = this.usable(codes);
     if (this.state.live) {
       const card = this.card(this.state.live.ref, this.state.live.heardAs, this.state.live.confidence);
       if (card) this.putLive(card);
@@ -543,6 +633,11 @@ export class Controller {
     }
     if (this.state.pending) this.state.pending = this.card(this.state.pending.ref, this.state.pending.heardAs, this.state.pending.confidence);
     this.emit();
+  }
+
+  /** English translation above an optional Korean one (the original two-language setting). */
+  setTranslation(primary: string, secondary: string | null): void {
+    this.setTranslations(secondary ? [primary, secondary] : [primary]);
   }
 
   /** The output window reports how the live card was split into pages. */
@@ -611,4 +706,30 @@ export function stepRef(ref: VerseRef, action: 'next' | 'previous', counts: Coun
     return { ...ref, chapter: ref.chapter - 1, verseStart: n, verseEnd: n };
   }
   return null;
+}
+
+/** API.Bible text as the controller needs it. */
+export type RemoteCardText = {
+  verses: { verse: number; text: string }[];
+  footnotes: { verse: number; text: string }[];
+  copyright: string;
+  fumsToken: string;
+};
+
+function remoteText(code: string, r: RemoteCardText): CardText {
+  return {
+    lang: 'en',
+    translation: code,
+    translationName: code, // the abbreviation goes with every verse
+    verses: r.verses,
+    notice: r.copyright || undefined,
+    footnotes: r.footnotes.length ? r.footnotes : undefined,
+    fumsToken: r.fumsToken || undefined,
+  };
+}
+
+/** The text the pastor is expected to read aloud: the first English one that has arrived. */
+function readingText(card: Card): { verse: number; text: string }[] {
+  const ready = card.texts.filter((t) => !t.loading);
+  return (ready.find((t) => t.lang === 'en') ?? ready[0])?.verses ?? [];
 }

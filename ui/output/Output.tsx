@@ -18,7 +18,8 @@ export function Output() {
     window.stv.onSettings(setSettings);
   }, []);
 
-  const live = state?.live ?? null;
+  // Wait until every API.Bible text has arrived, so a card never appears half filled.
+  const live = state?.live && !state.live.texts.some((t) => t.loading) ? state.live : null;
   const layout = useLayout(live, settings);
   const key = live ? `${live.label.en}|${live.texts.map((t) => t.translation).join(',')}` : '';
 
@@ -68,6 +69,15 @@ function CardFace({ card, verses, size, page, pages, className }: Visible & { cl
           </span>
         )}
       </div>
+      {card.texts.some((t) => t.notice) && (
+        <div className="notice">
+          {card.texts
+            .filter((t) => t.notice)
+            .map((t) => (
+              <div key={t.translation}>{t.notice}</div>
+            ))}
+        </div>
+      )}
     </div>
   );
 }
