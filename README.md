@@ -10,13 +10,13 @@ Built from the plan "Speech-to-Verse: Build Plan" (6 December 2026).
 |---|---|---|
 | M0 Scaffold | **Built, spike not yet run** | Electron + TypeScript (strict) + React/Vite + Vitest + ESLint. Control window, transparent click-through overlay, state broadcast over IPC. The overlay spike must be run on the church Mac (checklist below). |
 | M1 Bible and manual lookup | **Done** | Import script, `bible.sqlite`, store, bilingual card with auto-fit and paging, Blank and Clear. KJV and 개역한글 import from GitHub sources; WEB needs a hand download from eBible.org. |
-| M2 Parser | **Done** | All accepted forms, navigation, corrections. 354 fixture rows (every book), generated round-trip suite (all 66 books, every form), negative suite. |
+| M2 Parser | **Done** | All accepted forms, navigation, corrections. 362 fixture rows (every book), generated round-trip suite (all 66 books, every form), negative suite. |
 | M3 Live speech | **Built, untested against Deepgram** | Audio worklet, device picker, level meter, Deepgram client with keep-alive and reconnect, transcript panel, capture-to-JSON script. Needs a key and a microphone. |
 | M4 Controller | **Built and unit-tested** | Settle, consume, repeat guard, range extension, Auto/Ask, pending card, history, read-along, hide timer, spoken dismissal, schedule, silence gate and auto-stop. |
 | M5 Tuning and rehearsal | Not started | Needs labelled sermons. `npm run replay` is ready. |
 | M2K Korean speech | Not started (deferred by plan) | Parser types are already split into `parser/shared` and `parser/en` for a `parser/ko` pack. |
 
-Tests: `npm test` runs ~1,750 tests (parser fixtures, generated and negative suites, data import, store, controller with a fake clock, Deepgram message mapping).
+Tests: `npm test` runs ~1,770 tests (parser fixtures, generated and negative suites, data import, store, controller with a fake clock, Deepgram message mapping).
 
 ## On the church Mac
 
@@ -93,6 +93,23 @@ scripts/             capture-transcript.ts, replay-report.ts
 - **Corrections need a recently shown or pending verse;** otherwise the replacement is treated as a new reference.
 - The plan's Korean key-term list has "오바댈"; the book is 오바댜. Fix it when the Korean pack is built.
 - Read-along and the hide timer are a first version, to be tuned on recorded sermons.
+
+### Changes from the independent review
+
+An independent review (a separate model that had not written the code) found ways a wrong verse could reach the screen. All are fixed, and each has a regression test in `electron/controller.test.ts` or a fixture row:
+
+- "Verse N" now resolves against the chapter most recently *spoken*, not whatever card is on screen. Previously, live John 3:16 + "turn to psalm twenty three… verse four" showed John 3:4.
+- A verse said in the context of an unconfirmed (low-confidence) reference stays low and waits for Show.
+- The 12-second window trims whole paused segments, so "first john" is never cut down to "john".
+- Interim text fires only after 600 ms **and** a later event that still contains it. A final that ends on "twenty" or "hundred" with no pause waits for the rest of the number. An empty interim retracts the candidate.
+- A lone "next" must be its own whole segment; "the verse before" only counts at the end of a segment; "colon" works as a spoken word; "through verse 18" is a range; "to" with an impossible end just ends the reference.
+- An ambiguous book word with a bare number ("I told Mark three times") no longer sets context; "Mark chapter three" still does.
+- A spoken range extension over 10 verses goes to pending and leaves the single verse up.
+- Deepgram timestamps are offset per connection, so detection keeps working after a reconnect.
+- A card is never built if the primary translation lacks any verse of the reference.
+- A manual Stop, or a silence auto-stop, inside a schedule slot is not undone by the schedule; the schedule does not start without a key.
+- Navigation updates the repeat guard.
+- Every entry point falls back to a translation that exists in the database.
 
 ## Open items
 

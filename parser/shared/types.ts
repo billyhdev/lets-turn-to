@@ -13,18 +13,26 @@ export type Token = {
   segment?: number;
   /** True once the speaker has paused after this segment. */
   segmentClosed?: boolean;
+  /** Number of words in the whole paused segment, once it has closed. */
+  segmentSize?: number;
 };
 
 export type Confidence = 'high' | 'low';
 
 export type Intent =
   | { kind: 'reference'; ref: VerseRef; confidence: Confidence; heardAs: string; startMs: number; endMs: number }
-  | { kind: 'context'; book: number; chapter: number; startMs: number; endMs: number } // chapter named, no verse
+  | { kind: 'context'; book: number; chapter: number; confidence: Confidence; startMs: number; endMs: number } // chapter named, no verse
   | { kind: 'navigate'; action: 'next' | 'previous'; startMs: number; endMs: number }
-  | { kind: 'verseInContext'; verseStart: number; verseEnd: number; confidence: Confidence; heardAs: string; startMs: number; endMs: number }
+  | { kind: 'verseInContext'; book: number; chapter: number; verseStart: number; verseEnd: number; confidence: Confidence; heardAs: string; startMs: number; endMs: number }
   | { kind: 'correction'; replacement: Intent; startMs: number; endMs: number };
 
-export type ParserContext = { book: number | null; chapter: number | null; lastVerse: number | null };
+export type ParserContext = {
+  book: number | null;
+  chapter: number | null;
+  lastVerse: number | null;
+  /** True when the context came from a low-confidence (unconfirmed) reference; verses in it stay low. */
+  low?: boolean;
+};
 
 /** Chapter and verse counts, so the parser can validate without touching SQLite. */
 export interface Counts {

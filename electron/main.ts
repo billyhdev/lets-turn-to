@@ -97,14 +97,6 @@ function main(): void {
     initial: { mode: settings.mode, translation: settings.translation, secondary: settings.secondary },
   });
   controllerRef = controller;
-  // Fall back to the first English translation present if WEB has not been imported.
-  const codes = bible.translations();
-  if (!codes.some((t) => t.code === controller.state.translation)) {
-    const firstEn = codes.find((t) => t.lang === 'en');
-    if (firstEn) controller.state.translation = firstEn.code;
-  }
-  if (controller.state.secondary && !codes.some((t) => t.code === controller.state.secondary)) controller.state.secondary = null;
-
   const session: Session = {
     controller,
     bible,

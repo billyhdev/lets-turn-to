@@ -46,7 +46,8 @@ describe('deepgram', () => {
     });
   });
 
-  it('drops empty interim results', () => {
-    expect(toEvent({ type: 'Results', is_final: false, channel: { alternatives: [{ transcript: '' }] } }, 0)).toBeNull();
+  it('keeps empty interims (they retract the previous interim) and drops empty finals', () => {
+    expect(toEvent({ type: 'Results', is_final: false, channel: { alternatives: [{ transcript: '' }] } }, 0)?.text).toBe('');
+    expect(toEvent({ type: 'Results', is_final: true, channel: { alternatives: [{ transcript: '' }] } }, 0)).toBeNull();
   });
 });

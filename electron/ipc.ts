@@ -25,6 +25,8 @@ export function wireIpc(s: Session): void {
   let engine: SpeechEngine | null = null;
   let lastLoudAt = Date.now();
   let startedBySchedule = false;
+  /** A manual Stop inside a schedule slot holds until that slot ends. */
+  let stoppedInSlot = false;
 
   const audioControl = (action: 'start' | 'stop') => {
     s.operator()?.webContents.send('audio-control', { action, deviceId: loadSettings().inputDeviceId });
@@ -68,6 +70,7 @@ export function wireIpc(s: Session): void {
         void startListening();
         break;
       case 'stop':
+        if (inSchedule(loadSettings().schedule, new Date())) stoppedInSlot = true;
         void stopListening();
         break;
       case 'setMode':
@@ -127,6 +130,7 @@ export function wireIpc(s: Session): void {
       engine.pushAudio(new Int16Array(frame)); // keep short pauses so endpointing still works
     } else if (Date.now() - lastLoudAt > st.silenceStopMinutes * 60_000) {
       controller.notice(`Stopped listening after ${st.silenceStopMinutes} minutes of silence.`);
+      if (inSchedule(loadSettings().schedule, new Date())) stoppedInSlot = true;
       void stopListening();
     }
   });
@@ -153,7 +157,8 @@ export function wireIpc(s: Session): void {
   // Schedule: start inside a slot, stop when it ends (only if the schedule started it).
   setInterval(() => {
     const inSlot = inSchedule(loadSettings().schedule, new Date());
-    if (inSlot && !engine) void startListening(true);
+    if (!inSlot) stoppedInSlot = false;
+    if (inSlot && !engine && !stoppedInSlot && hasApiKey()) void startListening(true);
     if (!inSlot && engine && startedBySchedule) void stopListening();
   }, SCHEDULE_CHECK_MS);
 }

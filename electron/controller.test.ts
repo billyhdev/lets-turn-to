@@ -116,13 +116,36 @@ describe('auto mode', () => {
 });
 
 describe('settle', () => {
-  it('waits 600 ms for an interim-only reference, then fires', () => {
+  it('waits 600 ms for an interim-only reference and a confirming event, then fires', () => {
     say('john three sixteen', { interim: true });
+    clock.advance(300);
+    say('john three sixteen', { interim: true }); // confirms
     expect(live()).toBeNull();
-    clock.advance(SETTLE_MS - 1);
+    clock.advance(SETTLE_MS - 301);
     expect(live()).toBeNull();
     clock.advance(1);
     expect(live()).toBe('John 3:16');
+  });
+
+  it('does not fire on a single interim with no confirming event', () => {
+    say('romans eight twenty', { interim: true });
+    clock.advance(2_000);
+    expect(live()).toBeNull();
+  });
+
+  it('a retracted interim cancels the candidate', () => {
+    say('john three sixteen', { interim: true });
+    clock.advance(300);
+    say('', { interim: true });
+    clock.advance(2_000);
+    expect(live()).toBeNull();
+  });
+
+  it('a final ending on a tens word waits for the rest of the number', () => {
+    say('romans eight twenty', { pause: false });
+    expect(live()).toBeNull();
+    say('eight');
+    expect(live()).toBe('Romans 8:28');
   });
 
   it('fires at once if the text is finalised first', () => {
@@ -137,6 +160,7 @@ describe('settle', () => {
     clock.advance(400);
     say('john three sixteen', { interim: true });
     clock.advance(400);
+    say('john three sixteen', { interim: true });
     expect(live()).toBeNull();
     clock.advance(200);
     expect(live()).toBe('John 3:16');
@@ -300,6 +324,79 @@ describe('hiding', () => {
     c.blank();
     c.clear();
     expect(live()).toBeNull();
+  });
+});
+
+describe('review regressions', () => {
+  it('verse-in-context uses the chapter just named, not the card on screen', () => {
+    say('john three sixteen');
+    say('now turn to psalm twenty three and look at verse four');
+    expect(live()).toBe('Psalms 23:4');
+  });
+
+  it('verse-in-context after an unconfirmed low card stays low', () => {
+    say('habakuk two four');
+    expect(pending()).toBe('Habakkuk 2:4');
+    say('verse five');
+    expect(live()).toBeNull();
+    expect(pending()).toBe('Habakkuk 2:5');
+  });
+
+  it('a live card does not capture "verse N" after a low pending reference', () => {
+    say('john three sixteen');
+    say('genesis 121');
+    expect(pending()).toBe('Genesis 1:21');
+    say('verse two');
+    expect(live()).toBe('John 3:16');
+    expect(pending()).toBe('Genesis 1:2');
+  });
+
+  it('window ageing never turns "first john" into "john"', () => {
+    say('turn to first john chapter four');
+    for (let k = 0; k < 6; k++) say('and so we see what love really means for us');
+    say('verse eight');
+    expect(live()).toBe('1 John 4:8');
+  });
+
+  it('a lone "next" counts the whole segment, not what is left after consumption', () => {
+    say('we will read john three sixteen next', { pause: true });
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('"through verse K" gives a range', () => {
+    say('john three verse sixteen through verse eighteen');
+    expect(live()).toBe('John 3:16-18');
+  });
+
+  it('a long extension goes to pending and leaves the single verse up', () => {
+    say('john three sixteen', { pause: false });
+    clock.advance(500);
+    say('through thirty six');
+    expect(live()).toBe('John 3:16');
+    expect(pending()).toBe('John 3:16-36');
+  });
+
+  it('detection survives the stream clock restarting after a reconnect', () => {
+    audioMs = 2_400_000;
+    say('john three sixteen');
+    c.resetTranscript();
+    audioMs = 0;
+    say('romans eight twenty eight');
+    expect(live()).toBe('Romans 8:28');
+  });
+
+  it('never shows a card whose primary translation lacks a verse', () => {
+    const missing: BibleSource = { ...bible, getVerses: (tr, ref) => (tr === 'WEB' && ref.book === 64 ? [] : bible.getVerses(tr, ref)) };
+    const c2 = new Controller({ bible: missing, pack: en, clock });
+    c2.lookup('3 john 1:14');
+    expect(c2.state.live).toBeNull();
+  });
+
+  it('the repeat guard follows navigation', () => {
+    say('john three sixteen');
+    say('next verse');
+    say('john three sixteen');
+    expect(live()).toBe('John 3:16');
   });
 });
 

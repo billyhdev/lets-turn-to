@@ -21,6 +21,7 @@ export type NTok = {
   final: boolean;
   segment?: number;
   segmentClosed?: boolean;
+  segmentSize?: number;
 };
 
 const PREFIX_WORDS: Record<string, number> = {
@@ -44,7 +45,15 @@ export function normalise(tokens: Token[]): NTok[] {
   const words: NTok[] = [];
   for (const t of tokens) {
     for (const w of splitRaw(t.text)) {
-      words.push({ text: w, startMs: t.startMs, endMs: t.endMs, final: t.final, segment: t.segment, segmentClosed: t.segmentClosed });
+      words.push({
+        text: w === 'colon' ? ':' : w,
+        startMs: t.startMs,
+        endMs: t.endMs,
+        final: t.final,
+        segment: t.segment,
+        segmentClosed: t.segmentClosed,
+        segmentSize: t.segmentSize,
+      });
     }
   }
 
@@ -82,6 +91,7 @@ export function normalise(tokens: Token[]): NTok[] {
         final: words.slice(i, i + g.len).every((x) => x.final),
         segment: w.segment,
         segmentClosed: last.segmentClosed,
+        segmentSize: w.segmentSize,
       });
       i += g.len;
     } else {
@@ -94,10 +104,16 @@ export function normalise(tokens: Token[]): NTok[] {
 
 /** Tokenises typed text (manual lookup) as one closed, final segment. */
 export function tokensFromText(text: string, segment = 0): Token[] {
-  return text
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((w, i) => ({ text: w, startMs: i * 100, endMs: i * 100 + 90, final: true, segment, segmentClosed: true }));
+  const parts = text.split(/\s+/).filter(Boolean);
+  return parts.map((w, i) => ({
+    text: w,
+    startMs: i * 100,
+    endMs: i * 100 + 90,
+    final: true,
+    segment,
+    segmentClosed: true,
+    segmentSize: parts.length,
+  }));
 }
 
 export function editDistanceAtMostOne(a: string, b: string): boolean {

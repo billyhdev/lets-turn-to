@@ -17,8 +17,9 @@ const NAV_PHRASES: { words: string[]; action: 'next' | 'previous' }[] = [
   { words: ['the', 'previous', 'verse'], action: 'previous' },
   { words: ['previous', 'verse'], action: 'previous' },
   { words: ['back', 'a', 'verse'], action: 'previous' },
-  { words: ['the', 'verse', 'before'], action: 'previous' },
 ];
+/** Only when the phrase ends the paused segment: 'the verse before us says' is not a command. */
+const END_OF_SEGMENT_NAV: { words: string[]; action: 'previous' }[] = [{ words: ['the', 'verse', 'before'], action: 'previous' }];
 const SINGLE_NAV: Record<string, 'next' | 'previous'> = { next: 'next', back: 'previous', previous: 'previous' };
 
 /** Correction must be followed by its reference within this many ms. */
@@ -32,7 +33,10 @@ type Item =
   | { kind: 'chapter'; idx: number }
   | { kind: 'verse'; idx: number }
   | { kind: 'colon'; idx: number }
-  | { kind: 'range'; via: 'through' | 'and'; idx: number };
+  | { kind: 'range'; via: RangeVia; idx: number };
+
+/** 'through' (thru, dash) is strict: an invalid end drops the reference. 'to' and 'and' are common words: an invalid end just ends it. */
+type RangeVia = 'through' | 'to' | 'and';
 
 type Candidate = { chapter: number; verseStart: number | null; verseEnd: number | null };
 
@@ -88,8 +92,13 @@ function collectItems(toks: NTok[], j: number, strictStart: boolean): { items: I
     } else if (t.text === ':' && prev?.kind === 'num' && !sawVerseMarker) {
       sawVerseMarker = true;
       items.push({ kind: 'colon', idx: k });
-    } else if (RANGE_WORDS.has(t.text) && prev?.kind === 'num' && nextTok?.num !== undefined) {
-      items.push({ kind: 'range', via: 'through', idx: k });
+    } else if (
+      RANGE_WORDS.has(t.text) &&
+      prev?.kind === 'num' &&
+      (nextTok?.num !== undefined || ((nextTok?.text === 'verse' || nextTok?.text === 'verses') && toks[k + 2]?.num !== undefined))
+    ) {
+      items.push({ kind: 'range', via: t.text === 'to' ? 'to' : 'through', idx: k });
+      if (nextTok?.num === undefined) k++; // skip "verse" in "through verse eighteen"
     } else if (t.text === 'and' && prev?.kind === 'num' && nextTok?.num !== undefined) {
       items.push({ kind: 'range', via: 'and', idx: k });
     } else if (!strictStart && first && (FILLERS.has(t.text) || t.text === 'and')) {
@@ -112,7 +121,7 @@ function collectItems(toks: NTok[], j: number, strictStart: boolean): { items: I
   return { items, next: lastItem ? lastItem.idx + 1 : j };
 }
 
-type Parsed = { candidates: Candidate[]; range: { k: number; via: 'through' | 'and' } | null; endIdx: number };
+type Parsed = { candidates: Candidate[]; range: { k: number; via: RangeVia } | null; endIdx: number; explicitChapter: boolean; rangeIdx: number };
 
 function interpret(items: Item[], book: number, contextChapter: number | null = null): Parsed | null {
   const markerAt = items.findIndex((x) => x.kind === 'verse' || x.kind === 'colon');
@@ -124,9 +133,11 @@ function interpret(items: Item[], book: number, contextChapter: number | null = 
   const rangeVals = rangeNums.length ? groupValues(rangeNums) : [];
   const range =
     rangeAt !== -1 && rangeVals.length === 1
-      ? { k: rangeVals[0]!, via: (items[rangeAt] as { via: 'through' | 'and' }).via }
+      ? { k: rangeVals[0]!, via: (items[rangeAt] as { via: RangeVia }).via }
       : null;
   const lastIdx = items[items.length - 1]?.idx ?? 0;
+  const rangeIdx = rangeAt === -1 ? -1 : items[rangeAt]!.idx;
+  const explicitChapter = items.some((x) => x.kind === 'chapter');
   const candidates: Candidate[] = [];
   const single = SINGLE_CHAPTER_BOOKS.has(book);
 
@@ -141,7 +152,7 @@ function interpret(items: Item[], book: number, contextChapter: number | null = 
       const verses = groupValues(post);
       for (const c of chapters) for (const v of verses) candidates.push({ chapter: c, verseStart: v, verseEnd: v });
     }
-    return { candidates, range, endIdx: lastIdx };
+    return { candidates, range, endIdx: lastIdx, explicitChapter, rangeIdx };
   }
 
   const bare = numsIn(0, end);
@@ -152,7 +163,7 @@ function interpret(items: Item[], book: number, contextChapter: number | null = 
   if (single && bare.length === 1 && !(bare[0]!.digits && bare[0]!.digits.length >= 3)) {
     const v = bare[0]!.num!;
     candidates.push({ chapter: 1, verseStart: v, verseEnd: v });
-    return { candidates, range, endIdx: lastIdx };
+    return { candidates, range, endIdx: lastIdx, explicitChapter, rangeIdx };
   }
   for (let k = 1; k <= bare.length; k++) {
     const chapters = groupValues(bare.slice(0, k));
@@ -164,7 +175,7 @@ function interpret(items: Item[], book: number, contextChapter: number | null = 
   if (bare.length === 1 && only.digits && only.digits.length >= 3 && only.digits.length <= 4) {
     candidates.push(...fusedSplits(only.digits));
   }
-  return { candidates, range, endIdx: lastIdx };
+  return { candidates, range, endIdx: lastIdx, explicitChapter, rangeIdx };
 }
 
 function applyRange(c: Candidate, range: Parsed['range'], counts: Counts, book: number): Candidate | null {
@@ -174,6 +185,9 @@ function applyRange(c: Candidate, range: Parsed['range'], counts: Counts, book: 
   const k = range.k;
   if (range.via === 'and') {
     return k === c.verseStart + 1 && k <= n ? { ...c, verseEnd: k } : null;
+  }
+  if (range.via === 'to') {
+    return k > c.verseStart && k <= n ? { ...c, verseEnd: k } : null;
   }
   return k > c.verseStart && k <= n ? { ...c, verseEnd: k } : null;
 }
@@ -195,19 +209,24 @@ function resolveCandidates(
   parsed: Parsed,
   book: number,
   counts: Counts,
-): { cand: Candidate; ambiguous: boolean } | null {
+): { cand: Candidate; ambiguous: boolean; endIdx: number } | null {
   let valid: Candidate[] = [];
+  let usedFallback = false;
   for (const raw of parsed.candidates) {
     let c = applyRange(raw, parsed.range, counts, book);
-    // An "and" that does not make a valid range just ends the reference.
-    if (!c && parsed.range?.via === 'and') c = raw;
+    // An "and" or "to" that does not make a valid range just ends the reference.
+    if (!c && (parsed.range?.via === 'and' || parsed.range?.via === 'to') && raw.verseStart !== null) {
+      c = raw;
+      usedFallback = true;
+    }
     if (c && validCandidate(c, book, counts)) valid.push(c);
   }
+  const endIdx = usedFallback && parsed.rangeIdx > 0 ? parsed.rangeIdx - 1 : parsed.endIdx;
   const key = (c: Candidate) => `${c.chapter}:${c.verseStart}-${c.verseEnd}`;
   valid = [...new Map(valid.map((c) => [key(c), c])).values()];
   if (valid.length === 0) return null;
   valid.sort((a, b) => a.chapter - b.chapter || (a.verseStart ?? 0) - (b.verseStart ?? 0));
-  return { cand: valid[0]!, ambiguous: valid.length > 1 };
+  return { cand: valid[0]!, ambiguous: valid.length > 1, endIdx };
 }
 
 export function parse(window: Token[], ctx: ParserContext, bible: Counts): Intent[] {
@@ -237,13 +256,23 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
       ctx.book = intent.ref.book;
       ctx.chapter = intent.ref.chapter;
       ctx.lastVerse = intent.ref.verseEnd;
+      ctx.low = intent.confidence === 'low';
     } else if (intent.kind === 'context') {
       ctx.book = intent.book;
       ctx.chapter = intent.chapter;
       ctx.lastVerse = null;
+      ctx.low = intent.confidence === 'low';
     } else if (intent.kind === 'verseInContext') {
       ctx.lastVerse = intent.verseEnd;
     }
+  };
+
+  /** Size of t's paused segment: the engine's count once closed, else what the window holds. */
+  const segmentSize = (t: NTok) => t.segmentSize ?? toks.filter((x) => x.segment === t.segment).length;
+  const endsSegment = (k: number) => {
+    const last = toks[k]!;
+    const next = toks[k + 1];
+    return last.segmentClosed === true && (!next || next.segment !== last.segment);
   };
 
   let i = 0;
@@ -259,7 +288,9 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     }
 
     // Navigation phrases
-    const nav = NAV_PHRASES.find((p) => startsWith(toks, i, p.words));
+    const nav =
+      NAV_PHRASES.find((p) => startsWith(toks, i, p.words)) ??
+      END_OF_SEGMENT_NAV.find((p) => startsWith(toks, i, p.words) && endsSegment(i + p.words.length - 1));
     if (nav) {
       if (ctx.lastVerse !== null) {
         emit({ kind: 'navigate', action: nav.action, startMs: t.startMs, endMs: toks[i + nav.words.length - 1]!.endMs });
@@ -268,9 +299,8 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
       continue;
     }
     const singleNav = SINGLE_NAV[t.text];
-    if (singleNav && t.num === undefined && t.segment !== undefined && t.segmentClosed) {
-      const alone = toks.filter((x) => x.segment === t.segment).length === 1;
-      if (alone && ctx.lastVerse !== null) {
+    if (singleNav && t.num === undefined && t.segment !== undefined && t.segmentClosed && segmentSize(t) === 1) {
+      if (ctx.lastVerse !== null) {
         emit({ kind: 'navigate', action: singleNav, startMs: t.startMs, endMs: t.endMs });
         i += 1;
         continue;
@@ -285,17 +315,21 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
       const parsed = items.length ? interpret(items, bm.book) : null;
       const res = parsed ? resolveCandidates(parsed, bm.book, bible) : null;
       if (parsed && res) {
-        const endTok = toks[parsed.endIdx]!;
+        const endTok = toks[res.endIdx]!;
         const { cand } = res;
+        const low = bm.confidence === 'low' || bm.fuzzy || res.ambiguous;
         if (cand.verseStart === null) {
-          emit({ kind: 'context', book: bm.book, chapter: cand.chapter, startMs: t.startMs, endMs: endTok.endMs });
+          // "i told mark three times": an ambiguous book word sets context only with an explicit "chapter".
+          if (!bm.ambiguous || parsed.explicitChapter) {
+            emit({ kind: 'context', book: bm.book, chapter: cand.chapter, confidence: low ? 'low' : 'high', startMs: t.startMs, endMs: endTok.endMs });
+          }
         } else {
           const ref: VerseRef = { book: bm.book, chapter: cand.chapter, verseStart: cand.verseStart, verseEnd: cand.verseEnd! };
-          let confidence: Confidence = bm.confidence === 'low' || bm.fuzzy || res.ambiguous ? 'low' : 'high';
+          let confidence: Confidence = low ? 'low' : 'high';
           if (ref.verseEnd - ref.verseStart + 1 > MAX_CONFIDENT_RANGE) confidence = 'low';
-          emit({ kind: 'reference', ref, confidence, heardAs: heard(toks, i, parsed.endIdx), startMs: t.startMs, endMs: endTok.endMs });
+          emit({ kind: 'reference', ref, confidence, heardAs: heard(toks, i, res.endIdx), startMs: t.startMs, endMs: endTok.endMs });
         }
-        i = parsed.endIdx + 1;
+        i = res.endIdx + 1;
         continue;
       }
       i += bm.len;
@@ -308,21 +342,23 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
       const parsed = items.length ? interpret(items, ctx.book) : null;
       const res = parsed ? resolveCandidates(parsed, ctx.book, bible) : null;
       if (parsed && res) {
-        const endTok = toks[parsed.endIdx]!;
+        const endTok = toks[res.endIdx]!;
         const { cand } = res;
+        const low = res.ambiguous || !!ctx.low;
         if (cand.verseStart === null) {
-          emit({ kind: 'context', book: ctx.book, chapter: cand.chapter, startMs: t.startMs, endMs: endTok.endMs });
+          emit({ kind: 'context', book: ctx.book, chapter: cand.chapter, confidence: low ? 'low' : 'high', startMs: t.startMs, endMs: endTok.endMs });
         } else {
+          const span = cand.verseEnd! - cand.verseStart + 1;
           emit({
             kind: 'reference',
             ref: { book: ctx.book, chapter: cand.chapter, verseStart: cand.verseStart, verseEnd: cand.verseEnd! },
-            confidence: res.ambiguous ? 'low' : 'high',
-            heardAs: heard(toks, i, parsed.endIdx),
+            confidence: low || span > MAX_CONFIDENT_RANGE ? 'low' : 'high',
+            heardAs: heard(toks, i, res.endIdx),
             startMs: t.startMs,
             endMs: endTok.endMs,
           });
         }
-        i = parsed.endIdx + 1;
+        i = res.endIdx + 1;
         continue;
       }
     }
@@ -334,18 +370,20 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
       if (parsed) {
         const res = resolveCandidates(parsed, ctx.book, bible);
         if (res && res.cand.verseStart !== null) {
-          const endTok = toks[parsed.endIdx]!;
+          const endTok = toks[res.endIdx]!;
           const span = res.cand.verseEnd! - res.cand.verseStart + 1;
           emit({
             kind: 'verseInContext',
+            book: ctx.book,
+            chapter: ctx.chapter,
             verseStart: res.cand.verseStart,
             verseEnd: res.cand.verseEnd!,
-            confidence: res.ambiguous || span > MAX_CONFIDENT_RANGE ? 'low' : 'high',
-            heardAs: heard(toks, i, parsed.endIdx),
+            confidence: res.ambiguous || span > MAX_CONFIDENT_RANGE || ctx.low ? 'low' : 'high',
+            heardAs: heard(toks, i, res.endIdx),
             startMs: t.startMs,
             endMs: endTok.endMs,
           });
-          i = parsed.endIdx + 1;
+          i = res.endIdx + 1;
           continue;
         }
       }

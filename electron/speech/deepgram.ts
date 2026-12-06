@@ -50,7 +50,8 @@ export function toEvent(msg: DgResults, receivedAt: number): TranscriptEvent | n
   const text = (alt?.transcript ?? '').trim();
   const start = (msg.start ?? 0) * 1000;
   const end = start + (msg.duration ?? 0) * 1000;
-  if (!text && !msg.speech_final) return null;
+  // Empty finals carry nothing; empty interims are kept so a retracted interim clears.
+  if (!text && msg.is_final && !msg.speech_final) return null;
   return {
     text,
     isFinal: !!msg.is_final,
@@ -69,6 +70,9 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
   private attempt = 0;
   private stopping = false;
   private keyterms: string[] = [];
+  /** Each new connection restarts Deepgram's clock at 0; offset it so time keeps moving forward. */
+  private connectionBaseMs = 0;
+  private lastEndMs = 0;
 
   constructor(private readonly opts: DeepgramOptions) {
     super();
@@ -87,6 +91,7 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
     this.ws = ws;
     ws.on('open', () => {
       this.attempt = 0;
+      this.connectionBaseMs = this.lastEndMs;
       this.emitStatus('live');
       this.keepAlive = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'KeepAlive' }));
@@ -98,7 +103,17 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
         const msg = JSON.parse(data.toString()) as DgResults | { type: string };
         if (msg.type === 'Results') {
           const e = toEvent(msg as DgResults, Date.now());
-          if (e) this.emitTranscript(e);
+          if (e) {
+            const b = this.connectionBaseMs;
+            const shifted = {
+              ...e,
+              startMs: e.startMs + b,
+              endMs: e.endMs + b,
+              words: e.words?.map((w) => ({ ...w, startMs: w.startMs + b, endMs: w.endMs + b })),
+            };
+            this.lastEndMs = Math.max(this.lastEndMs, shifted.endMs);
+            this.emitTranscript(shifted);
+          }
         }
       } catch {
         // ignore malformed messages
