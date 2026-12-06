@@ -69,6 +69,24 @@ describe('JSON passage content', () => {
   });
 });
 
+describe('joined verses (The Message)', () => {
+  it('labels a block that covers several verses', () => {
+    const msg = [
+      {
+        name: 'para',
+        type: 'tag',
+        items: [
+          { name: 'verse', type: 'tag', attrs: { number: '16-18', sid: 'JHN 3:16-18' }, items: [{ text: '16-18', type: 'text' }] },
+          { text: 'This is how much God loved the world.', type: 'text', attrs: { verseId: 'JHN.3.16-JHN.3.18' } },
+        ],
+      },
+    ];
+    expect(parsePassageJson(msg, { book: 43, chapter: 3, verseStart: 16, verseEnd: 16 }).verses).toEqual([
+      { verse: 16, text: 'This is how much God loved the world.', label: '16–18' },
+    ]);
+  });
+});
+
 describe('choosing the key’s Bibles', () => {
   it('prefers abbreviations, then names, English only', () => {
     const picked = pickWanted([

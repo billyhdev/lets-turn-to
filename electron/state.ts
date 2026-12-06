@@ -6,7 +6,8 @@ export type CardText = {
   lang: 'en' | 'ko';
   translation: string; // code, e.g. 'WEB'
   translationName: string; // display name, e.g. '개역한글'
-  verses: { verse: number; text: string }[];
+  /** label: shown instead of the number when verses are joined, e.g. "16–18" (The Message). */
+  verses: { verse: number; text: string; label?: string }[];
   /** API.Bible text only: still being fetched. The projector shows nothing until it arrives. */
   loading?: boolean;
   /** API.Bible text only: the copyright notice shown under the verse. */

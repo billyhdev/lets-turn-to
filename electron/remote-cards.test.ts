@@ -80,10 +80,18 @@ describe('API.Bible text', () => {
     expect(c.state.notices.at(-1)).toMatch(/Could not show NIV.*could not be reached.*Showing World English Bible instead/);
   });
 
-  it('treats a passage with missing verses as a failure', () => {
+  it('shows a passage where the translation leaves out a verse', () => {
+    c.lookup('matthew 17:20-22');
+    const ref = asked[0]!.ref;
+    c.fillRemote('NIV', ref, { ...niv(ref), verses: niv(ref).verses.filter((v) => v.verse !== 21) });
+    expect(codes()).toEqual(['NIV', 'KRV']);
+    expect(live()!.texts[0]!.verses.map((v) => v.verse)).toEqual([20, 22]);
+  });
+
+  it('treats an empty passage as a failure', () => {
     c.lookup('john 3:16-17');
     const ref = asked[0]!.ref;
-    c.fillRemote('NIV', ref, { ...niv(ref), verses: niv(ref).verses.slice(0, 1) });
+    c.fillRemote('NIV', ref, { ...niv(ref), verses: [] });
     expect(codes()).toEqual(['WEB', 'KRV']);
   });
 

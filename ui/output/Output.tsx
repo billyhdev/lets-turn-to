@@ -95,7 +95,7 @@ function CardBody({ card, verses }: { card: Card; verses: number[] }) {
               .filter((v) => set.has(v.verse))
               .map((v) => (
                 <span key={v.verse}>
-                  {multi && <sup>{v.verse}</sup>}
+                  {(multi || v.label) && <sup>{v.label ?? v.verse}</sup>}
                   {v.text}{' '}
                 </span>
               ))}
@@ -225,7 +225,7 @@ function renderHtml(card: Card, verses: number[]): string {
       (t, i) =>
         `<div>${i > 0 ? '<hr/>' : ''}<p class="text ${t.lang}" lang="${t.lang}">${t.verses
           .filter((v) => set.has(v.verse))
-          .map((v) => `<span>${multi ? `<sup>${v.verse}</sup>` : ''}${esc(v.text)} </span>`)
+          .map((v) => `<span>${multi || v.label ? `<sup>${esc(v.label ?? String(v.verse))}</sup>` : ''}${esc(v.text)} </span>`)
           .join('')}</p></div>`,
     )
     .join('');

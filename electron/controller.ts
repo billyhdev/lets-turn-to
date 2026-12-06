@@ -399,7 +399,8 @@ export class Controller {
           continue;
         }
         const cached = this.bible.remoteCached?.(code, ref);
-        if (cached && cached.verses.length === want) texts.push(remoteText(code, cached));
+        // API.Bible translations may leave out a verse (with a footnote) or join verses: show what they give.
+        if (cached && cached.verses.length > 0) texts.push(remoteText(code, cached));
         else {
           // Shown once the text arrives (fillRemote); the projector waits until then.
           texts.push({ lang: info?.lang ?? 'en', translation: code, translationName: code, verses: [], loading: true });
@@ -454,7 +455,7 @@ export class Controller {
     const pendingAt = slot(this.state.pending);
     if (liveAt < 0 && pendingAt < 0) return;
 
-    const ok = !('error' in result) && result.verses.length === want;
+    const ok = !('error' in result) && result.verses.length > 0;
     const replacement = (card: Card): CardText | null => {
       if (ok) return remoteText(translation, result as RemoteCardText);
       const fallback = this.bible
@@ -710,7 +711,7 @@ export function stepRef(ref: VerseRef, action: 'next' | 'previous', counts: Coun
 
 /** API.Bible text as the controller needs it. */
 export type RemoteCardText = {
-  verses: { verse: number; text: string }[];
+  verses: { verse: number; text: string; label?: string }[];
   footnotes: { verse: number; text: string }[];
   copyright: string;
   fumsToken: string;

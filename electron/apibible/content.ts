@@ -27,7 +27,8 @@ export function passageId(ref: VerseRef): string {
 }
 
 export type Footnote = { verse: number; text: string };
-export type PassageText = { verses: { verse: number; text: string }[]; footnotes: Footnote[] };
+/** label is set when a translation joins verses into one block, e.g. "16–18" in The Message. */
+export type PassageText = { verses: { verse: number; text: string; label?: string }[]; footnotes: Footnote[] };
 
 type Node = {
   type?: string;
@@ -47,6 +48,14 @@ function verseOf(id: unknown, ref: VerseRef): number | null {
   return n;
 }
 
+/** Last verse of a joined id such as "JHN.3.16-JHN.3.18", else null. */
+function spanEnd(id: unknown): number | null {
+  if (typeof id !== 'string' || !id.includes('-')) return null;
+  const last = id.split('-').pop()!.split('.');
+  const n = parseInt(last[last.length - 1]!, 10);
+  return Number.isFinite(n) ? n : null;
+}
+
 function textOf(n: Node): string {
   if (n.type === 'text') return n.text ?? '';
   return (n.items ?? []).map(textOf).join('');
@@ -60,6 +69,7 @@ const tidy = (s: string) => s.replace(/\s+/g, ' ').trim();
  */
 export function parsePassageJson(content: unknown, ref: VerseRef): PassageText {
   const verses = new Map<number, string>();
+  const spans = new Map<number, number>(); // first verse -> last verse of a joined block
   const notes: Footnote[] = [];
   let current: number | null = null;
 
@@ -68,6 +78,8 @@ export function parsePassageJson(content: unknown, ref: VerseRef): PassageText {
       const v = verseOf(n.attrs?.verseId, ref);
       if (v !== null) {
         current = v;
+        const end = spanEnd(n.attrs?.verseId);
+        if (end !== null && end > v) spans.set(v, end);
         verses.set(v, (verses.get(v) ?? '') + (n.text ?? ''));
       }
       return;
@@ -97,7 +109,7 @@ export function parsePassageJson(content: unknown, ref: VerseRef): PassageText {
   if (Array.isArray(content)) for (const n of content as Node[]) walk(n);
   return {
     verses: [...verses.entries()]
-      .map(([verse, text]) => ({ verse, text: tidy(text) }))
+      .map(([verse, text]) => (spans.has(verse) ? { verse, text: tidy(text), label: `${verse}–${spans.get(verse)}` } : { verse, text: tidy(text) }))
       .filter((v) => v.text)
       .sort((a, b) => a.verse - b.verse),
     footnotes: notes,

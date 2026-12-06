@@ -205,7 +205,7 @@ function CardView({ card }: { card: Card }) {
             <p className={`verse ${t.lang}`}>
               {t.verses.map((v) => (
                 <span key={v.verse}>
-                  <sup>{v.verse}</sup>
+                  <sup>{v.label ?? v.verse}</sup>
                   {v.text}{' '}
                 </span>
               ))}
