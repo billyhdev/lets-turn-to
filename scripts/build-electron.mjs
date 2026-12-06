@@ -10,5 +10,12 @@ const common = {
   logLevel: 'info',
 };
 
-await build({ ...common, entryPoints: ['electron/main.ts'], outfile: 'dist-electron/main.js', format: 'esm' });
+await build({
+  ...common,
+  entryPoints: ['electron/main.ts'],
+  outfile: 'dist-electron/main.js',
+  format: 'esm',
+  // Bundled CommonJS deps (ws) call require() for Node built-ins; ESM has no require.
+  banner: { js: "import { createRequire as __cjsRequire } from 'node:module'; const require = __cjsRequire(import.meta.url);" },
+});
 await build({ ...common, entryPoints: ['electron/preload.ts'], outfile: 'dist-electron/preload.cjs', format: 'cjs' });
