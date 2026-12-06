@@ -1,0 +1,312 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { canonicalCounts, formatRef } from '../parser/shared/books';
+import { en } from '../parser/en';
+import type { VerseRef } from '../parser/shared/types';
+import { type BibleSource, type Clock, Controller, READ_DONE_HOLD_MS, SETTLE_MS } from './controller';
+import type { TranscriptEvent } from './speech/engine';
+
+class FakeClock implements Clock {
+  t = 0;
+  private timers: { at: number; fn: () => void; id: number }[] = [];
+  private nextId = 1;
+  now = () => this.t;
+  setTimeout = (fn: () => void, ms: number) => {
+    const id = this.nextId++;
+    this.timers.push({ at: this.t + ms, fn, id });
+    return id;
+  };
+  clearTimeout = (h: unknown) => {
+    this.timers = this.timers.filter((x) => x.id !== h);
+  };
+  advance(ms: number) {
+    const end = this.t + ms;
+    for (;;) {
+      this.timers.sort((a, b) => a.at - b.at);
+      const next = this.timers[0];
+      if (!next || next.at > end) break;
+      this.timers.shift();
+      this.t = next.at;
+      next.fn();
+    }
+    this.t = end;
+  }
+}
+
+/** Canonical counts; English text "EN b:c:v", Korean "KO b:c:v" except 3 John 1:15. */
+const bible: BibleSource = {
+  ...canonicalCounts,
+  chapters: canonicalCounts.chapters,
+  verses: canonicalCounts.verses,
+  translations: () => [
+    { code: 'WEB', name: 'World English Bible', lang: 'en' },
+    { code: 'KRV', name: '개역한글', lang: 'ko' },
+  ],
+  getVerses: (tr: string, ref: VerseRef) => {
+    const out = [];
+    for (let v = ref.verseStart; v <= ref.verseEnd; v++) {
+      if (tr === 'KRV' && ref.book === 64 && v === 15) continue;
+      if (tr === 'WEB' && ref.book === 43 && ref.chapter === 3 && v === 16)
+        out.push({ verse: v, text: 'For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.' });
+      else out.push({ verse: v, text: `${tr === 'WEB' ? 'EN' : 'KO'} ${ref.book}:${ref.chapter}:${v}` });
+    }
+    return out;
+  },
+};
+
+let clock: FakeClock;
+let c: Controller;
+let audioMs = 0;
+
+/** Speaks words as one segment ending now; final unless interim is set. */
+function say(text: string, o: { interim?: boolean; pause?: boolean } = {}): void {
+  const words = text.split(' ');
+  const start = audioMs;
+  const ev: TranscriptEvent = {
+    text,
+    isFinal: !o.interim,
+    speechFinal: !o.interim && (o.pause ?? true),
+    startMs: start,
+    endMs: start + words.length * 300,
+    receivedAt: clock.t,
+    words: words.map((w, i) => ({ text: w, startMs: start + i * 300, endMs: start + i * 300 + 280 })),
+  };
+  if (!o.interim) audioMs = ev.endMs + 100;
+  c.onTranscript(ev);
+}
+
+const live = () => (c.state.live ? formatRef(c.state.live.ref) : null);
+const pending = () => (c.state.pending ? formatRef(c.state.pending.ref) : null);
+
+beforeEach(() => {
+  clock = new FakeClock();
+  audioMs = 0;
+  c = new Controller({ bible, pack: en, clock, dismissPhrases: ['back to the slides'] });
+});
+
+describe('auto mode', () => {
+  it('shows a high-confidence reference when it is final', () => {
+    say('for god so loved the world john three sixteen');
+    expect(live()).toBe('John 3:16');
+    expect(c.state.live!.texts.map((t) => t.lang)).toEqual(['en', 'ko']);
+    expect(c.state.live!.label.ko).toBe('요한복음 3:16');
+  });
+
+  it('sends low confidence to pending', () => {
+    say('habakuk two four');
+    expect(live()).toBeNull();
+    expect(pending()).toBe('Habakkuk 2:4');
+    c.show();
+    expect(live()).toBe('Habakkuk 2:4');
+    expect(pending()).toBeNull();
+  });
+
+  it('ask mode sends everything to pending', () => {
+    c.setMode('ask');
+    say('romans eight twenty eight');
+    expect(live()).toBeNull();
+    expect(pending()).toBe('Romans 8:28');
+  });
+
+  it('pending holds one item; a newer intent replaces it', () => {
+    c.setMode('ask');
+    say('romans eight twenty eight');
+    say('john three sixteen');
+    expect(pending()).toBe('John 3:16');
+  });
+});
+
+describe('settle', () => {
+  it('waits 600 ms for an interim-only reference, then fires', () => {
+    say('john three sixteen', { interim: true });
+    expect(live()).toBeNull();
+    clock.advance(SETTLE_MS - 1);
+    expect(live()).toBeNull();
+    clock.advance(1);
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('fires at once if the text is finalised first', () => {
+    say('john three sixteen', { interim: true });
+    clock.advance(200);
+    say('john three sixteen');
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('restarts the timer when the candidate changes', () => {
+    say('john three', { interim: true });
+    clock.advance(400);
+    say('john three sixteen', { interim: true });
+    clock.advance(400);
+    expect(live()).toBeNull();
+    clock.advance(200);
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('a settled range that grew in interim fires as the range', () => {
+    say('john three sixteen', { interim: true });
+    clock.advance(300);
+    say('john three sixteen through eighteen', { interim: true });
+    clock.advance(SETTLE_MS);
+    expect(live()).toBe('John 3:16-18');
+  });
+});
+
+describe('consume, repeat guard and extension', () => {
+  it('never fires the same tokens twice', () => {
+    say('john three sixteen', { pause: false });
+    c.clear();
+    say('and then');
+    expect(live()).toBeNull();
+  });
+
+  it('the same reference does not fire twice within 20 seconds', () => {
+    say('john three sixteen');
+    c.clear();
+    clock.advance(5_000);
+    say('again john three sixteen');
+    expect(live()).toBeNull();
+    clock.advance(16_000);
+    say('john three sixteen');
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('allows a repeat if a different reference fired in between', () => {
+    say('john three sixteen');
+    say('romans eight twenty eight');
+    say('john three sixteen');
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('extends a single verse into a range said within 3 seconds', () => {
+    say('john three sixteen', { pause: false });
+    expect(live()).toBe('John 3:16');
+    clock.advance(1_000);
+    say('through eighteen');
+    expect(live()).toBe('John 3:16-18');
+  });
+
+  it('does not extend after 3 seconds', () => {
+    say('john three sixteen', { pause: false });
+    clock.advance(4_000);
+    say('through eighteen');
+    expect(live()).toBe('John 3:16');
+  });
+});
+
+describe('navigation, context and corrections', () => {
+  it('next verse and previous verse', () => {
+    say('john three sixteen');
+    say('next verse');
+    expect(live()).toBe('John 3:17');
+    say('previous verse');
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('a lone "next" as its own paused segment navigates', () => {
+    say('john three sixteen');
+    say('next');
+    expect(live()).toBe('John 3:17');
+  });
+
+  it('chapter-only sets context and "verse four" then shows it', () => {
+    say('turn to psalm twenty three');
+    expect(live()).toBeNull();
+    expect(c.state.context).toEqual({ book: 19, chapter: 23 });
+    say('verse four');
+    expect(live()).toBe('Psalms 23:4');
+  });
+
+  it('a correction replaces the live verse in place', () => {
+    say('john three sixteen');
+    clock.advance(3_000);
+    say('no i meant verse fifteen');
+    expect(live()).toBe('John 3:15');
+    expect(c.state.history.map((r) => formatRef(r))).toEqual(['John 3:15']);
+  });
+
+  it('operator next advances pages before verses', () => {
+    say('john three sixteen through eighteen');
+    c.setPages(2, [16, 18]);
+    c.next();
+    expect(c.state.live!.page).toBe(2);
+    c.next();
+    expect(live()).toBe('John 3:19');
+  });
+});
+
+describe('bilingual card', () => {
+  it('shows English alone when the Korean verse is missing, and says so', () => {
+    c.lookup('3 john 1:15');
+    expect(live()).toBe('3 John 1:15');
+    expect(c.state.live!.texts.map((t) => t.lang)).toEqual(['en']);
+    expect(c.state.notices.at(-1)).toMatch(/English only/);
+  });
+
+  it('secondary can be set to none', () => {
+    c.setTranslation('WEB', null);
+    c.lookup('john 3:16');
+    expect(c.state.live!.texts).toHaveLength(1);
+  });
+});
+
+describe('manual lookup', () => {
+  it('runs typed text through the parser and goes straight to live', () => {
+    expect(c.lookup('ephesians 2:8-10')).toBe(true);
+    expect(live()).toBe('Ephesians 2:8-10');
+  });
+  it('reports text with no verse', () => {
+    expect(c.lookup('hello there')).toBe(false);
+    expect(live()).toBeNull();
+    expect(c.state.notices.at(-1)).toMatch(/No verse found/);
+  });
+  it('typed low-confidence still goes live because the operator chose it', () => {
+    c.lookup('job 121');
+    expect(live()).toBe('Job 1:21');
+  });
+});
+
+describe('hiding', () => {
+  it('hides on the timer when no reading is detected', () => {
+    c.lookup('romans 8:28'); // 3 words of fake text -> minimum 12 s
+    clock.advance(11_999);
+    expect(live()).toBe('Romans 8:28');
+    clock.advance(1);
+    expect(live()).toBeNull();
+    expect(c.state.history.map((r) => formatRef(r))).toEqual(['Romans 8:28']);
+  });
+
+  it('hides 4 seconds after the pastor finishes reading the verse', () => {
+    say('john three sixteen');
+    say('for god so loved the world that he gave his one and only son');
+    clock.advance(2_000);
+    expect(live()).toBe('John 3:16');
+    say('that whoever believes in him should not perish but have eternal life');
+    clock.advance(READ_DONE_HOLD_MS - 1);
+    expect(live()).toBe('John 3:16');
+    clock.advance(1);
+    expect(live()).toBeNull();
+  });
+
+  it('a configured spoken phrase hides at once', () => {
+    say('john three sixteen');
+    say('okay back to the slides');
+    expect(live()).toBeNull();
+  });
+
+  it('blank toggles a black screen; clear removes the verse', () => {
+    c.lookup('john 3:16');
+    c.blank();
+    expect(c.state.blanked).toBe(true);
+    c.blank();
+    c.clear();
+    expect(live()).toBeNull();
+  });
+});
+
+describe('validation', () => {
+  it('never shows an invalid reference, even from history', () => {
+    c.state.history = [{ book: 66, chapter: 22, verseStart: 25, verseEnd: 25 }];
+    c.showHistory(0);
+    expect(live()).toBeNull();
+  });
+});

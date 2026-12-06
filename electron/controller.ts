@@ -1,0 +1,511 @@
+// Session state machine: transcript in, verse cards out.
+// Owns the timing rules (settle, consume, repeat guard, extension), the modes,
+// navigation, corrections, the pending slot, history and hiding.
+// No verse reaches the output without passing validation here.
+
+import type { Counts, Intent, LanguagePack, ParserContext, Token, VerseRef } from '../parser/shared/types';
+import { formatRef, isValidRef, sameRef } from '../parser/shared/books';
+import { tokensFromText } from '../parser/en/normalise';
+import type { TranscriptEvent } from './speech/engine';
+import { type AppState, type Card, type CardText, initialState } from './state';
+import { ReadAlong, hideAfterMs, words } from './readalong';
+
+export const SETTLE_MS = 600;
+export const WINDOW_MS = 12_000;
+export const REPEAT_GUARD_MS = 20_000;
+export const EXTENSION_MS = 3_000;
+export const CORRECTION_RECENT_MS = 15_000;
+export const READ_DONE_HOLD_MS = 4_000;
+const HISTORY_MAX = 20;
+const NOTICES_MAX = 5;
+const TAIL_CHARS = 200;
+
+export interface BibleSource extends Counts {
+  getVerses(translation: string, ref: VerseRef): { verse: number; text: string }[];
+  translations(): { code: string; name: string; lang: 'en' | 'ko' }[];
+}
+
+export interface Clock {
+  now(): number;
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+
+export const realClock: Clock = {
+  now: () => Date.now(),
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+};
+
+export type ControllerOptions = {
+  bible: BibleSource;
+  pack: LanguagePack;
+  clock?: Clock;
+  onState?: (s: AppState) => void;
+  /** Phrases that hide the verse at once, e.g. "back to the slides". Empty by default. */
+  dismissPhrases?: string[];
+  initial?: Partial<AppState>;
+};
+
+type Settling = { key: string; startMs: number; timer: unknown };
+
+const RANGE_WORDS = new Set(['through', 'to', 'thru', 'and']);
+
+export class Controller {
+  state: AppState;
+  private readonly bible: BibleSource;
+  private readonly pack: LanguagePack;
+  private readonly clock: Clock;
+  private readonly onState: (s: AppState) => void;
+  private readonly dismissPhrases: string[];
+
+  // transcript buffer
+  private finals: Token[] = [];
+  private interim: Token[] = [];
+  private segment = 0;
+  private consumedUntilMs = -Infinity;
+  private settling: Settling | null = null;
+
+  // guards
+  private lastFired: { ref: VerseRef; at: number; endMs: number; single: boolean } | null = null;
+  private lastShownAt = -Infinity;
+  private ctx: ParserContext = { book: null, chapter: null, lastVerse: null };
+
+  // hiding
+  private hideTimer: unknown = null;
+  private readAlong: ReadAlong | null = null;
+  private pageStarts: number[] = [];
+
+  constructor(o: ControllerOptions) {
+    this.bible = o.bible;
+    this.pack = o.pack;
+    this.clock = o.clock ?? realClock;
+    this.onState = o.onState ?? (() => {});
+    this.dismissPhrases = (o.dismissPhrases ?? []).map((p) => words(p).join(' ')).filter(Boolean);
+    this.state = { ...initialState(), ...o.initial };
+  }
+
+  // ---------------------------------------------------------------- transcript
+
+  onTranscript(e: TranscriptEvent): void {
+    const toks = this.toTokens(e);
+    if (e.isFinal) {
+      this.finals.push(...toks);
+      this.interim = [];
+      if (e.speechFinal) {
+        for (const t of this.finals) if (t.segment === this.segment) t.segmentClosed = true;
+        this.segment++;
+      }
+      if (e.text) this.heardFinal(e.text);
+    } else {
+      this.interim = toks;
+    }
+    const latest = Math.max(e.endMs, this.finals[this.finals.length - 1]?.endMs ?? 0);
+    this.finals = this.finals.filter((t) => t.endMs >= latest - WINDOW_MS);
+    this.state.transcriptTail = [...this.finals, ...this.interim]
+      .map((t) => t.text)
+      .join(' ')
+      .slice(-TAIL_CHARS);
+    this.process();
+    this.emit();
+  }
+
+  private toTokens(e: TranscriptEvent): Token[] {
+    const base = { final: e.isFinal, segment: this.segment, segmentClosed: false };
+    if (e.words?.length) return e.words.map((w) => ({ ...base, text: w.text, startMs: w.startMs, endMs: w.endMs }));
+    const parts = e.text.split(/\s+/).filter(Boolean);
+    const step = parts.length ? (e.endMs - e.startMs) / parts.length : 0;
+    return parts.map((text, i) => ({ ...base, text, startMs: e.startMs + i * step, endMs: e.startMs + (i + 1) * step }));
+  }
+
+  private window(): Token[] {
+    return [...this.finals, ...this.interim].filter((t) => t.startMs >= this.consumedUntilMs);
+  }
+
+  private lastFinalEnd(): number {
+    return this.finals[this.finals.length - 1]?.endMs ?? -Infinity;
+  }
+
+  private parseWindow(): Intent[] {
+    return this.pack.parse(this.window(), this.parserContext(), this.bible);
+  }
+
+  private parserContext(): ParserContext {
+    const card = this.state.live ?? this.state.pending;
+    if (card) return { book: card.ref.book, chapter: card.ref.chapter, lastVerse: card.ref.verseEnd };
+    return { ...this.ctx };
+  }
+
+  private process(): void {
+    this.tryExtension();
+    for (const intent of this.parseWindow()) {
+      if (intent.kind === 'context') {
+        // Context never consumes tokens: a longer reference may still grow out of them.
+        this.ctx = { book: intent.book, chapter: intent.chapter, lastVerse: null };
+        this.state.context = { book: intent.book, chapter: intent.chapter };
+        continue;
+      }
+      if (intent.endMs <= this.lastFinalEnd()) {
+        this.cancelSettle();
+        this.fire(intent);
+        continue;
+      }
+      // Found only in interim text: wait for it to settle.
+      const key = settleKey(intent);
+      if (!this.settling || this.settling.key !== key) {
+        this.cancelSettle();
+        const timer = this.clock.setTimeout(() => this.onSettled(key), SETTLE_MS);
+        this.settling = { key, startMs: intent.startMs, timer };
+      }
+      break; // later intents wait behind this one
+    }
+  }
+
+  private onSettled(key: string): void {
+    this.settling = null;
+    const intent = this.parseWindow().find((i) => i.kind !== 'context' && settleKey(i) === key);
+    if (intent) {
+      this.fire(intent);
+      this.emit();
+    }
+  }
+
+  private cancelSettle(): void {
+    if (this.settling) this.clock.clearTimeout(this.settling.timer);
+    this.settling = null;
+  }
+
+  /** "John 3:16 ... through 18" said just after the single verse fired. */
+  private tryExtension(): void {
+    const lf = this.lastFired;
+    if (!lf || !lf.single || this.clock.now() - lf.at > EXTENSION_MS) return;
+    const toks = this.window();
+    const words = toks.map((t) => t.text.toLowerCase());
+    if (!RANGE_WORDS.has(words[0] ?? '')) return;
+    const rest = this.pack.parse(
+      tokensFromText(`verse ${lf.ref.verseStart} ${toks.map((t) => t.text).join(' ')}`),
+      { book: lf.ref.book, chapter: lf.ref.chapter, lastVerse: lf.ref.verseStart },
+      this.bible,
+    )[0];
+    if (!rest || rest.kind !== 'verseInContext' || rest.verseStart !== lf.ref.verseStart || rest.verseEnd <= rest.verseStart) return;
+    // Only fire once the range end has been finalised.
+    const k = toks.findIndex((t, i) => i > 0 && /\d|[a-z]/i.test(t.text) && !RANGE_WORDS.has(t.text.toLowerCase()));
+    const endTok = toks[k];
+    if (!endTok || !endTok.final) return;
+    const ref = { ...lf.ref, verseEnd: rest.verseEnd };
+    if (!isValidRef(ref, this.bible)) return;
+    this.consumedUntilMs = endTok.endMs;
+    this.lastFired = { ...lf, ref, single: false };
+    if (this.state.live && sameRef(this.state.live.ref, lf.ref)) this.putLive(this.card(ref, this.state.live.heardAs, 'high'), true);
+    else if (this.state.pending && sameRef(this.state.pending.ref, lf.ref)) this.state.pending = this.card(ref, this.state.pending.heardAs, this.state.pending.confidence);
+  }
+
+  // ---------------------------------------------------------------- firing
+
+  private fire(intent: Intent): void {
+    this.consumedUntilMs = Math.max(this.consumedUntilMs, intent.endMs);
+    switch (intent.kind) {
+      case 'reference':
+        this.offer(intent.ref, intent.confidence, intent.heardAs);
+        break;
+      case 'verseInContext': {
+        const c = this.parserContext();
+        if (c.book === null || c.chapter === null) return;
+        this.offer({ book: c.book, chapter: c.chapter, verseStart: intent.verseStart, verseEnd: intent.verseEnd }, intent.confidence, intent.heardAs);
+        break;
+      }
+      case 'navigate':
+        this.navigate(intent.action);
+        break;
+      case 'correction':
+        this.correct(intent.replacement);
+        break;
+      case 'context':
+        break;
+    }
+  }
+
+  private resolve(intent: Intent): { ref: VerseRef; confidence: 'high' | 'low'; heardAs: string } | null {
+    if (intent.kind === 'reference') return { ref: intent.ref, confidence: intent.confidence, heardAs: intent.heardAs };
+    if (intent.kind === 'verseInContext') {
+      const c = this.parserContext();
+      if (c.book === null || c.chapter === null) return null;
+      return { ref: { book: c.book, chapter: c.chapter, verseStart: intent.verseStart, verseEnd: intent.verseEnd }, confidence: intent.confidence, heardAs: intent.heardAs };
+    }
+    return null;
+  }
+
+  /** A new reference from speech: validate, apply the repeat guard and the mode. */
+  private offer(ref: VerseRef, confidence: 'high' | 'low', heardAs: string): void {
+    if (!isValidRef(ref, this.bible)) return;
+    const now = this.clock.now();
+    if (this.lastFired && sameRef(this.lastFired.ref, ref) && now - this.lastFired.at < REPEAT_GUARD_MS) return;
+    this.lastFired = { ref, at: now, endMs: this.consumedUntilMs, single: ref.verseStart === ref.verseEnd };
+    const card = this.card(ref, heardAs, confidence);
+    if (this.state.mode === 'auto' && confidence === 'high') this.putLive(card);
+    else this.state.pending = card;
+    this.ctx = { book: ref.book, chapter: ref.chapter, lastVerse: ref.verseEnd };
+  }
+
+  private correct(replacement: Intent): void {
+    const r = this.resolve(replacement);
+    if (!r) return;
+    const recent = this.clock.now() - this.lastShownAt <= CORRECTION_RECENT_MS || this.state.pending !== null;
+    if (!recent) {
+      this.offer(r.ref, r.confidence, r.heardAs);
+      return;
+    }
+    if (!isValidRef(r.ref, this.bible)) return;
+    const card = this.card(r.ref, r.heardAs, r.confidence);
+    this.lastFired = { ref: r.ref, at: this.clock.now(), endMs: this.consumedUntilMs, single: r.ref.verseStart === r.ref.verseEnd };
+    if (this.state.live && r.confidence === 'high' && this.state.mode === 'auto') {
+      // Replace in place and drop the wrong reference from history.
+      const wrong = this.state.live.ref;
+      this.state.history = this.state.history.filter((h, i) => !(i === 0 && sameRef(h, wrong)));
+      this.putLive(card);
+    } else {
+      this.state.pending = card;
+    }
+  }
+
+  private navigate(action: 'next' | 'previous'): void {
+    const target = this.state.live ? 'live' : this.state.pending ? 'pending' : null;
+    if (!target) return;
+    const cur = (this.state.live ?? this.state.pending)!;
+    const ref = stepRef(cur.ref, action, this.bible);
+    if (!ref) return;
+    const card = this.card(ref, action === 'next' ? 'next verse' : 'previous verse', 'high');
+    if (target === 'live') this.putLive(card);
+    else this.state.pending = card;
+  }
+
+  // ---------------------------------------------------------------- cards
+
+  private card(ref: VerseRef, heardAs: string, confidence: 'high' | 'low'): Card {
+    const names = new Map(this.bible.translations().map((t) => [t.code, t]));
+    const texts: CardText[] = [];
+    const want = ref.verseEnd - ref.verseStart + 1;
+    const primary = this.bible.getVerses(this.state.translation, ref);
+    const p = names.get(this.state.translation);
+    texts.push({ lang: p?.lang ?? 'en', translation: this.state.translation, translationName: p?.name ?? this.state.translation, verses: primary });
+    if (this.state.secondary) {
+      const sec = this.bible.getVerses(this.state.secondary, ref);
+      const s = names.get(this.state.secondary);
+      if (sec.length === want) {
+        texts.push({ lang: s?.lang ?? 'ko', translation: this.state.secondary, translationName: s?.name ?? this.state.secondary, verses: sec });
+      } else {
+        // Never show mismatched verses side by side.
+        this.notice(`${s?.name ?? this.state.secondary} has no text for part of ${formatRef(ref)}; showing English only.`);
+      }
+    }
+    return { ref, label: { en: formatRef(ref, 'en'), ko: formatRef(ref, 'ko') }, texts, heardAs, confidence };
+  }
+
+  private putLive(card: Card, keepPage = false): void {
+    const prev = this.state.live;
+    this.state.live = { ...card, page: keepPage && prev ? prev.page : 1, pages: keepPage && prev ? prev.pages : 1 };
+    if (!this.state.history.length || !sameRef(this.state.history[0], card.ref)) {
+      this.state.history = [card.ref, ...this.state.history].slice(0, HISTORY_MAX);
+    }
+    if (this.state.pending && sameRef(this.state.pending.ref, card.ref)) this.state.pending = null;
+    this.state.blanked = false;
+    this.lastShownAt = this.clock.now();
+    this.ctx = { book: card.ref.book, chapter: card.ref.chapter, lastVerse: card.ref.verseEnd };
+    this.pageStarts = [];
+    this.readAlong = new ReadAlong(card.texts[0]?.verses ?? []);
+    this.armHideTimer();
+  }
+
+  // ---------------------------------------------------------------- hiding
+
+  private armHideTimer(ms?: number): void {
+    if (this.hideTimer !== null) this.clock.clearTimeout(this.hideTimer);
+    const delay = ms ?? hideAfterMs(this.readAlong?.length ?? 0);
+    this.hideTimer = this.clock.setTimeout(() => {
+      this.hideTimer = null;
+      this.state.live = null;
+      this.readAlong = null;
+      this.emit();
+    }, delay);
+  }
+
+  private heardFinal(text: string): void {
+    const said = words(text).join(' ');
+    if (this.state.live && this.dismissPhrases.some((p) => said.includes(p))) {
+      this.clear();
+      return;
+    }
+    const ra = this.readAlong;
+    const live = this.state.live;
+    if (!ra || !live) return;
+    if (!ra.hear(text)) return;
+    // Paging: once the reader is past the verses of this page, show the next.
+    const verse = live.ref.verseStart + ra.currentVerseIndex();
+    if (this.pageStarts.length > 1) {
+      const page = this.pageStarts.filter((s) => s <= verse).length;
+      if (page > live.page) live.page = Math.min(page, live.pages);
+    }
+    if (ra.finished()) this.armHideTimer(READ_DONE_HOLD_MS);
+    else this.armHideTimer(); // progress pauses the fallback timer
+  }
+
+  // ---------------------------------------------------------------- operator commands
+
+  /** Manual typed lookup: same parser, Enter sends straight to live. */
+  lookup(text: string): boolean {
+    const intents = this.pack.parse(tokensFromText(text), this.parserContext(), this.bible);
+    for (const i of intents) {
+      if (i.kind === 'context') {
+        this.ctx = { book: i.book, chapter: i.chapter, lastVerse: null };
+        this.state.context = { book: i.book, chapter: i.chapter };
+      }
+    }
+    const last = [...intents].reverse().find((i) => i.kind !== 'context');
+    let ref: VerseRef | null = null;
+    if (last) {
+      const inner = last.kind === 'correction' ? last.replacement : last;
+      if (inner.kind === 'navigate') {
+        this.navigate(inner.action);
+        this.emit();
+        return true;
+      }
+      ref = this.resolve(inner)?.ref ?? null;
+    }
+    if (!ref || !isValidRef(ref, this.bible)) {
+      this.notice(`No verse found in "${text}".`);
+      this.emit();
+      return false;
+    }
+    this.putLive(this.card(ref, text, 'high'));
+    this.emit();
+    return true;
+  }
+
+  show(): void {
+    if (!this.state.pending) return;
+    const card = this.state.pending;
+    this.state.pending = null;
+    this.putLive(card);
+    this.emit();
+  }
+
+  dismiss(): void {
+    this.state.pending = null;
+    this.emit();
+  }
+
+  /** Operator Next: pages before verses. */
+  next(): void {
+    const live = this.state.live;
+    if (live && live.page < live.pages) {
+      live.page++;
+      this.armHideTimer();
+    } else this.navigate('next');
+    this.emit();
+  }
+
+  previous(): void {
+    const live = this.state.live;
+    if (live && live.page > 1) live.page--;
+    else this.navigate('previous');
+    this.emit();
+  }
+
+  blank(): void {
+    this.state.blanked = !this.state.blanked;
+    this.emit();
+  }
+
+  clear(): void {
+    if (this.hideTimer !== null) this.clock.clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+    this.state.live = null;
+    this.readAlong = null;
+    this.emit();
+  }
+
+  showHistory(index: number): void {
+    const ref = this.state.history[index];
+    if (!ref || !isValidRef(ref, this.bible)) return;
+    this.putLive(this.card(ref, 'history', 'high'));
+    this.emit();
+  }
+
+  setMode(mode: 'auto' | 'ask'): void {
+    this.state.mode = mode;
+    this.emit();
+  }
+
+  setTranslation(primary: string, secondary: string | null): void {
+    this.state.translation = primary;
+    this.state.secondary = secondary;
+    if (this.state.live) this.putLive(this.card(this.state.live.ref, this.state.live.heardAs, this.state.live.confidence));
+    if (this.state.pending) this.state.pending = this.card(this.state.pending.ref, this.state.pending.heardAs, this.state.pending.confidence);
+    this.emit();
+  }
+
+  /** The output window reports how the live card was split into pages. */
+  setPages(pages: number, pageStarts: number[]): void {
+    if (!this.state.live) return;
+    this.state.live.pages = Math.max(1, pages);
+    this.state.live.page = Math.min(this.state.live.page, this.state.live.pages);
+    this.pageStarts = pageStarts;
+    this.emit();
+  }
+
+  /** Called when listening stops: forget the transcript but keep what is on screen. */
+  resetTranscript(): void {
+    this.cancelSettle();
+    this.finals = [];
+    this.interim = [];
+    this.consumedUntilMs = -Infinity;
+    this.state.transcriptTail = '';
+    this.emit();
+  }
+
+  notice(text: string): void {
+    this.state.notices = [...this.state.notices, text].slice(-NOTICES_MAX);
+  }
+
+  patch(p: Partial<AppState>): void {
+    Object.assign(this.state, p);
+    this.emit();
+  }
+
+  private emit(): void {
+    this.onState(this.state);
+  }
+}
+
+function settleKey(i: Intent): string {
+  switch (i.kind) {
+    case 'reference':
+      // The range end may still grow ("16" -> "16 through 18"), so it is not part of the key.
+      return `r:${i.ref.book}:${i.ref.chapter}:${i.ref.verseStart}`;
+    case 'verseInContext':
+      return `v:${i.verseStart}`;
+    case 'navigate':
+      return `n:${i.action}:${i.startMs}`;
+    case 'correction':
+      return `c:${settleKey(i.replacement)}`;
+    case 'context':
+      return `x:${i.book}:${i.chapter}`;
+  }
+}
+
+/** Next/previous verse; rolls across chapters, stops at the ends of the book. */
+export function stepRef(ref: VerseRef, action: 'next' | 'previous', counts: Counts): VerseRef | null {
+  if (action === 'next') {
+    const v = ref.verseEnd + 1;
+    if (v <= counts.verses(ref.book, ref.chapter)) return { ...ref, verseStart: v, verseEnd: v };
+    if (ref.chapter < counts.chapters(ref.book)) return { ...ref, chapter: ref.chapter + 1, verseStart: 1, verseEnd: 1 };
+    return null;
+  }
+  const v = ref.verseStart - 1;
+  if (v >= 1) return { ...ref, verseStart: v, verseEnd: v };
+  if (ref.chapter > 1) {
+    const n = counts.verses(ref.book, ref.chapter - 1);
+    return { ...ref, chapter: ref.chapter - 1, verseStart: n, verseEnd: n };
+  }
+  return null;
+}

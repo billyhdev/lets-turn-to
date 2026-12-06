@@ -1,0 +1,45 @@
+// Types shared by every language pack, the controller and the UI.
+// Nothing in parser/ may import Electron, Node or the DOM.
+
+export type VerseRef = { book: number; chapter: number; verseStart: number; verseEnd: number };
+
+export type Token = {
+  text: string;
+  num?: number;
+  startMs: number;
+  endMs: number;
+  final: boolean;
+  /** Id of the paused segment the word belongs to (segments end at speech_final). */
+  segment?: number;
+  /** True once the speaker has paused after this segment. */
+  segmentClosed?: boolean;
+};
+
+export type Confidence = 'high' | 'low';
+
+export type Intent =
+  | { kind: 'reference'; ref: VerseRef; confidence: Confidence; heardAs: string; startMs: number; endMs: number }
+  | { kind: 'context'; book: number; chapter: number; startMs: number; endMs: number } // chapter named, no verse
+  | { kind: 'navigate'; action: 'next' | 'previous'; startMs: number; endMs: number }
+  | { kind: 'verseInContext'; verseStart: number; verseEnd: number; confidence: Confidence; heardAs: string; startMs: number; endMs: number }
+  | { kind: 'correction'; replacement: Intent; startMs: number; endMs: number };
+
+export type ParserContext = { book: number | null; chapter: number | null; lastVerse: number | null };
+
+/** Chapter and verse counts, so the parser can validate without touching SQLite. */
+export interface Counts {
+  /** Number of chapters in the book, or 0 if the book is unknown. */
+  chapters(book: number): number;
+  /** Number of verses in the chapter, or 0 if the chapter does not exist. */
+  verses(book: number, chapter: number): number;
+}
+
+/** The rolling transcript window handed to a language pack. */
+export type TranscriptWindow = Token[];
+
+export interface LanguagePack {
+  code: 'en' | 'ko';
+  keyterms: string[];
+  parse(window: TranscriptWindow, ctx: ParserContext, bible: Counts): Intent[];
+  formatReference(ref: VerseRef): string;
+}

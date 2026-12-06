@@ -1,0 +1,360 @@
+# context	spoken	expected	note
+# context: none | <Book> <chapter> (context set) | <Book> <c>:<v> live
+# expected: nothing | context <Book> <c> | <Book> <c>:<v>[-<k>] [high|low] | correction <Book> <c>:<v>
+none	for god so loved the world john three sixteen	John 3:16 high	
+none	first john four eight	1 John 4:8 high	
+none	second corinthians five seventeen	2 Corinthians 5:17 high	
+none	turn with me to romans chapter eight verse twenty eight	Romans 8:28 high	
+none	genesis one one	Genesis 1:1 high	
+none	acts two thirty eight	Acts 2:38 high	
+none	job one twenty one	Job 1:21 high	121 is not a chapter of Job
+none	psalm twenty three	context Psalms 23	nothing shown
+Psalms 23	verse four	Psalms 23:4 high	
+none	psalm one nineteen verse one oh five	Psalms 119:105 high	Psalm 1 has no verse 19
+none	psalm one hundred verse four	Psalms 100:4 high	
+none	john 3:16-18	John 3:16-18 high	
+none	ephesians two verses eight through ten	Ephesians 2:8-10 high	
+none	jude three	Jude 1:3 high	
+none	john 316	John 3:16 high	31:6 is invalid
+John 3:16 live	next verse	John 3:17	
+John 3:16 live	and the next thing i want to say	nothing	
+John 3:16 live	no i meant verse fifteen	correction John 3:15	
+none	mark my words three times	nothing	
+none	revelation twenty two verse twenty five	nothing	the chapter has 21 verses
+none	first and second kings tell the story	nothing	
+none	habakuk two four	Habakkuk 2:4 low	fuzzy or misheard book
+# --- hand-written edge cases ---
+none	let's read john chapter three verse sixteen	John 3:16 high	
+none	john chapter three verses sixteen through eighteen	John 3:16-18 high	
+none	john three sixteen through eighteen	John 3:16-18 high	
+none	john three sixteen to eighteen	John 3:16-18 high	
+none	john three sixteen and seventeen	John 3:16-17 high	"and" range of two
+none	john three sixteen and twenty	John 3:16 high	"and" only joins consecutive verses
+none	john three sixteen through twelve	nothing	range end before start
+none	john three sixteen through forty	nothing	John 3 has 36 verses
+none	romans eight one through thirty nine	Romans 8:1-39 low	ranges over 10 verses are low
+none	romans 8:28	Romans 8:28 high	
+none	romans 8.28	Romans 8:28 high	period between digits
+none	Romans 8:28,	Romans 8:28 high	punctuation stripped
+none	ROMANS EIGHT TWENTY EIGHT	Romans 8:28 high	
+none	1 john 4:8	1 John 4:8 high	
+none	1st john four eight	1 John 4:8 high	
+none	one john four eight	1 John 4:8 high	
+none	i john four eight	1 John 4:8 high	
+none	second john verse six	2 John 1:6 high	single-chapter numbered book
+none	third john two	3 John 1:2 high	
+none	3 john 1:4	3 John 1:4 high	
+none	second timothy three sixteen	2 Timothy 3:16 high	
+none	first samuel seventeen forty five	1 Samuel 17:45 high	
+none	second chronicles seven fourteen	2 Chronicles 7:14 high	
+none	first thessalonians five sixteen	1 Thessalonians 5:16 high	
+none	first peter five seven	1 Peter 5:7 high	
+none	second kings two eleven	2 Kings 2:11 high	
+none	first kings tells us	nothing	no number
+none	philemon six	Philemon 1:6 high	
+none	obadiah one fifteen	Obadiah 1:15 high	
+none	obadiah verse fifteen	Obadiah 1:15 high	
+none	jude chapter one verse twenty four	Jude 1:24 high	
+none	jude twenty four	Jude 1:24 high	
+none	jude twenty six	nothing	Jude has 25 verses
+none	psalm one hundred and nineteen verse one hundred and five	Psalms 119:105 high	
+none	psalm one nineteen one oh five	Psalms 119:105 high	
+none	psalms one hundred nineteen	context Psalms 119	
+none	psalm 119	context Psalms 119	fused run that is also a chapter
+none	psalm 119:105	Psalms 119:105 high	
+none	psalm one fifty	context Psalms 150	
+none	psalm ninety one	context Psalms 91	
+none	psalm ninety one one	Psalms 91:1 high	
+none	psalm twenty three one	Psalms 23:1 high	
+none	psalm forty six ten	Psalms 46:10 high	
+none	the twenty third psalm	nothing	ordinal-first form not supported
+none	song of solomon two four	Song of Solomon 2:4 high	
+none	song of songs two four	Song of Solomon 2:4 high	
+none	canticles two four	Song of Solomon 2:4 high	
+none	acts of the apostles one eight	Acts 1:8 high	
+none	the book of acts tells us	nothing	
+none	acts chapter two verse four	Acts 2:4 high	
+none	revelations three twenty	Revelation 3:20 high	
+none	revelation twenty one four	Revelation 21:4 high	
+none	revelation twenty two twenty one	Revelation 22:21 high	
+none	revelation twenty two twenty two	nothing	the chapter has 21 verses
+none	genesis fifty one	nothing	Genesis has 50 chapters; 5:1 would need two numbers
+none	genesis fifty twenty	Genesis 50:20 high	
+none	genesis five one	Genesis 5:1 high	
+none	isaiah fifty three five	Isaiah 53:5 high	
+none	isaiah forty thirty one	Isaiah 40:31 high	
+none	jeremiah twenty nine eleven	Jeremiah 29:11 high	
+none	lamentations three twenty two	Lamentations 3:22 high	
+none	ezekiel thirty seven one	Ezekiel 37:1 high	
+none	daniel three seventeen	Daniel 3:17 high	
+none	micah six eight	Micah 6:8 high	
+none	nahum one seven	Nahum 1:7 high	
+none	zephaniah three seventeen	Zephaniah 3:17 high	
+none	haggai two nine	Haggai 2:9 high	
+none	malachi three ten	Malachi 3:10 high	
+none	matthew twenty eight nineteen	Matthew 28:19 high	
+none	matthew five three through twelve	Matthew 5:3-12 high	
+none	mark sixteen fifteen	Mark 16:15 high	
+none	mark chapter ten verse forty five	Mark 10:45 high	
+none	luke two eleven	Luke 2:11 high	
+none	luke the physician wrote	nothing	
+none	james one five	James 1:5 high	
+none	james and john were brothers	nothing	
+none	hebrews eleven one	Hebrews 11:1 high	
+none	hebrews tells us that	nothing	
+none	numbers six twenty four	Numbers 6:24 high	
+none	numbers six twenty four through twenty six	Numbers 6:24-26 high	
+none	the numbers are going up	nothing	
+none	judges six twelve	Judges 6:12 high	
+none	ruth one sixteen	Ruth 1:16 high	
+none	proverbs three five	Proverbs 3:5 high	
+none	proverbs three five and six	Proverbs 3:5-6 high	
+none	ecclesiastes three one	Ecclesiastes 3:1 high	
+none	philippians four thirteen	Philippians 4:13 high	
+none	colossians three twenty three	Colossians 3:23 high	
+none	galatians five twenty two	Galatians 5:22 high	
+none	ephesians six ten	Ephesians 6:10 high	
+none	titus two eleven	Titus 2:11 high	
+none	deuteronomy thirty one six	Deuteronomy 31:6 high	
+none	joshua one nine	Joshua 1:9 high	
+none	nehemiah eight ten	Nehemiah 8:10 high	
+none	esther four fourteen	Esther 4:14 high	
+none	the book of ephesians at chapter two verse eight	Ephesians 2:8 high	fillers before numbers
+none	the book of romans at chapter eight verse one	nothing	romans is ambiguous: a number or "chapter" must follow at once
+none	romans the eighth chapter	nothing	ordinal chapter not supported
+none	collisions three sixteen	Colossians 3:16 low	mishearing file
+none	have a cook two four	Habakkuk 2:4 low	multi-word mishearing
+none	phi lemon six	Philemon 1:6 low	
+none	ephesiens two eight	Ephesians 2:8 low	fuzzy, one edit
+none	genisis one one	Genesis 1:1 low	fuzzy, one edit
+none	job 121	Job 1:21 low	fused digits: 1:21 and 12:1 both valid
+none	john 1414	John 14:14 high	1:414 and 141:4 are invalid
+none	john 146	John 1:46 low	14:6 is valid too, so ambiguous; smaller chapter wins
+# --- navigation, context and corrections ---
+John 3:16 live	the next verse	John 3:17	
+John 3:16 live	following verse	John 3:17	
+John 3:16 live	previous verse	John 3:15	
+John 3:16 live	back a verse	John 3:15	
+John 3:16 live	the verse before	John 3:15	
+John 3:36 live	next verse	John 4:1	rolls into the next chapter
+John 4:1 live	previous verse	John 3:36	rolls back a chapter
+Revelation 22:21 live	next verse	nothing	past the end of the book
+none	next verse	nothing	no verse live
+John 3:16 live	next	John 3:17	single word as its own segment
+John 3:16 live	back	John 3:15	
+John 3:16 live	what comes next	nothing	
+John 3:16 live	verse twenty	John 3:20 high	
+John 3:16 live	verses twenty through twenty one	John 3:20-21 high	
+John 3:16 live	verse forty	nothing	John 3 has 36 verses
+John 3:16 live	chapter four verse fourteen	John 4:14 high	
+John 3:16 live	chapter four	context John 4	
+John 3:16 live	three sixteen	nothing	bare numbers are ignored
+none	sixteen	nothing	
+none	verse four	nothing	no context
+Psalms 23	verses one through three	Psalms 23:1-3 high	
+Psalms 23	verse seven	nothing	Psalm 23 has 6 verses
+John 3:16 live	sorry romans eight twenty eight	correction Romans 8:28	
+John 3:16 live	make that verse seventeen	correction John 3:17	
+John 3:16 live	correction john three seventeen	correction John 3:17	
+John 3:16 live	i mean verse fourteen	correction John 3:14	
+John 3:16 live	rather verse eighteen	correction John 3:18	
+John 3:16 live	no one comes to the father but by me john fourteen six	correction John 14:6	a stray "no" only replaces the card in place
+# --- generated: every book in three forms, from canonical counts (not from parser output) ---
+none	genesis chapter thirty nine verse three	Genesis 39:3 high	
+none	genesis twenty one twenty three	Genesis 21:23 high	
+none	genesis 25:16	Genesis 25:16 high	
+none	exodus chapter two verse fifteen	Exodus 2:15 high	
+none	exodus four fifteen	Exodus 4:15 high	
+none	exodus 32:21	Exodus 32:21 high	
+none	leviticus chapter twenty one verse twenty one	Leviticus 21:21 high	
+none	leviticus thirteen fifty eight	Leviticus 13:58 high	
+none	leviticus 23:33	Leviticus 23:33 high	
+none	numbers chapter twenty verse thirteen	Numbers 20:13 high	
+none	numbers eleven five	Numbers 11:5 high	
+none	numbers 18:9	Numbers 18:9 high	
+none	deuteronomy chapter twenty five verse twelve	Deuteronomy 25:12 high	
+none	deuteronomy thirty one one	Deuteronomy 31:1 high	
+none	deuteronomy 15:6	Deuteronomy 15:6 high	
+none	joshua chapter nineteen verse eighteen	Joshua 19:18 high	
+none	joshua seventeen eighteen	Joshua 17:18 high	
+none	joshua 7:10	Joshua 7:10 high	
+none	judges chapter twenty one verse seventeen	Judges 21:17 high	
+none	judges seven sixteen	Judges 7:16 high	
+none	judges 3:18	Judges 3:18 high	
+none	ruth chapter one verse four	Ruth 1:4 high	
+none	ruth three sixteen	Ruth 3:16 high	
+none	ruth 4:15	Ruth 4:15 high	
+none	first samuel chapter thirteen verse six	1 Samuel 13:6 high	
+none	first samuel five ten	1 Samuel 5:10 high	
+none	1 samuel 1:2	1 Samuel 1:2 high	
+none	second samuel chapter nine verse four	2 Samuel 9:4 high	
+none	second samuel eleven fifteen	2 Samuel 11:15 high	
+none	2 samuel 4:6	2 Samuel 4:6 high	
+none	first kings chapter four verse four	1 Kings 4:4 high	
+none	first kings two seven	1 Kings 2:7 high	
+none	1 kings 20:9	1 Kings 20:9 high	
+none	second kings chapter one verse fifteen	2 Kings 1:15 high	
+none	second kings twenty five eight	2 Kings 25:8 high	
+none	2 kings 5:14	2 Kings 5:14 high	
+none	first chronicles chapter eight verse twenty five	1 Chronicles 8:25 high	
+none	first chronicles sixteen eight	1 Chronicles 16:8 high	
+none	1 chronicles 6:64	1 Chronicles 6:64 high	
+none	second chronicles chapter sixteen verse six	2 Chronicles 16:6 high	
+none	second chronicles one seven	2 Chronicles 1:7 high	
+none	2 chronicles 30:13	2 Chronicles 30:13 high	
+none	ezra chapter ten verse twenty eight	Ezra 10:28 high	
+none	ezra four twenty	Ezra 4:20 high	
+none	ezra 9:13	Ezra 9:13 high	
+none	nehemiah chapter thirteen verse nineteen	Nehemiah 13:19 high	
+none	nehemiah two two	Nehemiah 2:2 high	
+none	nehemiah 10:14	Nehemiah 10:14 high	
+none	esther chapter seven verse nine	Esther 7:9 high	
+none	esther one twenty two	Esther 1:22 high	
+none	esther 7:1	Esther 7:1 high	
+none	job chapter thirty four verse thirty	Job 34:30 high	
+none	job twenty nine thirteen	Job 29:13 high	
+none	job 24:1	Job 24:1 high	
+none	psalm chapter eighty two verse six	Psalms 82:6 high	
+none	psalm one hundred and forty four nine	Psalms 144:9 high	
+none	psalms 129:6	Psalms 129:6 high	
+none	proverbs chapter twenty five verse twenty five	Proverbs 25:25 high	
+none	proverbs twelve sixteen	Proverbs 12:16 high	
+none	proverbs 15:31	Proverbs 15:31 high	
+none	ecclesiastes chapter two verse seventeen	Ecclesiastes 2:17 high	
+none	ecclesiastes three fourteen	Ecclesiastes 3:14 high	
+none	ecclesiastes 1:17	Ecclesiastes 1:17 high	
+none	song of solomon chapter eight verse thirteen	Song of Solomon 8:13 high	
+none	song of solomon two three	Song of Solomon 2:3 high	
+none	song of solomon 2:12	Song of Solomon 2:12 high	
+none	isaiah chapter ten verse eight	Isaiah 10:8 high	
+none	isaiah eighteen two	Isaiah 18:2 high	
+none	isaiah 35:3	Isaiah 35:3 high	
+none	jeremiah chapter thirty nine verse seven	Jeremiah 39:7 high	
+none	jeremiah fifty one eight	Jeremiah 51:8 high	
+none	jeremiah 9:4	Jeremiah 9:4 high	
+none	lamentations chapter five verse eleven	Lamentations 5:11 high	
+none	lamentations four fifteen	Lamentations 4:15 high	
+none	lamentations 5:4	Lamentations 5:4 high	
+none	ezekiel chapter nineteen verse nine	Ezekiel 19:9 high	
+none	ezekiel two one	Ezekiel 2:1 high	
+none	ezekiel 11:16	Ezekiel 11:16 high	
+none	daniel chapter ten verse two	Daniel 10:2 high	
+none	daniel six nine	Daniel 6:9 high	
+none	daniel 5:21	Daniel 5:21 high	
+none	hosea chapter three verse five	Hosea 3:5 high	
+none	hosea thirteen three	Hosea 13:3 high	
+none	hosea 5:14	Hosea 5:14 high	
+none	joel chapter three verse eleven	Joel 3:11 high	
+none	joel one eleven	Joel 1:11 high	
+none	joel 3:19	Joel 3:19 high	
+none	amos chapter two verse four	Amos 2:4 high	
+none	amos two ten	Amos 2:10 high	
+none	amos 4:13	Amos 4:13 high	
+none	obadiah chapter one verse three	Obadiah 1:3 high	
+none	obadiah twenty	Obadiah 1:20 high	
+none	obadiah 1:13	Obadiah 1:13 high	
+none	jonah chapter one verse three	Jonah 1:3 high	
+none	jonah two two	Jonah 2:2 high	
+none	jonah 1:3	Jonah 1:3 high	
+none	micah chapter six verse nine	Micah 6:9 high	
+none	micah seven twenty	Micah 7:20 high	
+none	micah 5:4	Micah 5:4 high	
+none	nahum chapter two verse six	Nahum 2:6 high	
+none	nahum one one	Nahum 1:1 high	
+none	nahum 1:6	Nahum 1:6 high	
+none	habakkuk chapter two verse nineteen	Habakkuk 2:19 high	
+none	habakkuk three six	Habakkuk 3:6 high	
+none	habakkuk 3:17	Habakkuk 3:17 high	
+none	zephaniah chapter three verse eighteen	Zephaniah 3:18 high	
+none	zephaniah three two	Zephaniah 3:2 high	
+none	zephaniah 1:17	Zephaniah 1:17 high	
+none	haggai chapter one verse thirteen	Haggai 1:13 high	
+none	haggai one five	Haggai 1:5 high	
+none	haggai 2:20	Haggai 2:20 high	
+none	zechariah chapter seven verse nine	Zechariah 7:9 high	
+none	zechariah nine seven	Zechariah 9:7 high	
+none	zechariah 2:3	Zechariah 2:3 high	
+none	malachi chapter one verse seven	Malachi 1:7 high	
+none	malachi two ten	Malachi 2:10 high	
+none	malachi 3:7	Malachi 3:7 high	
+none	matthew chapter twenty eight verse twenty	Matthew 28:20 high	
+none	matthew twenty eight nine	Matthew 28:9 high	
+none	matthew 17:4	Matthew 17:4 high	
+none	mark chapter twelve verse eleven	Mark 12:11 high	
+none	mark seven four	Mark 7:4 high	
+none	mark 8:31	Mark 8:31 high	
+none	luke chapter twenty two verse nineteen	Luke 22:19 high	
+none	luke ten twenty six	Luke 10:26 high	
+none	luke 23:33	Luke 23:33 high	
+none	john chapter eleven verse thirty one	John 11:31 high	
+none	john two twelve	John 2:12 high	
+none	john 16:30	John 16:30 high	
+none	acts chapter twenty six verse five	Acts 26:5 high	
+none	acts four six	Acts 4:6 high	
+none	acts 27:44	Acts 27:44 high	
+none	romans chapter three verse thirteen	Romans 3:13 high	
+none	romans one five	Romans 1:5 high	
+none	romans 10:12	Romans 10:12 high	
+none	first corinthians chapter eight verse twelve	1 Corinthians 8:12 high	
+none	first corinthians fourteen seventeen	1 Corinthians 14:17 high	
+none	1 corinthians 8:9	1 Corinthians 8:9 high	
+none	second corinthians chapter twelve verse fifteen	2 Corinthians 12:15 high	
+none	second corinthians two thirteen	2 Corinthians 2:13 high	
+none	2 corinthians 2:4	2 Corinthians 2:4 high	
+none	galatians chapter one verse twenty	Galatians 1:20 high	
+none	galatians three nine	Galatians 3:9 high	
+none	galatians 5:3	Galatians 5:3 high	
+none	ephesians chapter five verse one	Ephesians 5:1 high	
+none	ephesians three three	Ephesians 3:3 high	
+none	ephesians 1:6	Ephesians 1:6 high	
+none	philippians chapter one verse eighteen	Philippians 1:18 high	
+none	philippians two twenty three	Philippians 2:23 high	
+none	philippians 3:7	Philippians 3:7 high	
+none	colossians chapter one verse nineteen	Colossians 1:19 high	
+none	colossians one eleven	Colossians 1:11 high	
+none	colossians 1:21	Colossians 1:21 high	
+none	first thessalonians chapter two verse five	1 Thessalonians 2:5 high	
+none	first thessalonians two twelve	1 Thessalonians 2:12 high	
+none	1 thessalonians 2:20	1 Thessalonians 2:20 high	
+none	second thessalonians chapter two verse twelve	2 Thessalonians 2:12 high	
+none	second thessalonians three ten	2 Thessalonians 3:10 high	
+none	2 thessalonians 3:5	2 Thessalonians 3:5 high	
+none	first timothy chapter five verse twenty two	1 Timothy 5:22 high	
+none	first timothy one sixteen	1 Timothy 1:16 high	
+none	1 timothy 4:9	1 Timothy 4:9 high	
+none	second timothy chapter two verse twenty four	2 Timothy 2:24 high	
+none	second timothy two fifteen	2 Timothy 2:15 high	
+none	2 timothy 2:15	2 Timothy 2:15 high	
+none	titus chapter three verse fifteen	Titus 3:15 high	
+none	titus two four	Titus 2:4 high	
+none	titus 1:1	Titus 1:1 high	
+none	philemon chapter one verse six	Philemon 1:6 high	
+none	philemon ten	Philemon 1:10 high	
+none	philemon 1:21	Philemon 1:21 high	
+none	hebrews chapter nine verse ten	Hebrews 9:10 high	
+none	hebrews seven nine	Hebrews 7:9 high	
+none	hebrews 1:11	Hebrews 1:11 high	
+none	james chapter five verse sixteen	James 5:16 high	
+none	james four six	James 4:6 high	
+none	james 4:13	James 4:13 high	
+none	first peter chapter five verse eight	1 Peter 5:8 high	
+none	first peter four nine	1 Peter 4:9 high	
+none	1 peter 4:16	1 Peter 4:16 high	
+none	second peter chapter two verse seven	2 Peter 2:7 high	
+none	second peter three ten	2 Peter 3:10 high	
+none	2 peter 2:13	2 Peter 2:13 high	
+none	first john chapter two verse eleven	1 John 2:11 high	
+none	first john four six	1 John 4:6 high	
+none	1 john 1:10	1 John 1:10 high	
+none	second john chapter one verse eleven	2 John 1:11 high	
+none	second john eleven	2 John 1:11 high	
+none	2 john 1:5	2 John 1:5 high	
+none	third john chapter one verse thirteen	3 John 1:13 high	
+none	third john eight	3 John 1:8 high	
+none	3 john 1:9	3 John 1:9 high	
+none	jude chapter one verse two	Jude 1:2 high	
+none	jude eight	Jude 1:8 high	
+none	jude 1:18	Jude 1:18 high	
+none	revelation chapter twelve verse two	Revelation 12:2 high	
+none	revelation seven six	Revelation 7:6 high	
+none	revelation 7:3	Revelation 7:3 high	

@@ -1,0 +1,174 @@
+// IPC between the windows and the main process, plus the listening session:
+// speech engine lifecycle, silence gate, silence auto-stop and the schedule.
+
+import { BrowserWindow, ipcMain, screen } from 'electron';
+import type { BibleStore } from './bible/store';
+import type { Controller } from './controller';
+import { DeepgramEngine } from './speech/deepgram';
+import type { SpeechEngine } from './speech/engine';
+import { en } from '../parser/en';
+import { getApiKey, hasApiKey, loadSettings, saveSettings, setApiKey, type Settings } from './settings';
+import type { UiCommand } from './state';
+
+export type Session = {
+  controller: Controller;
+  bible: BibleStore;
+  operator: () => BrowserWindow | null;
+  overlay: () => BrowserWindow | null;
+  rebuildOverlay: () => void;
+};
+
+const SCHEDULE_CHECK_MS = 30_000;
+
+export function wireIpc(s: Session): void {
+  const { controller } = s;
+  let engine: SpeechEngine | null = null;
+  let lastLoudAt = Date.now();
+  let startedBySchedule = false;
+
+  const audioControl = (action: 'start' | 'stop') => {
+    s.operator()?.webContents.send('audio-control', { action, deviceId: loadSettings().inputDeviceId });
+  };
+
+  async function startListening(bySchedule = false): Promise<void> {
+    if (engine) return;
+    const key = getApiKey();
+    if (!key) {
+      controller.notice('Enter the Deepgram key in Settings before starting.');
+      controller.patch({ engineStatus: 'error' });
+      return;
+    }
+    const st = loadSettings();
+    const e = new DeepgramEngine({ apiKey: key, numerals: st.numerals, endpointingMs: st.endpointingMs });
+    engine = e;
+    startedBySchedule = bySchedule;
+    lastLoudAt = Date.now();
+    e.on('status', (status) => controller.patch({ engineStatus: status }));
+    e.on('transcript', (ev) => controller.onTranscript(ev));
+    controller.patch({ listening: true });
+    await e.start({ sampleRate: 16000, keyterms: en.keyterms });
+    audioControl('start');
+  }
+
+  async function stopListening(): Promise<void> {
+    audioControl('stop');
+    const e = engine;
+    engine = null;
+    startedBySchedule = false;
+    if (e) await e.stop(); // billing is per audio minute sent
+    controller.resetTranscript();
+    controller.patch({ listening: false, engineStatus: 'off', inputLevel: 0 });
+  }
+
+  ipcMain.on('ready', (ev) => ev.sender.send('state', controller.state));
+
+  ipcMain.on('cmd', (_ev, cmd: UiCommand) => {
+    switch (cmd.type) {
+      case 'start':
+        void startListening();
+        break;
+      case 'stop':
+        void stopListening();
+        break;
+      case 'setMode':
+        controller.setMode(cmd.mode);
+        saveSettings({ mode: cmd.mode });
+        break;
+      case 'lookup':
+        controller.lookup(cmd.text);
+        break;
+      case 'show':
+        controller.show();
+        break;
+      case 'dismiss':
+        controller.dismiss();
+        break;
+      case 'next':
+        controller.next();
+        break;
+      case 'previous':
+        controller.previous();
+        break;
+      case 'blank':
+        controller.blank();
+        break;
+      case 'clear':
+        controller.clear();
+        break;
+      case 'showHistory':
+        controller.showHistory(cmd.index);
+        break;
+      case 'setTranslation':
+        controller.setTranslation(cmd.primary, cmd.secondary);
+        saveSettings({ translation: cmd.primary, secondary: cmd.secondary });
+        break;
+      case 'testOutput':
+        controller.lookup('john 3:16');
+        break;
+      case 'pages':
+        controller.setPages(cmd.pages, cmd.pageStarts);
+        break;
+      case 'level':
+        controller.patch({ inputLevel: cmd.level });
+        break;
+    }
+  });
+
+  // Audio frames: 100 ms of 16 kHz mono PCM. Quiet frames are not sent, to keep cost to actual speech.
+  let levelTick = 0;
+  ipcMain.on('audio', (_ev, frame: ArrayBuffer, rms: number) => {
+    if (++levelTick % 2 === 0) controller.patch({ inputLevel: Math.min(1, rms * 4) });
+    if (!engine) return;
+    const st = loadSettingsCached();
+    if (rms >= st.silenceThreshold) {
+      lastLoudAt = Date.now();
+      engine.pushAudio(new Int16Array(frame));
+    } else if (Date.now() - lastLoudAt < 1500) {
+      engine.pushAudio(new Int16Array(frame)); // keep short pauses so endpointing still works
+    } else if (Date.now() - lastLoudAt > st.silenceStopMinutes * 60_000) {
+      controller.notice(`Stopped listening after ${st.silenceStopMinutes} minutes of silence.`);
+      void stopListening();
+    }
+  });
+
+  ipcMain.handle('settings:get', () => ({ ...loadSettings(), hasKey: hasApiKey() }));
+  ipcMain.handle('settings:set', (_ev, patch: Partial<Settings>) => {
+    const next = saveSettings(patch);
+    cached = null;
+    if ('outputDisplay' in patch || 'overlayWindowType' in patch) s.rebuildOverlay();
+    s.overlay()?.webContents.send('settings', next);
+    return next;
+  });
+  ipcMain.handle('settings:key', (_ev, key: string) => setApiKey(key));
+  ipcMain.handle('displays:list', () =>
+    screen.getAllDisplays().map((d) => ({
+      id: d.id,
+      label: d.label || `${d.bounds.width}×${d.bounds.height}`,
+      bounds: d.bounds,
+      primary: d.id === screen.getPrimaryDisplay().id,
+    })),
+  );
+  ipcMain.handle('translations:list', () => s.bible.translations().map(({ code, name, lang }) => ({ code, name, lang })));
+
+  // Schedule: start inside a slot, stop when it ends (only if the schedule started it).
+  setInterval(() => {
+    const inSlot = inSchedule(loadSettings().schedule, new Date());
+    if (inSlot && !engine) void startListening(true);
+    if (!inSlot && engine && startedBySchedule) void stopListening();
+  }, SCHEDULE_CHECK_MS);
+}
+
+let cached: { at: number; s: Settings } | null = null;
+function loadSettingsCached(): Settings {
+  if (!cached || Date.now() - cached.at > 5000) cached = { at: Date.now(), s: loadSettings() };
+  return cached.s;
+}
+
+export function inSchedule(slots: Settings['schedule'], now: Date): boolean {
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const toMin = (t: string) => {
+    const [h = 0, m = 0] = t.split(':').map(Number);
+    return h * 60 + m;
+  };
+  return slots.some((x) => x.day === now.getDay() && mins >= toMin(x.start) && mins < toMin(x.end));
+}

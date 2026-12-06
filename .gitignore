@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-electron/
+data/bible.sqlite
+data/raw/*
+!data/raw/README.md
+recordings/*
+!recordings/README.md
+.DS_Store
+*.log

@@ -1,0 +1,26 @@
+{
+  "_comment": "Likely mis-transcriptions of book names. Each match is low confidence (goes to the operator) unless 'confidence' is set to 'high' after it has been seen reliably in real transcripts. 'heard' is lower case, words separated by single spaces, numeric prefixes as digits.",
+  "entries": [
+    { "heard": "habakuk", "book": 35 },
+    { "heard": "have a cook", "book": 35 },
+    { "heard": "habbakuk", "book": 35 },
+    { "heard": "phi lemon", "book": 57 },
+    { "heard": "philemons", "book": 57 },
+    { "heard": "collisions", "book": 51 },
+    { "heard": "ecclesiastics", "book": 21 },
+    { "heard": "glacians", "book": 48 },
+    { "heard": "haggy", "book": 37 },
+    { "heard": "hag eye", "book": 37 },
+    { "heard": "zephania", "book": 36 },
+    { "heard": "deuteronomic", "book": 5 },
+    { "heard": "levitticus", "book": 3 },
+    { "heard": "philippines", "book": 50 },
+    { "heard": "nay um", "book": 34 },
+    { "heard": "oh badia", "book": 31 },
+    { "heard": "ephesian", "book": 49 },
+    { "heard": "1 thessalonian", "book": 52 },
+    { "heard": "2 thessalonian", "book": 53 },
+    { "heard": "1 corinthian", "book": 46 },
+    { "heard": "2 corinthian", "book": 47 }
+  ]
+}
