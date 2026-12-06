@@ -9,7 +9,7 @@ Built from the plan "Speech-to-Verse: Build Plan" (6 December 2026).
 | Milestone | State | Notes |
 |---|---|---|
 | M0 Scaffold | **Built, spike not yet run** | Electron + TypeScript (strict) + React/Vite + Vitest + ESLint. Control window, transparent click-through overlay, state broadcast over IPC. The overlay spike must be run on the church Mac (checklist below). |
-| M1 Bible and manual lookup | **Done** | Import script, `bible.sqlite`, store, bilingual card with auto-fit and paging, Blank and Clear. KJV and 개역한글 import from GitHub sources; WEB needs a hand download from eBible.org. |
+| M1 Bible and manual lookup | **Done** | Import script, `bible.sqlite`, store, bilingual card with auto-fit and paging, Blank and Clear. WEB, KJV and 개역한글 source texts are committed in `data/raw/`. |
 | M2 Parser | **Done** | All accepted forms, navigation, corrections. 362 fixture rows (every book), generated round-trip suite (all 66 books, every form), negative suite. |
 | M3 Live speech | **Built, untested against Deepgram** | Audio worklet, device picker, level meter, Deepgram client with keep-alive and reconnect, transcript panel, capture-to-JSON script. Needs a key and a microphone. |
 | M4 Controller | **Built and unit-tested** | Settle, consume, repeat guard, range extension, Auto/Ask, pending card, history, read-along, hide timer, spoken dismissal, schedule, silence gate and auto-stop. |
@@ -24,7 +24,7 @@ Requirements: macOS on Apple silicon, Node 22 or later.
 
 ```sh
 npm install
-# Bible text: put the files listed in data/raw/README.md into data/raw/, then
+# Build the Bible database from the texts in data/raw/
 npm run rebuild:node && npm run db:build
 npm test
 npm start            # rebuilds better-sqlite3 for Electron, builds, launches
@@ -86,7 +86,7 @@ scripts/             capture-transcript.ts, replay-report.ts
 ## Decisions made while building
 
 - **Korean source found.** The plan said a clean 개역한글 file had not been identified. `KorRV.csv` in scrollmapper/bible_databases is 개역한글 (John 3:16 reads "저를 믿는 자마다 멸망치 않고", the 1961 wording, not 개역개정). Its copyright status still needs confirming on the Korean Bible Society site, and a fluent reader should check a sample.
-- **WEB is the default but not bundled here.** eBible.org was unreachable from the build environment. Drop `engwebp_vpl.txt` into `data/raw/` and rebuild; until then the app falls back to KJV.
+- **WEB comes from the open-bibles copy of eBible.org's text**, converted to verse-per-line (eBible.org itself was unreachable from the build environment). See `data/raw/README.md`.
 - **Mishearings are low confidence.** Entries in `mishearings.json` go to the operator unless marked `"confidence": "high"`. This makes the plan's alias list ("habakuk") agree with its fixture ("habakuk two four" → low).
 - **Ambiguous book words** (job, mark, john, …) accept "chapter", "verse" or a colon straight after them, as well as a number, so "john chapter three verse sixteen" works while "mark my words" does not.
 - **A range that goes past the chapter** ("john three sixteen through forty") produces nothing rather than a truncated range. An "and" that does not join consecutive verses just ends the reference.
@@ -115,6 +115,6 @@ An independent review (a separate model that had not written the code) found way
 
 - Run the overlay spike on the church Mac.
 - Get a Deepgram key, then capture and label at least three sermons.
-- Confirm 개역한글 copyright status; download WEB from eBible.org.
+- Confirm 개역한글 copyright status.
 - Answers to the plan's open questions for the church (translation preached from, sound-desk feed, internet, default mode).
 - Packaging and installer signing are out of scope for the first release; build and run on the booth Mac.
