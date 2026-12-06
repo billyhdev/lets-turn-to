@@ -311,6 +311,41 @@ describe('hiding', () => {
     expect(live()).toBeNull();
   });
 
+  it('uses configured timings for the backup timer', () => {
+    c.setHideTiming({ readDoneHoldMs: 4_000, baseMs: 5_000, perWordMs: 500, minMs: 30_000, maxMs: 90_000 });
+    c.lookup('romans 8:28');
+    clock.advance(29_999);
+    expect(live()).toBe('Romans 8:28');
+    clock.advance(1);
+    expect(live()).toBeNull();
+  });
+
+  it('caps the backup timer at the configured longest time', () => {
+    c.setHideTiming({ readDoneHoldMs: 4_000, baseMs: 60_000, perWordMs: 0, minMs: 1_000, maxMs: 8_000 });
+    c.lookup('romans 8:28');
+    clock.advance(7_999);
+    expect(live()).toBe('Romans 8:28');
+    clock.advance(1);
+    expect(live()).toBeNull();
+  });
+
+  it('uses the configured hold after the reading finishes', () => {
+    const c2 = new Controller({
+      bible,
+      pack: en,
+      clock,
+      hideTiming: { readDoneHoldMs: 10_000, baseMs: 5_000, perWordMs: 500, minMs: 60_000, maxMs: 90_000 },
+    });
+    c = c2;
+    say('john three sixteen');
+    say('for god so loved the world that he gave his one and only son');
+    say('that whoever believes in him should not perish but have eternal life');
+    clock.advance(9_999);
+    expect(live()).toBe('John 3:16');
+    clock.advance(1);
+    expect(live()).toBeNull();
+  });
+
   it('a configured spoken phrase hides at once', () => {
     say('john three sixteen');
     say('okay back to the slides');

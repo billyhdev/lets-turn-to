@@ -174,6 +174,7 @@ export function SettingsPanel({ state, onClose }: { state: AppState; onClose: ()
             to spoken phrases and the shortcut apply after restart.
           </p>
         </fieldset>
+        <HideTimingSettings s={s} save={save} />
         {msg && <p className="hint">{msg}</p>}
       </div>
     </div>
@@ -220,4 +221,108 @@ function usePreviewLevel(deviceId: string | null, enabled: boolean): number {
     };
   }, [deviceId, enabled]);
   return level;
+}
+
+type TimingKey =
+  | 'hideAfterReadingSeconds'
+  | 'hideTimerBaseSeconds'
+  | 'hideTimerPerWordSeconds'
+  | 'hideTimerMinSeconds'
+  | 'hideTimerMaxSeconds'
+  | 'fadeMs';
+
+const TIMING_DEFAULTS: Record<TimingKey, number> = {
+  hideAfterReadingSeconds: 4,
+  hideTimerBaseSeconds: 5,
+  hideTimerPerWordSeconds: 0.5,
+  hideTimerMinSeconds: 12,
+  hideTimerMaxSeconds: 90,
+  fadeMs: 250,
+};
+
+/** The fallback timer for a passage of n words, in seconds, using the current settings. */
+function fallbackSeconds(s: Settings, words: number): number {
+  const max = Math.max(s.hideTimerMinSeconds, s.hideTimerMaxSeconds);
+  return Math.min(max, Math.max(s.hideTimerMinSeconds, s.hideTimerBaseSeconds + s.hideTimerPerWordSeconds * words));
+}
+
+function HideTimingSettings({ s, save }: { s: Settings; save: (p: Partial<Settings>) => Promise<void> }) {
+  const field = (key: TimingKey, label: string, unit: string, step: number, help: string) => (
+    <label key={key}>
+      <span>
+        {label}{' '}
+        <input
+          type="number"
+          min={0}
+          step={step}
+          style={{ width: 80 }}
+          value={Number.isFinite(s[key]) ? s[key] : TIMING_DEFAULTS[key]}
+          onChange={(e) => {
+            const v = Number(e.target.value);
+            if (e.target.value !== '' && Number.isFinite(v) && v >= 0) void save({ [key]: v });
+          }}
+        />{' '}
+        {unit} <span className="hint">(default {TIMING_DEFAULTS[key]})</span>
+      </span>
+      <span className="hint">{help}</span>
+    </label>
+  );
+  const short = fallbackSeconds(s, 10);
+  const john = fallbackSeconds(s, 25);
+  const long = fallbackSeconds(s, 120);
+  const fmt = (x: number) => `${Math.round(x * 10) / 10} s`;
+  const maxBelowMin = s.hideTimerMaxSeconds < s.hideTimerMinSeconds;
+
+  return (
+    <fieldset>
+      <legend>When the verse disappears</legend>
+      <p className="hint">
+        A verse stays on the projector until one of these happens: the pastor finishes reading it aloud, the backup timer runs out, someone
+        says one of the hide phrases above, or the operator presses C or the emergency shortcut. A new verse also replaces the old one.
+        Changes here apply to the next verse shown.
+      </p>
+
+      {field(
+        'hideAfterReadingSeconds',
+        'Stay on after the reading ends',
+        'seconds',
+        0.5,
+        'The app listens to the pastor read the verse. When it hears the last few words, it waits this long, then hides the verse. Raise it to give the congregation more time to finish reading.',
+      )}
+
+      <p className="hint">
+        <strong>Backup timer.</strong> If the app never hears the verse being read (the pastor paraphrases, or reads from a different
+        translation), the verse hides on its own after a time based on its length: <em>starting time + time per word × number of words</em>,
+        kept between the shortest and longest times below. Each time the pastor reads further, or the operator turns a page, the timer
+        starts over.
+      </p>
+      {field('hideTimerBaseSeconds', 'Starting time', 'seconds', 1, 'Time every verse gets, whatever its length.')}
+      {field(
+        'hideTimerPerWordSeconds',
+        'Time per word',
+        'seconds',
+        0.1,
+        'Extra time for each word on the card, so longer passages stay up longer. Only the English text is counted.',
+      )}
+      {field('hideTimerMinSeconds', 'Shortest time', 'seconds', 1, 'Even a very short verse stays up at least this long.')}
+      {field('hideTimerMaxSeconds', 'Longest time', 'seconds', 5, 'Even a very long passage hides after this long if no reading is heard.')}
+      {maxBelowMin && <p className="hint">Longest time is below shortest time, so the shortest time is used for every verse.</p>}
+      <p className="hint">
+        With these settings the backup timer gives a 10-word verse {fmt(short)}, John 3:16 (about 25 words) {fmt(john)}, and a 120-word
+        passage {fmt(long)}.
+      </p>
+
+      {field(
+        'fadeMs',
+        'Fade length',
+        'milliseconds',
+        50,
+        'How long the verse takes to fade in and fade out on the projector. 1000 milliseconds is one second; 0 makes it appear and disappear instantly.',
+      )}
+
+      <div className="row">
+        <button onClick={() => void save({ ...TIMING_DEFAULTS })}>Reset these to defaults</button>
+      </div>
+    </fieldset>
+  );
 }

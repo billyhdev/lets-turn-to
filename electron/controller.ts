@@ -8,7 +8,7 @@ import { formatRef, isValidRef, sameRef } from '../parser/shared/books';
 import { tokensFromText } from '../parser/en/normalise';
 import type { TranscriptEvent } from './speech/engine';
 import { type AppState, type Card, type CardText, initialState } from './state';
-import { ReadAlong, hideAfterMs, words } from './readalong';
+import { DEFAULT_HIDE_TIMING, type HideTiming, ReadAlong, hideAfterMs, words } from './readalong';
 
 export const SETTLE_MS = 600;
 export const WINDOW_MS = 12_000;
@@ -17,7 +17,7 @@ export const WINDOW_HARD_MS = 30_000;
 export const REPEAT_GUARD_MS = 20_000;
 export const EXTENSION_MS = 3_000;
 export const CORRECTION_RECENT_MS = 15_000;
-export const READ_DONE_HOLD_MS = 4_000;
+export const READ_DONE_HOLD_MS = DEFAULT_HIDE_TIMING.readDoneHoldMs;
 const HISTORY_MAX = 20;
 const NOTICES_MAX = 5;
 const TAIL_CHARS = 200;
@@ -46,6 +46,8 @@ export type ControllerOptions = {
   onState?: (s: AppState) => void;
   /** Phrases that hide the verse at once, e.g. "back to the slides". Empty by default. */
   dismissPhrases?: string[];
+  /** When a live verse hides. Defaults to DEFAULT_HIDE_TIMING. */
+  hideTiming?: HideTiming;
   initial?: Partial<AppState>;
 };
 
@@ -61,6 +63,7 @@ export class Controller {
   private readonly clock: Clock;
   private readonly onState: (s: AppState) => void;
   private readonly dismissPhrases: string[];
+  private hideTiming: HideTiming;
 
   // transcript buffer
   private finals: Token[] = [];
@@ -86,6 +89,7 @@ export class Controller {
     this.clock = o.clock ?? realClock;
     this.onState = o.onState ?? (() => {});
     this.dismissPhrases = (o.dismissPhrases ?? []).map((p) => words(p).join(' ')).filter(Boolean);
+    this.hideTiming = o.hideTiming ?? DEFAULT_HIDE_TIMING;
     this.state = { ...initialState(), ...o.initial };
     // Fall back to translations that exist (WEB may not have been imported).
     const available = this.bible.translations();
@@ -400,9 +404,14 @@ export class Controller {
 
   // ---------------------------------------------------------------- hiding
 
+  /** New timings apply from the next time the timer is set (a new verse, page or reading progress). */
+  setHideTiming(t: HideTiming): void {
+    this.hideTiming = t;
+  }
+
   private armHideTimer(ms?: number): void {
     if (this.hideTimer !== null) this.clock.clearTimeout(this.hideTimer);
-    const delay = ms ?? hideAfterMs(this.readAlong?.length ?? 0);
+    const delay = ms ?? hideAfterMs(this.readAlong?.length ?? 0, this.hideTiming);
     this.hideTimer = this.clock.setTimeout(() => {
       this.hideTimer = null;
       this.state.live = null;
@@ -427,7 +436,7 @@ export class Controller {
       const page = this.pageStarts.filter((s) => s <= verse).length;
       if (page > live.page) live.page = Math.min(page, live.pages);
     }
-    if (ra.finished()) this.armHideTimer(READ_DONE_HOLD_MS);
+    if (ra.finished()) this.armHideTimer(this.hideTiming.readDoneHoldMs);
     else this.armHideTimer(); // progress pauses the fallback timer
   }
 

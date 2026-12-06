@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { BibleStore } from './bible/store';
 import { Controller } from './controller';
 import { en } from '../parser/en';
-import { loadSettings, type Settings } from './settings';
+import { hideTimingFrom, loadSettings, type Settings } from './settings';
 import { wireIpc, type Session } from './ipc';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
@@ -94,6 +94,7 @@ function main(): void {
     pack: en,
     onState: broadcast,
     dismissPhrases: settings.dismissPhrases,
+    hideTiming: hideTimingFrom(settings),
     initial: { mode: settings.mode, translation: settings.translation, secondary: settings.secondary },
   });
   controllerRef = controller;

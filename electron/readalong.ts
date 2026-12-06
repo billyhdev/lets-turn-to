@@ -79,7 +79,27 @@ export class ReadAlong {
   }
 }
 
-/** Timer fallback: 5 s plus 0.5 s per word, at least 12 s and at most 90 s. */
-export function hideAfterMs(wordCount: number): number {
-  return Math.min(90_000, Math.max(12_000, 5_000 + 500 * wordCount));
+/** When a live verse hides. All values in milliseconds; adjustable in Settings. */
+export type HideTiming = {
+  /** Hold after the pastor finishes reading the passage. */
+  readDoneHoldMs: number;
+  /** Fallback timer: base time, plus perWordMs for each word, kept between minMs and maxMs. */
+  baseMs: number;
+  perWordMs: number;
+  minMs: number;
+  maxMs: number;
+};
+
+export const DEFAULT_HIDE_TIMING: HideTiming = {
+  readDoneHoldMs: 4_000,
+  baseMs: 5_000,
+  perWordMs: 500,
+  minMs: 12_000,
+  maxMs: 90_000,
+};
+
+/** Timer fallback: by default 5 s plus 0.5 s per word, at least 12 s and at most 90 s. */
+export function hideAfterMs(wordCount: number, t: HideTiming = DEFAULT_HIDE_TIMING): number {
+  const max = Math.max(t.minMs, t.maxMs);
+  return Math.min(max, Math.max(t.minMs, t.baseMs + t.perWordMs * wordCount));
 }

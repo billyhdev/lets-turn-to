@@ -2,9 +2,9 @@
 html, body, #root { margin: 0; height: 100%; background: transparent; overflow: hidden; cursor: none; }
 .stage { position: fixed; inset: 0; }
 .blank { position: absolute; inset: 0; background: #000; }
-.scrim { position: absolute; inset: 0; transition: opacity 250ms linear; }
-.scrim.in { animation: fade-in 250ms linear both; }
-.scrim.out { animation: fade-out 250ms linear both; }
+.scrim { position: absolute; inset: 0; transition: opacity var(--fade, 250ms) linear; }
+.scrim.in { animation: fade-in var(--fade, 250ms) linear both; }
+.scrim.out { animation: fade-out var(--fade, 250ms) linear both; }
 
 .card {
   position: absolute;
@@ -16,8 +16,8 @@ html, body, #root { margin: 0; height: 100%; background: transparent; overflow: 
   text-align: center;
   line-height: 1.35;
 }
-.card.in { animation: fade-in 250ms linear both; }
-.card.out { animation: fade-out 250ms linear both; }
+.card.in { animation: fade-in var(--fade, 250ms) linear both; }
+.card.out { animation: fade-out var(--fade, 250ms) linear both; }
 .card.measure { visibility: hidden; justify-content: flex-start; overflow: hidden; pointer-events: none; }
 
 .text { margin: 0; font-family: 'Noto Serif', 'Noto Serif KR', serif; }

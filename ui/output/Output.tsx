@@ -1,14 +1,14 @@
 // Projector overlay. Fully transparent until a verse is live; then a dark scrim over the slide
 // with the bilingual card centred. Auto-fits text and pages at verse boundaries.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Card, Settings } from '../shared/api';
 import { useAppState } from '../shared/useAppState';
 
 type LiveCard = NonNullable<AppState['live']>;
 type Layout = { pages: number[][]; sizes: number[] }; // verse numbers per page, font px per page
 
-const FADE_MS = 250;
+const DEFAULT_FADE_MS = 250;
 
 export function Output() {
   const state = useAppState();
@@ -35,13 +35,14 @@ export function Output() {
   const pageIdx = live && layout ? Math.min(live.page, layout.pages.length) - 1 : 0;
   const visible = live && layout ? { card: live, verses: layout.pages[pageIdx]!, size: layout.sizes[pageIdx]!, page: pageIdx + 1, pages: layout.pages.length } : null;
   const shownKey = visible ? `${key}#${visible.page}` : '';
-  const fading = useFadeOut(visible, shownKey);
+  const fadeMs = settings && Number.isFinite(settings.fadeMs) && settings.fadeMs >= 0 ? settings.fadeMs : DEFAULT_FADE_MS;
+  const fading = useFadeOut(visible, shownKey, fadeMs);
 
   if (!state || !settings) return null;
   const scrim = hexToRgba(settings.background, settings.scrimOpacity);
 
   return (
-    <div className="stage">
+    <div className="stage" style={{ '--fade': `${fadeMs}ms` } as CSSProperties}>
       {state.blanked && <div className="blank" />}
       {!state.blanked && (visible || fading) && <div className={`scrim ${visible ? 'in' : 'out'}`} style={{ background: scrim }} />}
       {!state.blanked && fading && <CardFace key={`out-${fading.key}`} {...fading.v} className="out" />}
@@ -96,7 +97,7 @@ function CardBody({ card, verses }: { card: Card; verses: number[] }) {
 }
 
 /** Keeps the previous card on screen for one fade after it changes or disappears. */
-function useFadeOut(v: Visible | null, key: string): { v: Visible; key: string } | null {
+function useFadeOut(v: Visible | null, key: string, fadeMs: number): { v: Visible; key: string } | null {
   const prev = useRef<{ v: Visible; key: string } | null>(null);
   const [fading, setFading] = useState<{ v: Visible; key: string } | null>(null);
   useEffect(() => {
@@ -104,11 +105,11 @@ function useFadeOut(v: Visible | null, key: string): { v: Visible; key: string }
     prev.current = v ? { v, key } : null;
     if (old && old.key !== key) {
       setFading(old);
-      const t = setTimeout(() => setFading(null), FADE_MS);
+      const t = setTimeout(() => setFading(null), fadeMs);
       return () => clearTimeout(t);
     }
     return undefined;
-  }, [key, v]);
+  }, [key, v, fadeMs]);
   return fading;
 }
 

@@ -7,7 +7,7 @@ import type { Controller } from './controller';
 import { DeepgramEngine } from './speech/deepgram';
 import type { SpeechEngine } from './speech/engine';
 import { en } from '../parser/en';
-import { getApiKey, hasApiKey, loadSettings, saveSettings, setApiKey, type Settings } from './settings';
+import { HIDE_TIMING_KEYS, getApiKey, hasApiKey, hideTimingFrom, loadSettings, saveSettings, setApiKey, type Settings } from './settings';
 import type { UiCommand } from './state';
 
 export type Session = {
@@ -140,6 +140,7 @@ export function wireIpc(s: Session): void {
     const next = saveSettings(patch);
     cached = null;
     if ('outputDisplay' in patch || 'overlayWindowType' in patch) s.rebuildOverlay();
+    if (HIDE_TIMING_KEYS.some((k) => k in patch)) s.controller.setHideTiming(hideTimingFrom(next));
     s.overlay()?.webContents.send('settings', next);
     return next;
   });
