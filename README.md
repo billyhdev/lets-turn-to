@@ -1,1 +1,103 @@
-# speech-to-verse
+# Speech to Verse
+
+The pastor says a Bible reference aloud and the verse appears on the projector, in English and Korean, drawn over the Canva or PowerPoint slides the team already presents. A Mac menu-bar app for one church. No accounts, no backend.
+
+Built from the plan "Speech-to-Verse: Build Plan" (6 December 2026).
+
+## Status
+
+| Milestone | State | Notes |
+|---|---|---|
+| M0 Scaffold | **Built, spike not yet run** | Electron + TypeScript (strict) + React/Vite + Vitest + ESLint. Control window, transparent click-through overlay, state broadcast over IPC. The overlay spike must be run on the church Mac (checklist below). |
+| M1 Bible and manual lookup | **Done** | Import script, `bible.sqlite`, store, bilingual card with auto-fit and paging, Blank and Clear. KJV and 개역한글 import from GitHub sources; WEB needs a hand download from eBible.org. |
+| M2 Parser | **Done** | All accepted forms, navigation, corrections. 354 fixture rows (every book), generated round-trip suite (all 66 books, every form), negative suite. |
+| M3 Live speech | **Built, untested against Deepgram** | Audio worklet, device picker, level meter, Deepgram client with keep-alive and reconnect, transcript panel, capture-to-JSON script. Needs a key and a microphone. |
+| M4 Controller | **Built and unit-tested** | Settle, consume, repeat guard, range extension, Auto/Ask, pending card, history, read-along, hide timer, spoken dismissal, schedule, silence gate and auto-stop. |
+| M5 Tuning and rehearsal | Not started | Needs labelled sermons. `npm run replay` is ready. |
+| M2K Korean speech | Not started (deferred by plan) | Parser types are already split into `parser/shared` and `parser/en` for a `parser/ko` pack. |
+
+Tests: `npm test` runs ~1,750 tests (parser fixtures, generated and negative suites, data import, store, controller with a fake clock, Deepgram message mapping).
+
+## On the church Mac
+
+Requirements: macOS on Apple silicon, Node 22 or later.
+
+```sh
+npm install
+# Bible text: put the files listed in data/raw/README.md into data/raw/, then
+npm run rebuild:node && npm run db:build
+npm test
+npm start            # rebuilds better-sqlite3 for Electron, builds, launches
+```
+
+`better-sqlite3` is a native module built for one runtime at a time: `npm run rebuild:node` before `npm test` or `npm run db:build`, `npm run rebuild:electron` before launching (`npm start` does this for you).
+
+First run: open Settings from the control window → paste the Deepgram key → pick the input and watch the meter → pick the projector display → press **Test: show John 3:16** → close Settings → **Start listening**. macOS will ask for microphone permission once. No other permission is needed.
+
+During a service: nothing to touch. The emergency hide shortcut is ⌘⇧H. In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup.
+
+### Overlay spike (do this first)
+
+The overlay settings are in `electron/main.ts` (`createOverlay`): frameless, transparent, no shadow, not focusable, `setIgnoreMouseEvents(true)`, `setAlwaysOnTop(true, 'screen-saver')`, `setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })`, `app.dock.hide()`, `showInactive()`. Settings → *Overlay window type* switches to an NSPanel (`type: 'panel'`) as a second attempt.
+
+Use **Test: show John 3:16** with each of these and tick them off:
+
+- [ ] Visible over a PowerPoint slideshow on the external display, with and without Presenter View
+- [ ] Visible over Canva presenting full-screen in Chrome, in Safari, and in the Canva desktop app
+- [ ] Keynote (bonus)
+- [ ] Clicker and keyboard still advance slides while the overlay shows
+- [ ] Covers the whole display including the menu-bar area
+- [ ] Survives slide transitions, video in a slide, and switching between apps
+- [ ] Works with the projector extended and mirrored
+- [ ] Works with "Displays have separate Spaces" on and off
+
+If any of the first four fail with both window types, stop: the fallback in the plan is a small native Swift helper that owns the overlay window.
+
+## Layout
+
+```
+electron/            main process: all logic
+  main.ts            windows, overlay, menu bar, displays, emergency shortcut
+  ipc.ts             commands, audio frames, listening session, schedule, silence gate
+  controller.ts      state machine: settle, consume, guards, modes, navigation, corrections, hiding
+  readalong.ts       follows the pastor reading; decides when to page and hide
+  state.ts           AppState (single source of truth) and UI commands
+  settings.ts        settings.json; Deepgram key via safeStorage
+  speech/            SpeechEngine interface, Deepgram client, replay engine
+  bible/store.ts     read-only access to bible.sqlite
+parser/              pure: no Electron, Node or DOM (enforced by ESLint)
+  shared/            types, 66 books with Korean names, canonical verse counts
+  en/                numbers, normalise, aliases + mishearings.json, reference parser
+  __tests__/         fixtures.tsv and the table, generated and negative suites
+ui/operator/         control window and audio worklet
+ui/output/           projector overlay: scrim, bilingual card, auto-fit, paging
+data/                import script and schema; bible.sqlite is generated, not committed
+scripts/             capture-transcript.ts, replay-report.ts
+```
+
+## Tuning loop
+
+1. Convert a past sermon: `ffmpeg -i sermon.mp3 -ac 1 -ar 16000 -sample_fmt s16 recordings/s1.wav`
+2. `DEEPGRAM_API_KEY=... npm run capture -- recordings/s1.wav` saves `s1.events.json` (costs about $0.29 an hour).
+3. Write `recordings/s1.labels.tsv`: `seconds<TAB>reference` for every verse the pastor announces.
+4. `npm run replay -- --misses` replays for free and lists every miss, wrong result and false alarm.
+5. Fix each one by adding a fixture row first, then an alias in `parser/en/mishearings.json` or a parser change.
+
+## Decisions made while building
+
+- **Korean source found.** The plan said a clean 개역한글 file had not been identified. `KorRV.csv` in scrollmapper/bible_databases is 개역한글 (John 3:16 reads "저를 믿는 자마다 멸망치 않고", the 1961 wording, not 개역개정). Its copyright status still needs confirming on the Korean Bible Society site, and a fluent reader should check a sample.
+- **WEB is the default but not bundled here.** eBible.org was unreachable from the build environment. Drop `engwebp_vpl.txt` into `data/raw/` and rebuild; until then the app falls back to KJV.
+- **Mishearings are low confidence.** Entries in `mishearings.json` go to the operator unless marked `"confidence": "high"`. This makes the plan's alias list ("habakuk") agree with its fixture ("habakuk two four" → low).
+- **Ambiguous book words** (job, mark, john, …) accept "chapter", "verse" or a colon straight after them, as well as a number, so "john chapter three verse sixteen" works while "mark my words" does not.
+- **A range that goes past the chapter** ("john three sixteen through forty") produces nothing rather than a truncated range. An "and" that does not join consecutive verses just ends the reference.
+- **Corrections need a recently shown or pending verse;** otherwise the replacement is treated as a new reference.
+- The plan's Korean key-term list has "오바댈"; the book is 오바댜. Fix it when the Korean pack is built.
+- Read-along and the hide timer are a first version, to be tuned on recorded sermons.
+
+## Open items
+
+- Run the overlay spike on the church Mac.
+- Get a Deepgram key, then capture and label at least three sermons.
+- Confirm 개역한글 copyright status; download WEB from eBible.org.
+- Answers to the plan's open questions for the church (translation preached from, sound-desk feed, internet, default mode).
+- Packaging and installer signing are out of scope for the first release; build and run on the booth Mac.
