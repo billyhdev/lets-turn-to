@@ -88,6 +88,8 @@ export type HideTiming = {
   perWordMs: number;
   minMs: number;
   maxMs: number;
+  /** False: the verse never hides on its own (only the clicker, operator, shortcut or a hide phrase). Default true. */
+  autoHide?: boolean;
 };
 
 export const DEFAULT_HIDE_TIMING: HideTiming = {

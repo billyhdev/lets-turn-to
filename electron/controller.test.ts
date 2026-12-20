@@ -4,6 +4,7 @@ import { en } from '../parser/en';
 import type { VerseRef } from '../parser/shared/types';
 import { type BibleSource, type Clock, Controller, READ_DONE_HOLD_MS, SETTLE_MS } from './controller';
 import type { TranscriptEvent } from './speech/engine';
+import { DEFAULT_HIDE_TIMING } from './readalong';
 
 class FakeClock implements Clock {
   t = 0;
@@ -255,6 +256,25 @@ describe('navigation, context and corrections', () => {
     expect(c.state.live!.page).toBe(2);
     c.next();
     expect(live()).toBe('John 3:19');
+  });
+});
+
+describe('auto-hide off', () => {
+  it('keeps the verse up through reading and timers until the clicker or a hide phrase', () => {
+    c.setHideTiming({ ...DEFAULT_HIDE_TIMING, autoHide: false });
+    say('john three sixteen');
+    say('for god so loved the world that he gave his one and only son that whoever believes in him shall not perish but have eternal life');
+    clock.advance(10 * 60_000);
+    expect(live()).toBe('John 3:16');
+    say('back to the slides');
+    expect(live()).toBeNull();
+  });
+
+  it('turning it off keeps the verse that is already up', () => {
+    say('john three sixteen');
+    c.setHideTiming({ ...DEFAULT_HIDE_TIMING, autoHide: false });
+    clock.advance(10 * 60_000);
+    expect(live()).toBe('John 3:16');
   });
 });
 

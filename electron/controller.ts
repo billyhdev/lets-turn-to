@@ -498,10 +498,17 @@ export class Controller {
   /** New timings apply from the next time the timer is set (a new verse, page or reading progress). */
   setHideTiming(t: HideTiming): void {
     this.hideTiming = t;
+    // Turning auto-hide off keeps the verse that is up now on screen too.
+    if (t.autoHide === false && this.hideTimer !== null) {
+      this.clock.clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
   }
 
   private armHideTimer(ms?: number): void {
     if (this.hideTimer !== null) this.clock.clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+    if (this.hideTiming.autoHide === false) return;
     const delay = ms ?? hideAfterMs(this.readAlong?.length ?? 0, this.hideTiming);
     this.hideTimer = this.clock.setTimeout(() => {
       this.hideTimer = null;
