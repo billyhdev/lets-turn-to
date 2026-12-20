@@ -4,6 +4,7 @@ import { app, safeStorage } from 'electron';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RemoteTranslation } from './apibible/remote';
+import type { HideWith } from './hideKeys';
 import type { HideTiming } from './readalong';
 
 export type ScheduleSlot = { day: number; start: string; end: string }; // day 0 = Sunday, times "HH:MM"
@@ -28,6 +29,8 @@ export type Settings = {
   hideTimerMinSeconds: number;
   hideTimerMaxSeconds: number;
   fadeMs: number; // length of the fade in and out on the projector
+  /** What hides the verse on the projector besides the emergency shortcut. See hideKeys.ts. */
+  hideWith: HideWith;
   emergencyShortcut: string;
   silenceThreshold: number; // RMS 0..1; quieter audio is not sent to the speech service
   silenceStopMinutes: number;
@@ -60,6 +63,7 @@ export const defaultSettings = (): Settings => ({
   hideTimerMinSeconds: 12,
   hideTimerMaxSeconds: 90,
   fadeMs: 250,
+  hideWith: 'clicker',
   emergencyShortcut: 'CommandOrControl+Shift+H',
   silenceThreshold: 0.01,
   silenceStopMinutes: 15,

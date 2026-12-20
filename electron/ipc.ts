@@ -21,6 +21,7 @@ import {
   setApiKey,
   type Settings,
 } from './settings';
+import type { HideKeys } from './hideKeys';
 import type { UiCommand } from './state';
 
 export type Session = {
@@ -30,6 +31,7 @@ export type Session = {
   operator: () => BrowserWindow | null;
   overlay: () => BrowserWindow | null;
   rebuildOverlay: () => void;
+  hideKeys: HideKeys;
 };
 
 const SCHEDULE_CHECK_MS = 30_000;
@@ -158,6 +160,7 @@ export function wireIpc(s: Session): void {
     cached = null;
     if ('outputDisplay' in patch || 'overlayWindowType' in patch) s.rebuildOverlay();
     if (HIDE_TIMING_KEYS.some((k) => k in patch)) s.controller.setHideTiming(hideTimingFrom(next));
+    if ('hideWith' in patch || 'emergencyShortcut' in patch) s.hideKeys.configure(next.hideWith, next.emergencyShortcut);
     s.overlay()?.webContents.send('settings', next);
     return next;
   });

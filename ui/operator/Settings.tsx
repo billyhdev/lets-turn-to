@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, Settings } from '../shared/api';
+import { acceleratorFromKey, showAccelerator } from './accelerator';
 import { listInputs } from './audio';
 
 type Display = Awaited<ReturnType<typeof window.stv.listDisplays>>[number];
@@ -143,15 +144,87 @@ export function SettingsPanel({ state, onClose }: { state: AppState; onClose: ()
             </select>
           </label>
           <p className="hint">
-            Emergency hide: <kbd>{s.emergencyShortcut.replace('CommandOrControl', '⌘')}</kbd>. Listening schedule:{' '}
+            Listening schedule:{' '}
             {s.schedule.map((x) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.day]} ${x.start}–${x.end}`).join(', ') || 'none'}. Changes
-            to spoken phrases and the shortcut apply after restart.
+            to spoken phrases apply after restart.
           </p>
         </fieldset>
+        <HideKeySettings s={s} save={save} />
         <HideTimingSettings s={s} save={save} />
         {msg && <p className="hint">{msg}</p>}
       </div>
     </div>
+  );
+}
+
+const HIDE_WITH_LABELS: Record<Settings['hideWith'], string> = {
+  clicker: 'Clicker: Page Down or Page Up (most clickers)',
+  clickerArrows: 'Clicker that sends arrow keys: Page Down, Page Up or any arrow key',
+  shortcut: 'Only the keyboard shortcut below',
+};
+
+function HideKeySettings({ s, save }: { s: Settings; save: (p: Partial<Settings>) => Promise<void> }) {
+  const [recording, setRecording] = useState(false);
+  const [hint, setHint] = useState('');
+  return (
+    <fieldset>
+      <legend>Hide the verse with a clicker or key</legend>
+      <label>
+        Hide with
+        <select value={s.hideWith} onChange={(e) => void save({ hideWith: e.target.value as Settings['hideWith'] })}>
+          {(Object.keys(HIDE_WITH_LABELS) as Settings['hideWith'][]).map((k) => (
+            <option key={k} value={k}>
+              {HIDE_WITH_LABELS[k]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="hint">
+        {s.hideWith === 'shortcut'
+          ? 'The clicker only moves the slides. Use the shortcut below to hide a verse.'
+          : 'While a verse is on the projector, the first press of the clicker hides the verse and does not move the slides. The next press moves the slides as usual. When no verse is showing, the clicker works as normal.'}
+        {s.hideWith === 'clickerArrows' && ' While a verse is showing, the arrow keys hide it in every app, including this window.'}
+      </p>
+      <label>
+        <span>
+          Keyboard shortcut (always works){' '}
+          <button
+            onClick={() => {
+              setRecording(true);
+              setHint('Press the new shortcut, or Esc to cancel.');
+            }}
+            onKeyDown={(e) => {
+              if (!recording) return;
+              e.preventDefault();
+              if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+                setRecording(false);
+                setHint('');
+                return;
+              }
+              const acc = acceleratorFromKey(e.nativeEvent);
+              if (!acc) return;
+              if (!acc.includes('+') && !/^F\d{1,2}$/.test(acc)) {
+                setHint('Use at least one of ⌘, ⌃, ⌥ or ⇧ with a letter, so normal typing is not taken over.');
+                return;
+              }
+              setRecording(false);
+              setHint('');
+              void save({ emergencyShortcut: acc });
+            }}
+            onBlur={() => {
+              setRecording(false);
+              setHint('');
+            }}
+          >
+            {recording ? 'Press keys…' : <kbd>{showAccelerator(s.emergencyShortcut)}</kbd>}
+          </button>{' '}
+          {s.emergencyShortcut !== 'CommandOrControl+Shift+H' && (
+            <button onClick={() => void save({ emergencyShortcut: 'CommandOrControl+Shift+H' })}>Reset to ⌘⇧H</button>
+          )}
+        </span>
+        <span className="hint">{hint || 'Click the shortcut to change it. Changes here apply right away.'}</span>
+      </label>
+    </fieldset>
   );
 }
 
@@ -252,7 +325,7 @@ function HideTimingSettings({ s, save }: { s: Settings; save: (p: Partial<Settin
       <legend>When the verse disappears</legend>
       <p className="hint">
         A verse stays on the projector until one of these happens: the pastor finishes reading it aloud, the backup timer runs out, someone
-        says one of the hide phrases above, or the operator presses C or the emergency shortcut. A new verse also replaces the old one.
+        says one of the hide phrases above, or the clicker is pressed, or the operator presses C or the hide shortcut. A new verse also replaces the old one.
         Changes here apply to the next verse shown.
       </p>
 

@@ -9,6 +9,7 @@ import { RemoteBibles, describeError } from './apibible/remote';
 import { CompositeBible } from './bible/composite';
 import { BibleStore } from './bible/store';
 import { Controller } from './controller';
+import { HideKeys } from './hideKeys';
 import { en } from '../parser/en';
 import { displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings } from './settings';
 import { wireIpc, type Session } from './ipc';
@@ -129,7 +130,14 @@ function main(): void {
     for (const w of [operator, overlay]) if (w && !w.isDestroyed()) w.webContents.send('state', controller.state);
     updateTray();
     reportUsage();
+    hideKeys.sync(!!controller.state.live && !controller.state.blanked);
   };
+  // The clicker (by default) and the emergency shortcut hide the overlay instantly.
+  const hideKeys = new HideKeys({
+    shortcuts: globalShortcut,
+    onHide: () => controller.clear(),
+    onProblem: (m) => controller.notice(m),
+  });
   const controller = new Controller({
     bible,
     pack: en,
@@ -159,6 +167,7 @@ function main(): void {
     operator: () => operator,
     overlay: () => overlay,
     rebuildOverlay,
+    hideKeys,
   };
 
   function rebuildOverlay(): void {
@@ -182,11 +191,7 @@ function main(): void {
   screen.on('display-removed', rebuildOverlay);
   screen.on('display-metrics-changed', rebuildOverlay);
 
-  // The one manual control during a service: hide the overlay instantly.
-  const shortcut = settings.emergencyShortcut;
-  if (shortcut && !globalShortcut.register(shortcut, () => controller.clear())) {
-    controller.notice(`Could not register the emergency shortcut ${shortcut}.`);
-  }
+  hideKeys.configure(settings.hideWith, settings.emergencyShortcut);
 
   tray = new Tray(nativeImage.createEmpty());
   updateTray();
