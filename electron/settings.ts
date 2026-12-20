@@ -28,6 +28,8 @@ export type Settings = {
   dismissPhrases: string[];
   /** Spoken commands, editable in Settings > Voice commands. Null until first changed: the defaults. */
   voiceCommands: VoiceCommands | null;
+  /** Off by default: the verse stays until the clicker, the operator, the shortcut or a hide phrase removes it. */
+  autoHide: boolean;
   // When the verse hides (seconds). See hideTimingFrom and the Settings panel for what each means.
   hideAfterReadingSeconds: number;
   hideTimerBaseSeconds: number;
@@ -77,6 +79,7 @@ export const defaultSettings = (): Settings => ({
   scrimOpacity: 0.8,
   dismissPhrases: [],
   voiceCommands: null,
+  autoHide: false,
   hideAfterReadingSeconds: 4,
   hideTimerBaseSeconds: 5,
   hideTimerPerWordSeconds: 0.5,
@@ -169,6 +172,7 @@ export function hideTimingFrom(s: Settings): HideTiming {
     perWordMs: sec('hideTimerPerWordSeconds'),
     minMs,
     maxMs: Math.max(minMs, sec('hideTimerMaxSeconds')),
+    autoHide: s.autoHide === true,
   };
 }
 

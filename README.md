@@ -55,7 +55,7 @@ npm start            # rebuilds better-sqlite3 for Electron, builds, launches
 
 First run: open Settings from the control window → paste the Deepgram key → pick the input and watch the meter → pick the projector display → press **Test: show John 3:16** → close Settings → **Start listening**. macOS will ask for microphone permission once. No other permission is needed.
 
-During a service: nothing to touch. While a verse is on the projector, the first press of the presentation clicker (Page Down or Page Up) hides it, and the next press moves the slides as usual. The always-on hide shortcut is ⌘⇧H. Both can be changed in Settings → *Hide the verse with a clicker or key* (clicker keys, clicker arrow keys, or the shortcut only). In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup, P jumps to the Book box of the picker under the lookup (book dropdown that completes as you type, then Chapter, Verse and an optional "to" verse; "Wrong verse? Pick it…" on a waiting card fills it in).
+During a service: nothing to touch. While a verse is on the projector, the presentation clicker controls it: forward (Page Down) turns to the next page of a long passage and hides the verse after the last page, back (Page Up) goes back a page. Once hidden, the clicker moves the slides as usual. A spoken hide phrase also hides it. Verses never hide on their own unless Settings → *When the verse disappears* → *Also hide the verse on its own* is turned on (then the read-along and backup timer hide it). The always-on hide shortcut is ⌘⇧H. Both can be changed in Settings → *Hide the verse with a clicker or key* (clicker keys, clicker arrow keys, or the shortcut only). In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup, P jumps to the Book box of the picker under the lookup (book dropdown that completes as you type, then Chapter, Verse and an optional "to" verse; "Wrong verse? Pick it…" on a waiting card fills it in).
 
 ### Overlay spike (do this first)
 
@@ -66,7 +66,7 @@ Use **Test: show John 3:16** with each of these and tick them off:
 - [ ] Visible over a PowerPoint slideshow on the external display, with and without Presenter View
 - [ ] Visible over Canva presenting full-screen in Chrome, in Safari, and in the Canva desktop app
 - [ ] Keynote (bonus)
-- [ ] Clicker and keyboard still advance slides when no verse shows; while a verse shows, the first clicker press hides it
+- [ ] Clicker and keyboard still advance slides when no verse shows; while a verse shows, the clicker turns its pages and hides it after the last
 - [ ] Covers the whole display including the menu-bar area
 - [ ] Survives slide transitions, video in a slide, and switching between apps
 - [ ] Works with the projector extended and mirrored

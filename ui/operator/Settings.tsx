@@ -444,12 +444,24 @@ function DisplayTab({ s, save }: { s: Loaded; save: Save }) {
 
       <section>
         <h3>When the verse goes away</h3>
-        <p className="sentence">After the pastor finishes reading it, wait {num('hideAfterReadingSeconds', 0.5)} seconds.</p>
-        <p className="sentence">
-          If the reading isn&apos;t heard, hide after {num('hideTimerBaseSeconds', 1)} s + {num('hideTimerPerWordSeconds', 0.1)} s per word,
-          at least {num('hideTimerMinSeconds', 1)} s and at most {num('hideTimerMaxSeconds', 5)} s.
+        <p className="hint">
+          By default a verse stays on the projector until someone removes it: the clicker, the operator (C or the hide shortcut), a spoken
+          hide phrase, or a new verse replacing it.
         </p>
-        <p className="hint">Right now John 3:16 stays up about {Math.round(john * 10) / 10} seconds this way.</p>
+        <label className="check">
+          <input type="checkbox" checked={s.autoHide} onChange={(e) => void save({ autoHide: e.target.checked })} />
+          Also hide the verse on its own (when the pastor finishes reading it, or after a backup timer)
+        </label>
+        {s.autoHide && (
+          <>
+            <p className="sentence">After the pastor finishes reading it, wait {num('hideAfterReadingSeconds', 0.5)} seconds.</p>
+            <p className="sentence">
+              If the reading isn&apos;t heard, hide after {num('hideTimerBaseSeconds', 1)} s + {num('hideTimerPerWordSeconds', 0.1)} s per word,
+              at least {num('hideTimerMinSeconds', 1)} s and at most {num('hideTimerMaxSeconds', 5)} s.
+            </p>
+            <p className="hint">Right now John 3:16 stays up about {Math.round(john * 10) / 10} seconds this way.</p>
+          </>
+        )}
         <p className="sentence">Fade in and out over {num('fadeMs', 50)} milliseconds (0 = instant).</p>
         <p className="hint">You can always press C, or {showAccelerator(s.emergencyShortcut)} from anywhere. Spoken words that hide it are under Voice commands.</p>
         <div className="row">
@@ -488,7 +500,7 @@ function HideKeySettings({ s, save }: { s: Loaded; save: Save }) {
       <p className="hint">
         {s.hideWith === 'shortcut'
           ? 'The clicker only moves the slides. Use the shortcut below to hide a verse.'
-          : 'While a verse is on the projector, the first press of the clicker hides the verse and does not move the slides. The next press moves the slides as usual. When no verse is showing, the clicker works as normal.'}
+          : 'While a verse is on the projector, the clicker controls the verse instead of the slides. Forward turns to the next page of a long passage, and hides the verse after the last page. Back goes to the previous page. Once the verse is hidden, the clicker moves the slides as usual. You can also hide it with a spoken hide phrase.'}
         {s.hideWith === 'clickerArrows' && ' While a verse is showing, the arrow keys hide it in every app, including this window.'}
       </p>
       <label>

@@ -3,7 +3,8 @@
 // A presentation clicker is a tiny keyboard: most send Page Down / Page Up, some send the arrow keys.
 // The slideshow has focus (the overlay never takes it), so these keys are caught with global shortcuts.
 // A global shortcut swallows the key, so the clicker keys are only claimed while a verse is on the
-// projector: the first press hides the verse, and the next press reaches the slides as usual.
+// projector. Forward keys turn the passage's pages and hide it after the last one; back keys go back a
+// page and hide it from the first. Once it is hidden the keys are released and reach the slides as usual.
 
 export type HideWith = 'clicker' | 'clickerArrows' | 'shortcut';
 
@@ -13,6 +14,8 @@ export const HIDE_WITH_KEYS: Record<HideWith, string[]> = {
   shortcut: [],
 };
 
+const BACK_KEYS = new Set(['PageUp', 'Left', 'Up']);
+
 /** The minimal part of Electron's globalShortcut used here, so this can be tested without Electron. */
 export type ShortcutApi = {
   register: (accelerator: string, callback: () => void) => boolean;
@@ -21,7 +24,10 @@ export type ShortcutApi = {
 
 export type HideKeysOptions = {
   shortcuts: ShortcutApi;
+  /** The emergency shortcut: hide at once. */
   onHide: () => void;
+  /** A clicker key: forward turns the page or hides after the last; back goes back a page or hides. */
+  onClicker: (direction: 'forward' | 'back') => void;
   onProblem: (message: string) => void;
 };
 
@@ -62,13 +68,14 @@ export class HideKeys {
   private claim(): void {
     for (const key of HIDE_WITH_KEYS[this.hideWith]) {
       if (key === this.emergency) continue;
-      if (this.tryRegister(key)) this.claimed.push(key);
+      const direction = BACK_KEYS.has(key) ? 'back' : 'forward';
+      if (this.tryRegister(key, () => this.o.onClicker(direction))) this.claimed.push(key);
     }
   }
 
-  private tryRegister(accelerator: string): boolean {
+  private tryRegister(accelerator: string, callback: () => void = () => this.o.onHide()): boolean {
     try {
-      return this.o.shortcuts.register(accelerator, () => this.o.onHide());
+      return this.o.shortcuts.register(accelerator, callback);
     } catch {
       return false; // Electron throws on an accelerator it cannot parse
     }

@@ -636,10 +636,17 @@ export class Controller {
   /** New timings apply from the next time the timer is set (a new verse, page or reading progress). */
   setHideTiming(t: HideTiming): void {
     this.hideTiming = t;
+    // Turning auto-hide off keeps the verse that is up now on screen too.
+    if (t.autoHide === false && this.hideTimer !== null) {
+      this.clock.clearTimeout(this.hideTimer);
+      this.hideTimer = null;
+    }
   }
 
   private armHideTimer(ms?: number): void {
     if (this.hideTimer !== null) this.clock.clearTimeout(this.hideTimer);
+    this.hideTimer = null;
+    if (this.hideTiming.autoHide === false) return;
     const delay = ms ?? hideAfterMs(this.readLength(), this.hideTiming);
     this.hideTimer = this.clock.setTimeout(() => {
       this.hideTimer = null;
@@ -765,6 +772,35 @@ export class Controller {
     if (live && live.page > 1) live.page--;
     else this.navigate('previous');
     this.emit();
+  }
+
+  /**
+   * Clicker forward (Page Down): turns to the next page of the passage, and hides it after the last page.
+   * Returns true when it hid the verse.
+   */
+  clickerForward(): boolean {
+    const live = this.state.live;
+    if (live && live.page < live.pages) {
+      live.page++;
+      this.armHideTimer();
+      this.emit();
+      return false;
+    }
+    this.clear();
+    return true;
+  }
+
+  /** Clicker back (Page Up): goes back a page, and hides the verse from the first page. */
+  clickerBack(): boolean {
+    const live = this.state.live;
+    if (live && live.page > 1) {
+      live.page--;
+      this.armHideTimer();
+      this.emit();
+      return false;
+    }
+    this.clear();
+    return true;
   }
 
   blank(): void {

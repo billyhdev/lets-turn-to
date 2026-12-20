@@ -144,6 +144,7 @@ function main(): void {
   const hideKeys = new HideKeys({
     shortcuts: globalShortcut,
     onHide: () => controller.clear(),
+    onClicker: (d) => void (d === 'forward' ? controller.clickerForward() : controller.clickerBack()),
     onProblem: (m) => controller.notice(m),
   });
   const controller = new Controller({

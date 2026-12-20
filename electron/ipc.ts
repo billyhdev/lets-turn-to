@@ -203,7 +203,7 @@ export function wireIpc(s: Session): void {
     const next = saveSettings(patch);
     cached = null;
     if ('outputDisplay' in patch || 'overlayWindowType' in patch) s.rebuildOverlay();
-    if (HIDE_TIMING_KEYS.some((k) => k in patch)) s.controller.setHideTiming(hideTimingFrom(next));
+    if ('autoHide' in patch || HIDE_TIMING_KEYS.some((k) => k in patch)) s.controller.setHideTiming(hideTimingFrom(next));
     if ('voiceCommands' in patch) s.controller.setCommands(voiceCommandsFrom(next));
     // A new service language applies at once: restart listening with the right recognisers.
     if ('serviceLanguage' in patch && engines.length) {

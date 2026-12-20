@@ -13,9 +13,15 @@ function fake(taken: string[] = []) {
     unregister: (a) => void registered.delete(a),
   };
   let hides = 0;
+  const clicks: string[] = [];
   const problems: string[] = [];
-  const keys = new HideKeys({ shortcuts: api, onHide: () => hides++, onProblem: (m) => problems.push(m) });
-  return { keys, registered, press: (a: string) => registered.get(a)?.(), hides: () => hides, problems };
+  const keys = new HideKeys({
+    shortcuts: api,
+    onHide: () => hides++,
+    onClicker: (d) => clicks.push(d),
+    onProblem: (m) => problems.push(m),
+  });
+  return { keys, registered, press: (a: string) => registered.get(a)?.(), hides: () => hides, clicks, problems };
 }
 
 describe('HideKeys', () => {
@@ -26,7 +32,8 @@ describe('HideKeys', () => {
     f.keys.sync(true);
     expect([...f.registered.keys()].sort()).toEqual(['CommandOrControl+Shift+H', 'PageDown', 'PageUp']);
     f.press('PageDown');
-    expect(f.hides()).toBe(1);
+    f.press('PageUp');
+    expect(f.clicks).toEqual(['forward', 'back']);
     f.keys.sync(false);
     expect([...f.registered.keys()]).toEqual(['CommandOrControl+Shift+H']);
   });
@@ -60,6 +67,14 @@ describe('HideKeys', () => {
     expect(f.problems).toHaveLength(2);
     f.keys.configure('clicker', 'Control+F1');
     expect([...f.registered.keys()]).toEqual(['Control+F1']);
+  });
+
+  it('arrow keys map to forward and back', () => {
+    const f = fake();
+    f.keys.configure('clickerArrows', '');
+    f.keys.sync(true);
+    for (const k of ['Right', 'Down', 'Left', 'Up']) f.press(k);
+    expect(f.clicks).toEqual(['forward', 'forward', 'back', 'back']);
   });
 
   it('skips a clicker key another app holds, and keeps the rest', () => {
