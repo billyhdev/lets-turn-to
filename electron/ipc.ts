@@ -27,6 +27,7 @@ import {
   type Settings,
   voiceCommandsFrom,
 } from './settings';
+import type { HideKeys } from './hideKeys';
 import type { UiCommand } from './state';
 import { type UsageMeter } from './usage';
 
@@ -38,6 +39,7 @@ export type Session = {
   operator: () => BrowserWindow | null;
   overlay: () => BrowserWindow | null;
   rebuildOverlay: () => void;
+  hideKeys: HideKeys;
 };
 
 const SCHEDULE_CHECK_MS = 30_000;
@@ -126,6 +128,9 @@ export function wireIpc(s: Session): void {
       case 'lookup':
         controller.lookup(cmd.text);
         break;
+      case 'showRef':
+        controller.showRef(cmd.ref);
+        break;
       case 'show':
         controller.show();
         break;
@@ -205,6 +210,7 @@ export function wireIpc(s: Session): void {
       const bySchedule = startedBySchedule;
       void stopListening().then(() => startListening(bySchedule));
     }
+    if ('hideWith' in patch || 'emergencyShortcut' in patch) s.hideKeys.configure(next.hideWith, next.emergencyShortcut);
     s.overlay()?.webContents.send('settings', next);
     return { ...next, voiceCommands: voiceCommandsFrom(next) };
   });

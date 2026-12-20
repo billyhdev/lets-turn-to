@@ -67,6 +67,7 @@ export type UiCommand =
   | { type: 'stop' }
   | { type: 'setMode'; mode: 'auto' | 'ask' }
   | { type: 'lookup'; text: string }
+  | { type: 'showRef'; ref: VerseRef }
   | { type: 'show' }
   | { type: 'dismiss' }
   | { type: 'next' }

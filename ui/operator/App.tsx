@@ -5,6 +5,7 @@ import type { AppState, Card } from '../shared/api';
 import { useAppState } from '../shared/useAppState';
 import { formatRef } from '../../parser/shared/books';
 import { SettingsPanel } from './Settings';
+import { VersePicker, type PickerFill } from './Picker';
 
 const send = (cmd: Parameters<typeof window.stv.send>[0]) => window.stv.send(cmd);
 
@@ -25,6 +26,10 @@ export function App() {
   const state = useAppState();
   const [lookup, setLookup] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const pickBookRef = useRef<HTMLInputElement>(null);
+  /** Values put into the picker from outside, and whether picking replaces the card waiting. */
+  const [pickFill, setPickFill] = useState<PickerFill | null>(null);
+  const [replacesPending, setReplacesPending] = useState(false);
   const lookupRef = useRef<HTMLInputElement>(null);
 
   // First run on a new computer: no speech key yet, so open Settings at Setup.
@@ -36,6 +41,7 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return; // already handled, e.g. Enter that picked a verse
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         lookupRef.current?.focus();
@@ -43,6 +49,11 @@ export function App() {
         return;
       }
       if (isTyping() || settingsOpen) return; // single-key shortcuts do nothing while typing
+      if (e.key.toLowerCase() === 'p' && !e.metaKey && !e.ctrlKey) {
+        e.preventDefault();
+        pickBookRef.current?.focus();
+        return;
+      }
       if (e.key === 'Enter') send({ type: 'show' });
       else if (e.key === 'Escape') send({ type: 'dismiss' });
       else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') send({ type: 'next' });
@@ -105,6 +116,15 @@ export function App() {
           aria-label="Manual lookup"
         />
       </form>
+      <VersePicker
+        bookInputRef={pickBookRef}
+        fill={pickFill}
+        onPick={(ref) => {
+          if (replacesPending && state.pending) send({ type: 'dismiss' });
+          setReplacesPending(false);
+          send({ type: 'showRef', ref });
+        }}
+      />
 
       <main className="grid">
         <section className="panel pending">
@@ -120,10 +140,23 @@ export function App() {
                 <button onClick={() => send({ type: 'dismiss' })}>
                   Dismiss <kbd>Esc</kbd>
                 </button>
+                <button
+                  onClick={() => {
+                    setReplacesPending(true);
+                    setPickFill({ ref: state.pending!.ref, nonce: Date.now() });
+                  }}
+                >
+                  Wrong verse? Pick it…
+                </button>
               </div>
             </>
           ) : (
-            <p className="empty">Nothing waiting.</p>
+            <p className="empty">
+              Nothing waiting. Speech missed a verse?{' '}
+              <button className="link" onClick={() => pickBookRef.current?.focus()}>
+                Pick it by book, chapter and verse <kbd>P</kbd>
+              </button>
+            </p>
           )}
         </section>
 

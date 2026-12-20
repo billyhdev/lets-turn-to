@@ -3,6 +3,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, Settings } from '../shared/api';
+import { acceleratorFromKey, showAccelerator } from './accelerator';
 import { listInputs } from './audio';
 import { audioCost, type UsageSnapshot } from '../../electron/usage';
 import { DEFAULT_COMMANDS, type VoiceCommands } from '../../parser/shared/commands';
@@ -450,18 +451,89 @@ function DisplayTab({ s, save }: { s: Loaded; save: Save }) {
         </p>
         <p className="hint">Right now John 3:16 stays up about {Math.round(john * 10) / 10} seconds this way.</p>
         <p className="sentence">Fade in and out over {num('fadeMs', 50)} milliseconds (0 = instant).</p>
-        <p className="hint">You can always press C, or {shortcut(s)} from anywhere. Spoken words that hide it are under Voice commands.</p>
+        <p className="hint">You can always press C, or {showAccelerator(s.emergencyShortcut)} from anywhere. Spoken words that hide it are under Voice commands.</p>
         <div className="row">
           <button className="link" onClick={() => void save({ ...TIMING_DEFAULTS })}>
             Reset timings
           </button>
         </div>
       </section>
+      <HideKeySettings s={s} save={save} />
     </div>
   );
 }
 
-const shortcut = (s: Settings) => s.emergencyShortcut.replace('CommandOrControl', '⌘').replace('Shift', '⇧').replace(/\+/g, '');
+const HIDE_WITH_LABELS: Record<Settings['hideWith'], string> = {
+  clicker: 'Clicker: Page Down or Page Up (most clickers)',
+  clickerArrows: 'Clicker that sends arrow keys: Page Down, Page Up or any arrow key',
+  shortcut: 'Only the keyboard shortcut below',
+};
+
+function HideKeySettings({ s, save }: { s: Loaded; save: Save }) {
+  const [recording, setRecording] = useState(false);
+  const [hint, setHint] = useState('');
+  return (
+    <section>
+      <h3>Hide the verse with a clicker or key</h3>
+      <label>
+        Hide with
+        <select value={s.hideWith} onChange={(e) => void save({ hideWith: e.target.value as Settings['hideWith'] })}>
+          {(Object.keys(HIDE_WITH_LABELS) as Settings['hideWith'][]).map((k) => (
+            <option key={k} value={k}>
+              {HIDE_WITH_LABELS[k]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="hint">
+        {s.hideWith === 'shortcut'
+          ? 'The clicker only moves the slides. Use the shortcut below to hide a verse.'
+          : 'While a verse is on the projector, the first press of the clicker hides the verse and does not move the slides. The next press moves the slides as usual. When no verse is showing, the clicker works as normal.'}
+        {s.hideWith === 'clickerArrows' && ' While a verse is showing, the arrow keys hide it in every app, including this window.'}
+      </p>
+      <label>
+        <span>
+          Keyboard shortcut (always works){' '}
+          <button
+            onClick={() => {
+              setRecording(true);
+              setHint('Press the new shortcut, or Esc to cancel.');
+            }}
+            onKeyDown={(e) => {
+              if (!recording) return;
+              e.preventDefault();
+              if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+                setRecording(false);
+                setHint('');
+                return;
+              }
+              const acc = acceleratorFromKey(e.nativeEvent);
+              if (!acc) return;
+              if (!acc.includes('+') && !/^F\d{1,2}$/.test(acc)) {
+                setHint('Use at least one of ⌘, ⌃, ⌥ or ⇧ with a letter, so normal typing is not taken over.');
+                return;
+              }
+              setRecording(false);
+              setHint('');
+              void save({ emergencyShortcut: acc });
+            }}
+            onBlur={() => {
+              setRecording(false);
+              setHint('');
+            }}
+          >
+            {recording ? 'Press keys…' : <kbd>{showAccelerator(s.emergencyShortcut)}</kbd>}
+          </button>{' '}
+          {s.emergencyShortcut !== 'CommandOrControl+Shift+H' && (
+            <button onClick={() => void save({ emergencyShortcut: 'CommandOrControl+Shift+H' })}>Reset to ⌘⇧H</button>
+          )}
+        </span>
+        <span className="hint">{hint || 'Click the shortcut to change it. Changes here apply right away.'}</span>
+      </label>
+    </section>
+  );
+}
+
 
 // ------------------------------------------------------------------ Voice commands
 
@@ -552,12 +624,6 @@ function AdvancedTab({ s, save }: { s: Loaded; save: Save }) {
       </section>
       <UsageSection s={s} save={save} />
       <ScheduleEditor s={s} save={save} />
-      <section>
-        <h3>Emergency hide</h3>
-        <p className="hint">
-          Press <kbd>{shortcut(s)}</kbd> from any app to hide the verse.
-        </p>
-      </section>
       <section>
         <h3>Projector window type</h3>
         <select value={s.overlayWindowType} onChange={(e) => void save({ overlayWindowType: e.target.value as 'default' | 'panel' })}>
