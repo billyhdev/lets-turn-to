@@ -94,6 +94,9 @@ export function wireIpc(s: Session): void {
       case 'lookup':
         controller.lookup(cmd.text);
         break;
+      case 'showRef':
+        controller.showRef(cmd.ref);
+        break;
       case 'show':
         controller.show();
         break;

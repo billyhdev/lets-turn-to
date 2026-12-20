@@ -34,7 +34,7 @@ npm start            # rebuilds better-sqlite3 for Electron, builds, launches
 
 First run: open Settings from the control window → paste the Deepgram key → pick the input and watch the meter → pick the projector display → press **Test: show John 3:16** → close Settings → **Start listening**. macOS will ask for microphone permission once. No other permission is needed.
 
-During a service: nothing to touch. The emergency hide shortcut is ⌘⇧H. In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup.
+During a service: nothing to touch. The emergency hide shortcut is ⌘⇧H. In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup, P jumps to the Book box of the picker under the lookup (book dropdown that completes as you type, then Chapter, Verse and an optional "to" verse; "Wrong verse? Pick it…" on a waiting card fills it in).
 
 ### Overlay spike (do this first)
 

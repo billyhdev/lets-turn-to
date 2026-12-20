@@ -568,6 +568,20 @@ export class Controller {
     return true;
   }
 
+  /** Picked by hand from book, chapter and verse: no parsing, straight to live. */
+  showRef(ref: VerseRef): boolean {
+    if (!isValidRef(ref, this.bible)) {
+      const label = Number.isInteger(ref.book) && ref.book >= 1 && ref.book <= 66 ? formatRef(ref) : 'That verse';
+      this.notice(`${label} is not in the Bible text.`);
+      this.emit();
+      return false;
+    }
+    const card = this.card(ref, 'picked', 'high');
+    if (card) this.putLive(card);
+    this.emit();
+    return !!card;
+  }
+
   show(): void {
     if (!this.state.pending) return;
     const card = this.state.pending;

@@ -289,6 +289,29 @@ describe('manual lookup', () => {
   });
 });
 
+describe('picked by book, chapter and verse', () => {
+  it('goes straight to live without the parser', () => {
+    expect(c.showRef({ book: 43, chapter: 3, verseStart: 16, verseEnd: 16 })).toBe(true);
+    expect(live()).toBe('John 3:16');
+    expect(c.state.history.map((r) => formatRef(r))).toEqual(['John 3:16']);
+  });
+  it('shows a picked range', () => {
+    c.showRef({ book: 49, chapter: 2, verseStart: 8, verseEnd: 10 });
+    expect(live()).toBe('Ephesians 2:8-10');
+  });
+  it('Next steps on from a picked verse', () => {
+    c.showRef({ book: 45, chapter: 8, verseStart: 28, verseEnd: 28 });
+    c.next();
+    expect(live()).toBe('Romans 8:29');
+  });
+  it('refuses a verse that does not exist', () => {
+    expect(c.showRef({ book: 43, chapter: 3, verseStart: 99, verseEnd: 99 })).toBe(false);
+    expect(c.showRef({ book: 70, chapter: 1, verseStart: 1, verseEnd: 1 })).toBe(false);
+    expect(live()).toBeNull();
+    expect(c.state.notices.at(-1)).toMatch(/not in the Bible text/);
+  });
+});
+
 describe('hiding', () => {
   it('hides on the timer when no reading is detected', () => {
     c.lookup('romans 8:28'); // 3 words of fake text -> minimum 12 s
