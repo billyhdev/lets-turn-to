@@ -182,7 +182,7 @@ function HideKeySettings({ s, save }: { s: Settings; save: (p: Partial<Settings>
       <p className="hint">
         {s.hideWith === 'shortcut'
           ? 'The clicker only moves the slides. Use the shortcut below to hide a verse.'
-          : 'While a verse is on the projector, the first press of the clicker hides the verse and does not move the slides. The next press moves the slides as usual. When no verse is showing, the clicker works as normal.'}
+          : 'While a verse is on the projector, the clicker controls the verse instead of the slides. Forward turns to the next page of a long passage, and hides the verse after the last page. Back goes to the previous page. Once the verse is hidden, the clicker moves the slides as usual. You can also hide it with a spoken hide phrase.'}
         {s.hideWith === 'clickerArrows' && ' While a verse is showing, the arrow keys hide it in every app, including this window.'}
       </p>
       <label>
@@ -324,40 +324,47 @@ function HideTimingSettings({ s, save }: { s: Settings; save: (p: Partial<Settin
     <fieldset>
       <legend>When the verse disappears</legend>
       <p className="hint">
-        A verse stays on the projector until one of these happens: the pastor finishes reading it aloud, the backup timer runs out, someone
-        says one of the hide phrases above, or the clicker is pressed, or the operator presses C or the hide shortcut. A new verse also replaces the old one.
-        Changes here apply to the next verse shown.
+        By default a verse stays on the projector until someone removes it: the clicker, the operator (C or the hide shortcut), a spoken
+        hide phrase, or a new verse replacing it.
       </p>
+      <label className="check">
+        <input type="checkbox" checked={s.autoHide} onChange={(e) => void save({ autoHide: e.target.checked })} />
+        Also hide the verse on its own (when the pastor finishes reading it, or after a backup timer)
+      </label>
 
-      {field(
-        'hideAfterReadingSeconds',
-        'Stay on after the reading ends',
-        'seconds',
-        0.5,
-        'The app listens to the pastor read the verse. When it hears the last few words, it waits this long, then hides the verse. Raise it to give the congregation more time to finish reading.',
-      )}
+      {s.autoHide && (
+        <>
+          {field(
+            'hideAfterReadingSeconds',
+            'Stay on after the reading ends',
+            'seconds',
+            0.5,
+            'The app listens to the pastor read the verse. When it hears the last few words, it waits this long, then hides the verse. Raise it to give the congregation more time to finish reading.',
+          )}
 
-      <p className="hint">
-        <strong>Backup timer.</strong> If the app never hears the verse being read (the pastor paraphrases, or reads from a different
-        translation), the verse hides on its own after a time based on its length: <em>starting time + time per word × number of words</em>,
-        kept between the shortest and longest times below. Each time the pastor reads further, or the operator turns a page, the timer
-        starts over.
-      </p>
-      {field('hideTimerBaseSeconds', 'Starting time', 'seconds', 1, 'Time every verse gets, whatever its length.')}
-      {field(
-        'hideTimerPerWordSeconds',
-        'Time per word',
-        'seconds',
-        0.1,
-        'Extra time for each word on the card, so longer passages stay up longer. Only the English text is counted.',
+          <p className="hint">
+            <strong>Backup timer.</strong> If the app never hears the verse being read (the pastor paraphrases, or reads from a different
+            translation), the verse hides on its own after a time based on its length: <em>starting time + time per word × number of words</em>,
+            kept between the shortest and longest times below. Each time the pastor reads further, or the operator turns a page, the timer
+            starts over.
+          </p>
+          {field('hideTimerBaseSeconds', 'Starting time', 'seconds', 1, 'Time every verse gets, whatever its length.')}
+          {field(
+            'hideTimerPerWordSeconds',
+            'Time per word',
+            'seconds',
+            0.1,
+            'Extra time for each word on the card, so longer passages stay up longer. Only the English text is counted.',
+          )}
+          {field('hideTimerMinSeconds', 'Shortest time', 'seconds', 1, 'Even a very short verse stays up at least this long.')}
+          {field('hideTimerMaxSeconds', 'Longest time', 'seconds', 5, 'Even a very long passage hides after this long if no reading is heard.')}
+          {maxBelowMin && <p className="hint">Longest time is below shortest time, so the shortest time is used for every verse.</p>}
+          <p className="hint">
+            With these settings the backup timer gives a 10-word verse {fmt(short)}, John 3:16 (about 25 words) {fmt(john)}, and a 120-word
+            passage {fmt(long)}.
+          </p>
+        </>
       )}
-      {field('hideTimerMinSeconds', 'Shortest time', 'seconds', 1, 'Even a very short verse stays up at least this long.')}
-      {field('hideTimerMaxSeconds', 'Longest time', 'seconds', 5, 'Even a very long passage hides after this long if no reading is heard.')}
-      {maxBelowMin && <p className="hint">Longest time is below shortest time, so the shortest time is used for every verse.</p>}
-      <p className="hint">
-        With these settings the backup timer gives a 10-word verse {fmt(short)}, John 3:16 (about 25 words) {fmt(john)}, and a 120-word
-        passage {fmt(long)}.
-      </p>
 
       {field(
         'fadeMs',

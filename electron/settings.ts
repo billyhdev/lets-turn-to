@@ -22,6 +22,8 @@ export type Settings = {
   background: string; // CSS colour for the scrim
   scrimOpacity: number;
   dismissPhrases: string[];
+  /** Off by default: the verse stays until the clicker, the operator, the shortcut or a hide phrase removes it. */
+  autoHide: boolean;
   // When the verse hides (seconds). See hideTimingFrom and the Settings panel for what each means.
   hideAfterReadingSeconds: number;
   hideTimerBaseSeconds: number;
@@ -57,6 +59,7 @@ export const defaultSettings = (): Settings => ({
   background: '#000000',
   scrimOpacity: 0.8,
   dismissPhrases: [],
+  autoHide: false,
   hideAfterReadingSeconds: 4,
   hideTimerBaseSeconds: 5,
   hideTimerPerWordSeconds: 0.5,
@@ -143,6 +146,7 @@ export function hideTimingFrom(s: Settings): HideTiming {
     perWordMs: sec('hideTimerPerWordSeconds'),
     minMs,
     maxMs: Math.max(minMs, sec('hideTimerMaxSeconds')),
+    autoHide: s.autoHide === true,
   };
 }
 
