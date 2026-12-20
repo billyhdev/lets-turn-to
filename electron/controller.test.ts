@@ -258,6 +258,35 @@ describe('navigation, context and corrections', () => {
   });
 });
 
+describe('clicker', () => {
+  it('turns every page of a long passage before hiding it', () => {
+    say('john three sixteen through eighteen');
+    c.setPages(3, [16, 17, 18]);
+    expect(c.clickerForward()).toBe(false);
+    expect(c.state.live!.page).toBe(2);
+    expect(c.clickerForward()).toBe(false);
+    expect(c.state.live!.page).toBe(3);
+    expect(c.clickerForward()).toBe(true);
+    expect(c.state.live).toBeNull();
+  });
+
+  it('goes back a page, and hides from the first page', () => {
+    say('john three sixteen through eighteen');
+    c.setPages(2, [16, 18]);
+    c.clickerForward();
+    expect(c.clickerBack()).toBe(false);
+    expect(c.state.live!.page).toBe(1);
+    expect(c.clickerBack()).toBe(true);
+    expect(c.state.live).toBeNull();
+  });
+
+  it('hides a one-page verse on the first press', () => {
+    say('john three sixteen');
+    expect(c.clickerForward()).toBe(true);
+    expect(c.state.live).toBeNull();
+  });
+});
+
 describe('bilingual card', () => {
   it('shows English alone when the Korean verse is missing, and says so', () => {
     c.lookup('3 john 1:15');

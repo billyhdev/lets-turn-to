@@ -182,7 +182,7 @@ function HideKeySettings({ s, save }: { s: Settings; save: (p: Partial<Settings>
       <p className="hint">
         {s.hideWith === 'shortcut'
           ? 'The clicker only moves the slides. Use the shortcut below to hide a verse.'
-          : 'While a verse is on the projector, the first press of the clicker hides the verse and does not move the slides. The next press moves the slides as usual. When no verse is showing, the clicker works as normal.'}
+          : 'While a verse is on the projector, the clicker controls the verse instead of the slides. Forward turns to the next page of a long passage, and hides the verse after the last page. Back goes to the previous page. Once the verse is hidden, the clicker moves the slides as usual. You can also hide it with a spoken hide phrase.'}
         {s.hideWith === 'clickerArrows' && ' While a verse is showing, the arrow keys hide it in every app, including this window.'}
       </p>
       <label>

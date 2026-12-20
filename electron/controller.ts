@@ -612,6 +612,35 @@ export class Controller {
     this.emit();
   }
 
+  /**
+   * Clicker forward (Page Down): turns to the next page of the passage, and hides it after the last page.
+   * Returns true when it hid the verse.
+   */
+  clickerForward(): boolean {
+    const live = this.state.live;
+    if (live && live.page < live.pages) {
+      live.page++;
+      this.armHideTimer();
+      this.emit();
+      return false;
+    }
+    this.clear();
+    return true;
+  }
+
+  /** Clicker back (Page Up): goes back a page, and hides the verse from the first page. */
+  clickerBack(): boolean {
+    const live = this.state.live;
+    if (live && live.page > 1) {
+      live.page--;
+      this.armHideTimer();
+      this.emit();
+      return false;
+    }
+    this.clear();
+    return true;
+  }
+
   blank(): void {
     this.state.blanked = !this.state.blanked;
     this.emit();
