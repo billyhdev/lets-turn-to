@@ -41,6 +41,8 @@ export type Deps = {
   loadTranslations: () => RemoteTranslation[];
   saveTranslations: (t: RemoteTranslation[]) => void;
   deviceId: string;
+  /** Called for each request to API.Bible's content API (not FUMS), for the usage meter. */
+  onRequest?: () => void;
   log?: (msg: string) => void;
 };
 
@@ -150,6 +152,7 @@ export class RemoteBibles {
   private async get<T>(path: string): Promise<T> {
     const key = this.d.getKey();
     if (!key) throw new ApiError('No API.Bible key', 401);
+    this.d.onRequest?.();
     const res = await this.d.fetch(`${API_BASE}${path}`, { headers: { 'api-key': key, accept: 'application/json' } });
     if (!res.ok) throw new ApiError(`API.Bible ${res.status} for ${path}`, res.status);
     return (await res.json()) as T;

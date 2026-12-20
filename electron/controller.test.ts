@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { canonicalCounts, formatRef } from '../parser/shared/books';
 import { en } from '../parser/en';
+import { ko } from '../parser/ko';
 import type { VerseRef } from '../parser/shared/types';
-import { type BibleSource, type Clock, Controller, READ_DONE_HOLD_MS, SETTLE_MS } from './controller';
+import { type BibleSource, type Clock, Controller, INTERPRETER_GUARD_MS, READ_DONE_HOLD_MS, SETTLE_MS } from './controller';
 import type { TranscriptEvent } from './speech/engine';
 
 class FakeClock implements Clock {
@@ -47,6 +48,8 @@ const bible: BibleSource = {
       if (tr === 'KRV' && ref.book === 64 && v === 15) continue;
       if (tr === 'WEB' && ref.book === 43 && ref.chapter === 3 && v === 16)
         out.push({ verse: v, text: 'For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.' });
+      else if (tr === 'KRV' && ref.book === 43 && ref.chapter === 3 && v === 16)
+        out.push({ verse: v, text: '하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라' });
       else out.push({ verse: v, text: `${tr === 'WEB' ? 'EN' : 'KO'} ${ref.book}:${ref.chapter}:${v}` });
     }
     return out;
@@ -58,7 +61,7 @@ let c: Controller;
 let audioMs = 0;
 
 /** Speaks words as one segment ending now; final unless interim is set. */
-function say(text: string, o: { interim?: boolean; pause?: boolean } = {}): void {
+function say(text: string, o: { interim?: boolean; pause?: boolean; stream?: string } = {}): void {
   const words = text.split(' ');
   const start = audioMs;
   const ev: TranscriptEvent = {
@@ -71,7 +74,7 @@ function say(text: string, o: { interim?: boolean; pause?: boolean } = {}): void
     words: words.map((w, i) => ({ text: w, startMs: start + i * 300, endMs: start + i * 300 + 280 })),
   };
   if (!o.interim) audioMs = ev.endMs + 100;
-  c.onTranscript(ev);
+  c.onTranscript(ev, o.stream);
 }
 
 const live = () => (c.state.live ? formatRef(c.state.live.ref) : null);
@@ -440,5 +443,166 @@ describe('validation', () => {
     c.state.history = [{ book: 66, chapter: 22, verseStart: 25, verseEnd: 25 }];
     c.showHistory(0);
     expect(live()).toBeNull();
+  });
+});
+
+describe('Korean speech', () => {
+  beforeEach(() => c.setStreams([{ id: 'ko', pack: ko }]));
+
+  it('shows a Korean spoken reference', () => {
+    say('오늘 본문은 요한복음 삼 장 십육 절 입니다', { stream: 'ko' });
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('follows the pastor reading the Korean text and hides after', () => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    expect(live()).toBe('John 3:16');
+    say('하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니', { stream: 'ko' });
+    say('이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라', { stream: 'ko' });
+    clock.advance(READ_DONE_HOLD_MS);
+    expect(live()).toBeNull();
+  });
+
+  it('typed Korean lookups work in any mode', () => {
+    expect(c.lookup('요 3:16')).toBe(true);
+    expect(live()).toBe('John 3:16');
+  });
+});
+
+describe('Korean sermon with an English interpreter', () => {
+  beforeEach(() =>
+    c.setStreams([
+      { id: 'ko', pack: ko },
+      { id: 'en', pack: en },
+    ]),
+  );
+
+  it('shows a verse once when the pastor and the interpreter both say it', () => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    expect(live()).toBe('John 3:16');
+    clock.advance(25_000); // past the ordinary 20 s guard; the verse has timed out by now
+    say('john three sixteen', { stream: 'en' });
+    expect(live()).toBeNull();
+    expect(pending()).toBeNull();
+  });
+
+  it('does not bring back an earlier verse when the interpreter catches up', () => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    clock.advance(5_000);
+    say('로마서 8장 28절', { stream: 'ko' });
+    expect(live()).toBe('Romans 8:28');
+    clock.advance(3_000);
+    say('john three sixteen', { stream: 'en' });
+    expect(live()).toBe('Romans 8:28');
+    say('romans eight twenty eight', { stream: 'en' });
+    expect(live()).toBe('Romans 8:28');
+  });
+
+  it('shows the verse again once the guard has passed', () => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    clock.advance(5_000);
+    say('로마서 8장 28절', { stream: 'ko' });
+    clock.advance(INTERPRETER_GUARD_MS);
+    say('john three sixteen', { stream: 'en' });
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('the interpreter can show a verse the pastor said that was missed', () => {
+    say('john three sixteen', { stream: 'en' });
+    expect(live()).toBe('John 3:16');
+  });
+
+  it('moves one verse when "next verse" is said in both languages', () => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    say('다음 절', { stream: 'ko' });
+    expect(live()).toBe('John 3:17');
+    clock.advance(4_000);
+    say('next verse', { stream: 'en' });
+    expect(live()).toBe('John 3:17');
+    // A second pair moves again.
+    say('다음 절', { stream: 'ko' });
+    expect(live()).toBe('John 3:18');
+    say('next verse', { stream: 'en' });
+    expect(live()).toBe('John 3:18');
+  });
+
+  it('keeps the verse up until both have read it', () => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    say('하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라', { stream: 'ko' });
+    clock.advance(READ_DONE_HOLD_MS + 1_000);
+    expect(live()).toBe('John 3:16'); // the interpreter has not read it yet
+    say('for god so loved the world that he gave his one and only son', { stream: 'en' });
+    say('that whoever believes in him should not perish but have eternal life', { stream: 'en' });
+    clock.advance(READ_DONE_HOLD_MS);
+    expect(live()).toBeNull();
+  });
+
+  it('shows both transcripts to the operator', () => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    say('john three sixteen', { stream: 'en' });
+    expect(c.state.transcriptTail).toContain('KO: 요한복음');
+    expect(c.state.transcriptTail).toContain('EN: john');
+  });
+});
+
+describe('voice commands', () => {
+  it('turns pages with "next page" and "previous page"', () => {
+    c.lookup('psalm 119:1-8');
+    c.setPages(3, [1, 4, 7]);
+    say('next page');
+    expect(c.state.live!.page).toBe(2);
+    say('다음 페이지');
+    expect(c.state.live!.page).toBe(3);
+    say('next page'); // already on the last page
+    expect(c.state.live!.page).toBe(3);
+    expect(live()).toBe('Psalms 119:1-8');
+    say('previous page');
+    expect(c.state.live!.page).toBe(2);
+  });
+
+  it('uses the words set in Settings', () => {
+    c.setCommands({ nextVerse: ['onward'], nextPage: ['turn the page'], hide: ['amen'] });
+    c.lookup('psalm 119:1-8');
+    c.setPages(2, [1, 5]);
+    say('next page');
+    expect(c.state.live!.page).toBe(1);
+    say('please turn the page');
+    expect(c.state.live!.page).toBe(2);
+    say('onward');
+    expect(live()).toBe('Psalms 119:9');
+    say('next verse'); // no longer a command
+    expect(live()).toBe('Psalms 119:9');
+    say('amen');
+    expect(live()).toBeNull();
+  });
+
+  it('uses new Korean words too', () => {
+    c.setStreams([{ id: 'ko', pack: ko }]);
+    c.setCommands({ nextVerse: ['넘어가세요'] });
+    c.lookup('john 3:16');
+    say('넘어 가세요', { stream: 'ko' });
+    expect(live()).toBe('John 3:17');
+    say('다음 절', { stream: 'ko' }); // removed
+    expect(live()).toBe('John 3:17');
+  });
+
+  it('page turns said in both languages turn one page', () => {
+    c.setStreams([
+      { id: 'ko', pack: ko },
+      { id: 'en', pack: en },
+    ]);
+    c.lookup('psalm 119:1-8');
+    c.setPages(3, [1, 4, 7]);
+    say('다음 페이지', { stream: 'ko' });
+    say('next page', { stream: 'en' });
+    expect(c.state.live!.page).toBe(2);
+  });
+
+  it('a removed correction word no longer corrects', () => {
+    c.setCommands({ correction: ['oops'] });
+    say('john three sixteen');
+    say('oops john three seventeen');
+    expect(live()).toBe('John 3:17');
+    expect(c.state.history).toHaveLength(1);
   });
 });

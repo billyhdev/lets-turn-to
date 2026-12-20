@@ -5,22 +5,35 @@
 import type { Confidence, Counts, Intent, ParserContext, Token, VerseRef } from '../shared/types';
 import { SINGLE_CHAPTER_BOOKS, isValidRef } from '../shared/books';
 import { type NTok, matchBook, normalise } from './normalise';
+import { DEFAULT_COMMANDS, isKorean, phraseWords } from '../shared/commands';
 
 const FILLERS = new Set(['the', 'of', 'at']);
 const RANGE_WORDS = new Set(['through', 'to', 'thru']);
-const CORRECTION_MARKERS: string[][] = [['no'], ['sorry'], ['i', 'mean'], ['i', 'meant'], ['rather'], ['make', 'that'], ['correction']];
-const NAV_PHRASES: { words: string[]; action: 'next' | 'previous' }[] = [
-  { words: ['the', 'next', 'verse'], action: 'next' },
-  { words: ['next', 'verse'], action: 'next' },
-  { words: ['the', 'following', 'verse'], action: 'next' },
-  { words: ['following', 'verse'], action: 'next' },
-  { words: ['the', 'previous', 'verse'], action: 'previous' },
-  { words: ['previous', 'verse'], action: 'previous' },
-  { words: ['back', 'a', 'verse'], action: 'previous' },
-];
-/** Only when the phrase ends the paused segment: 'the verse before us says' is not a command. */
-const END_OF_SEGMENT_NAV: { words: string[]; action: 'previous' }[] = [{ words: ['the', 'verse', 'before'], action: 'previous' }];
-const SINGLE_NAV: Record<string, 'next' | 'previous'> = { next: 'next', back: 'previous', previous: 'previous' };
+type Nav = { words: string[]; action: 'next' | 'previous' };
+
+/**
+ * English command phrases from the context (or the defaults), longest first. A one-word phrase counts only
+ * as a whole paused segment ("next"), and one ending in "before" only at the end of a segment:
+ * "the verse before us says" is not a command.
+ */
+function vocabulary(ctx: ParserContext) {
+  const c = ctx.commands ?? DEFAULT_COMMANDS;
+  const english = (list: string[]) => list.filter((p) => !isKorean(p)).map(phraseWords).filter((w) => w.length > 0);
+  const byLength = <T extends { words: string[] }>(xs: T[]) => xs.sort((x, y) => y.words.length - x.words.length);
+  const navs: Nav[] = [
+    ...english(c.nextVerse).map((words) => ({ words, action: 'next' as const })),
+    ...english(c.previousVerse).map((words) => ({ words, action: 'previous' as const })),
+  ];
+  const single = new Map<string, 'next' | 'previous'>();
+  for (const n of navs) if (n.words.length === 1) single.set(n.words[0]!, n.action);
+  const multi = navs.filter((n) => n.words.length > 1);
+  return {
+    corrections: english(c.correction).sort((x, y) => y.length - x.length),
+    nav: byLength(multi.filter((n) => n.words[n.words.length - 1] !== 'before')),
+    endOfSegmentNav: byLength(multi.filter((n) => n.words[n.words.length - 1] === 'before')),
+    single,
+  };
+}
 
 /** Correction must be followed by its reference within this many ms. */
 export const CORRECTION_WINDOW_MS = 4000;
@@ -236,6 +249,7 @@ export function parse(window: Token[], ctx: ParserContext, bible: Counts): Inten
 
 export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Counts): Intent[] {
   const ctx: ParserContext = { ...ctxIn };
+  const vocab = vocabulary(ctxIn);
   const intents: Intent[] = [];
   const st: { marker: { startMs: number; endMs: number } | null } = { marker: null };
 
@@ -280,7 +294,7 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     const t = toks[i]!;
 
     // Correction markers
-    const cm = CORRECTION_MARKERS.find((m) => startsWith(toks, i, m));
+    const cm = vocab.corrections.find((m) => startsWith(toks, i, m));
     if (cm) {
       st.marker = { startMs: st.marker?.startMs ?? t.startMs, endMs: toks[i + cm.length - 1]!.endMs };
       i += cm.length;
@@ -289,8 +303,8 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
 
     // Navigation phrases
     const nav =
-      NAV_PHRASES.find((p) => startsWith(toks, i, p.words)) ??
-      END_OF_SEGMENT_NAV.find((p) => startsWith(toks, i, p.words) && endsSegment(i + p.words.length - 1));
+      vocab.nav.find((p) => startsWith(toks, i, p.words)) ??
+      vocab.endOfSegmentNav.find((p) => startsWith(toks, i, p.words) && endsSegment(i + p.words.length - 1));
     if (nav) {
       if (ctx.lastVerse !== null) {
         emit({ kind: 'navigate', action: nav.action, startMs: t.startMs, endMs: toks[i + nav.words.length - 1]!.endMs });
@@ -298,7 +312,7 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
       i += nav.words.length;
       continue;
     }
-    const singleNav = SINGLE_NAV[t.text];
+    const singleNav = vocab.single.get(t.text);
     if (singleNav && t.num === undefined && t.segment !== undefined && t.segmentClosed && segmentSize(t) === 1) {
       if (ctx.lastVerse !== null) {
         emit({ kind: 'navigate', action: singleNav, startMs: t.startMs, endMs: t.endMs });

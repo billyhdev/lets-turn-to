@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logo options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a designer's proof sheet, calm and exact
+   IDEA: an icon contact sheet, each mark shown at every size it will live at
+   PICTURE: the four app icons, large, then shrunk to Dock, Finder and menu-bar size
+   COLOUR and TYPE: neutral paper or night ground so the icons carry the colour; Inter Tight titles, Inter text
+   LAYOUT: one row of four cards on wide screens, two by two in a pane, one column on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#141416);--card:light-dark(#fff,#1d1d21);--ink:light-dark(#1b1b1f,#ececef);--muted:light-dark(#62626a,#a2a2ab);--line:light-dark(#e3e3e0,#2c2c32)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1320px;margin:0 auto}
+h1{font:700 clamp(32px,4vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px;text-wrap:balance}
+.lede{color:var(--muted);max-width:66ch;margin:0 0 32px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.hero{display:grid;place-items:center;padding:12px 0 4px}
+.hero svg{width:min(180px,60%);height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))}
+.letter{font:700 13px/1 "Inter Tight",sans-serif;color:var(--muted)}
+h2{font:700 21px/1.15 "Inter Tight",sans-serif;margin:4px 0 6px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.sizes{display:flex;align-items:flex-end;gap:14px;padding-top:6px;border-top:1px solid var(--line)}
+.sizes figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.bars{display:grid;gap:6px}
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;height:26px;padding:0 10px;border-radius:6px;font:500 13px/1 Inter,sans-serif}
+.bar.light{background:#e9e9ec;color:#1b1b1f}.bar.dark{background:#2a2a2e;color:#f2f2f4}
+.bar svg{width:18px;height:18px}
+.bar.light .tm{color:#1b1b1f}.bar.dark .tm{color:#f2f2f4}
+.note{color:var(--muted);font-size:14px;margin-top:28px}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>Four logo ideas for Speech to Verse</h1>
+  <p class="lede">Each one is shown as the app icon, at the sizes macOS uses, and as the one-colour menu-bar icon on light and dark menu bars. Nothing in the app changes until you pick one.</p>
+  <div class="grid" id="grid"></div>
+  <p class="note">All four are original drawings with a cross worked in quietly. Today the app has the default Electron icon, and .</p>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a63e0"/><stop offset="1" stop-color="#1c2f86"/></linearGradient>
+    <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a5d"/><stop offset="1" stop-color="#c2493b"/></linearGradient>
+    <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3b44"/><stop offset="1" stop-color="#16161b"/></linearGradient>
+    <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22a79a"/><stop offset="1" stop-color="#0f6260"/></linearGradient>
+
+    <!-- A: open book with the voice rising from it -->
+    <symbol id="mA" viewBox="0 0 100 100">
+      <path d="M14 58c12-6 26-5 36 3 10-8 24-9 36-3v24c-12-6-26-5-36 3-10-8-24-9-36-3z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M50 61v24" stroke="currentColor" stroke-width="5"/>
+      <g fill="none" stroke="var(--acc,currentColor)" stroke-width="6" stroke-linecap="round">
+        <path d="M50 34v24M41 42h18"/><path d="M33 40a19 19 0 0 1 4-12M67 40a19 19 0 0 0-4-12"/><path d="M24 36a30 30 0 0 1 8-20M76 36a30 30 0 0 0-8-20"/>
+      </g>
+    </symbol>
+    <!-- B: speech bubble holding verse lines -->
+    <symbol id="mB" viewBox="0 0 100 100">
+      <path d="M22 18h56a10 10 0 0 1 10 10v34a10 10 0 0 1-10 10H46L30 86V72h-8a10 10 0 0 1-10-10V28a10 10 0 0 1 10-10z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>
+      <g stroke="var(--acc,currentColor)" stroke-width="6" stroke-linecap="round"><path d="M31 27v14M24 32h14"/><path d="M46 34h27"/><path d="M27 46h46"/><path d="M27 58h30"/></g>
+    </symbol>
+    <!-- C: microphone standing on an open book -->
+    <symbol id="mC" viewBox="0 0 100 100">
+      <rect x="40" y="10" width="20" height="36" rx="10" fill="none" stroke="var(--acc,currentColor)" stroke-width="6"/>
+      <path d="M31 34a19 19 0 0 0 38 0M50 53v16M40 60h20" fill="none" stroke="var(--acc,currentColor)" stroke-width="6" stroke-linecap="round"/>
+      <path d="M12 68c13-5 27-4 38 4 11-8 25-9 38-4v18c-13-5-27-4-38 4-11-8-25-9-38-4z" fill="none" stroke="currentColor" stroke-width="6" stroke-linejoin="round"/>
+    </symbol>
+    <!-- D: sound wave turning into lines of text -->
+    <symbol id="mD" viewBox="0 0 100 100">
+      <g stroke="currentColor" stroke-width="7" stroke-linecap="round"><path d="M14 44v12"/><path d="M26 28v44"/><path d="M38 40v20"/></g>
+      <path d="M17 42h18" stroke="var(--acc,currentColor)" stroke-width="7" stroke-linecap="round"/>
+      <path d="M50 50h4" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <g stroke="var(--acc,currentColor)" stroke-width="7" stroke-linecap="round"><path d="M64 34h22"/><path d="M64 50h22"/><path d="M64 66h14"/></g>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+{
+  const opts = [
+    { id: 'A', name: 'Open book, voice rising', grad: 'gA', ink: '#ffffff', acc: '#f5c451',
+      text: 'Sound waves rise out of an open Bible: what the pastor says becomes the page. The waves start from a small cross, and the spine of the book runs down from it.' },
+    { id: 'B', name: 'Speech bubble with a verse', grad: 'gB', ink: '#ffffff', acc: '#ffe7d6',
+      text: 'A speech bubble holding lines of text, the first one opened by a small cross. Friendly and simple, and clearest at tiny sizes.' },
+    { id: 'C', name: 'Microphone on the Book', grad: 'gC', ink: '#e9e3d6', acc: '#e7b45a',
+      text: 'A microphone standing on an open Bible, in gold on charcoal. The stem of the mic is crossed to make a cross standing on the book. Suits a dark booth.' },
+    { id: 'D', name: 'Wave into words', grad: 'gD', ink: '#d9f3ef', acc: '#ffffff',
+      text: 'A short sound wave on the left turns into lines of text on the right. The tallest wave bar is crossed, the most hidden of the four.' },
+  ];
+  const appIcon = (o, size) => `<svg viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="${o.name} app icon">
+      <rect x="4" y="4" width="92" height="92" rx="21" fill="url(#${o.grad})"/>
+      <rect x="4" y="4" width="92" height="46" rx="21" fill="#fff" opacity=".07"/>
+      <svg x="17" y="17" width="66" height="66" style="color:${o.ink};--acc:${o.acc}"><use href="#m${o.id}"/></svg>
+    </svg>`;
+  const tray = (o) => `<svg class="tm" viewBox="0 0 100 100" aria-hidden="true"><use href="#m${o.id}"/></svg>`;
+  document.getElementById('grid').innerHTML = opts.map((o) => `
+    <article class="card">
+      <div class="hero">${appIcon(o, 180)}</div>
+      <div><span class="letter">Option ${o.id}</span><h2>${o.name}</h2><p>${o.text}</p></div>
+      <div class="sizes">
+        <figure>${appIcon(o, 64)}<figcaption>Dock</figcaption></figure>
+        <figure>${appIcon(o, 32)}<figcaption>32 px</figcaption></figure>
+        <figure>${appIcon(o, 16)}<figcaption>16 px</figcaption></figure>
+      </div>
+      <div class="bars">
+        <div class="bar light">Wi-Fi ${tray(o)} 10:30</div>
+        <div class="bar dark">Wi-Fi ${tray(o)} 10:30</div>
+      </div>
+    </article>`).join('');
+}
+</script>
+</body>
+</html>

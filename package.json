@@ -18,20 +18,19 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint .",
     "replay": "tsx scripts/replay-report.ts",
-    "capture": "tsx scripts/capture-transcript.ts"
+    "capture": "tsx scripts/capture-transcript.ts",
+    "dist:mac": "npm run build && electron-builder --mac --arm64 --x64",
+    "dist:win": "npm run build && electron-builder --win --x64"
   },
   "dependencies": {
-    "@fontsource/noto-sans-kr": "^5.3.2",
-    "@fontsource/noto-serif": "^5.3.1",
-    "@fontsource/noto-serif-kr": "^5.3.2",
-    "better-sqlite3": "^13.2.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "ws": "^8.23.1"
+    "better-sqlite3": "^13.2.0"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.2.1",
     "@eslint/js": "^10.0.1",
+    "@fontsource/noto-sans-kr": "^5.3.2",
+    "@fontsource/noto-serif": "^5.3.1",
+    "@fontsource/noto-serif-kr": "^5.3.2",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -41,15 +40,69 @@
     "concurrently": "^10.1.0",
     "cross-env": "^10.1.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vite": "^8.4.1",
     "vitest": "^5.1.2",
-    "wait-on": "^9.5.1"
+    "wait-on": "^9.5.1",
+    "ws": "^8.23.1"
+  },
+  "build": {
+    "appId": "org.speechtoverse.app",
+    "productName": "Speech to Verse",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "assets/**",
+      "dist-electron/**/*.{js,cjs}",
+      "package.json",
+      "!node_modules/better-sqlite3/{deps,src,build}/**",
+      "!node_modules/better-sqlite3/prebuilds/linux*"
+    ],
+    "extraResources": [
+      {
+        "from": "data/bible.sqlite",
+        "to": "bible.sqlite"
+      }
+    ],
+    "asarUnpack": [
+      "node_modules/better-sqlite3/**"
+    ],
+    "npmRebuild": false,
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg"
+      ],
+      "identity": "-",
+      "artifactName": "Speech-to-Verse-${version}-mac-${arch}.${ext}",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Speech to Verse listens to the sermon to find the Bible verses the pastor names."
+      },
+      "hardenedRuntime": false
+    },
+    "dmg": {
+      "title": "Speech to Verse ${version}"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "Speech-to-Verse-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

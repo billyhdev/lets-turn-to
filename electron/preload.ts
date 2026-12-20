@@ -1,8 +1,9 @@
-// Narrow bridge between the windows and the main process. The API key never crosses it.
+// Narrow bridge between the windows and the main process. Saved keys cross it only when Settings asks (keys:get).
 
 import { contextBridge, ipcRenderer } from 'electron';
 import type { AppState, UiCommand } from './state';
 import type { Settings } from './settings';
+import type { UsageSnapshot } from './usage';
 
 const api = {
   onState(cb: (s: AppState) => void): () => void {
@@ -23,6 +24,7 @@ const api = {
   getSettings: (): Promise<Settings & { hasKey: boolean; hasApiBibleKey: boolean }> => ipcRenderer.invoke('settings:get'),
   setSettings: (p: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('settings:set', p),
   setApiKey: (key: string): Promise<void> => ipcRenderer.invoke('settings:key', key),
+  getKeys: (): Promise<{ deepgram: string | null; apiBible: string | null }> => ipcRenderer.invoke('keys:get'),
   listDisplays: (): Promise<{ id: number; label: string; bounds: { x: number; y: number; width: number; height: number }; primary: boolean }[]> =>
     ipcRenderer.invoke('displays:list'),
   listTranslations: (): Promise<{ code: string; name: string; lang: 'en' | 'ko'; remote: boolean }[]> => ipcRenderer.invoke('translations:list'),
@@ -31,6 +33,7 @@ const api = {
   checkApiBible: (): Promise<ApiBibleCheck> => ipcRenderer.invoke('apibible:check'),
   apiBibleCredits: (): Promise<{ code: string; name: string; copyright: string; info: string; publisherSite: string }[]> =>
     ipcRenderer.invoke('apibible:credits'),
+  getUsage: (): Promise<UsageSnapshot> => ipcRenderer.invoke('usage:get'),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke('openExternal', url),
   onSettings(cb: (s: Settings) => void): void {
     ipcRenderer.on('settings', (_e, s) => cb(s));

@@ -1,3 +1,4 @@
+import type { VoiceCommands } from './commands';
 // Types shared by every language pack, the controller and the UI.
 // Nothing in parser/ may import Electron, Node or the DOM.
 
@@ -32,6 +33,8 @@ export type ParserContext = {
   lastVerse: number | null;
   /** True when the context came from a low-confidence (unconfirmed) reference; verses in it stay low. */
   low?: boolean;
+  /** Spoken command phrases (Settings); the built-in defaults when absent. */
+  commands?: Pick<VoiceCommands, 'nextVerse' | 'previousVerse' | 'correction'>;
 };
 
 /** Chapter and verse counts, so the parser can validate without touching SQLite. */

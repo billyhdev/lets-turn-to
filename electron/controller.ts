@@ -6,10 +6,12 @@
 import type { Counts, Intent, LanguagePack, ParserContext, Token, VerseRef } from '../parser/shared/types';
 import { formatRef, isValidRef, sameRef } from '../parser/shared/books';
 import { tokensFromText } from '../parser/en/normalise';
+import { ko, tokensFromText as koTokensFromText } from '../parser/ko';
+import { type VoiceCommands, normaliseCommands, saidPhrase } from '../parser/shared/commands';
 import type { TranscriptEvent } from './speech/engine';
 import { type AppState, type Card, type CardText, initialState } from './state';
 import { MAX_REMOTE_VERSES } from './apibible/content';
-import { DEFAULT_HIDE_TIMING, type HideTiming, ReadAlong, hideAfterMs, words } from './readalong';
+import { DEFAULT_HIDE_TIMING, type HideTiming, ReadAlong, hideAfterMs } from './readalong';
 
 export const SETTLE_MS = 600;
 export const WINDOW_MS = 12_000;
@@ -19,6 +21,10 @@ export const REPEAT_GUARD_MS = 20_000;
 export const EXTENSION_MS = 3_000;
 export const CORRECTION_RECENT_MS = 15_000;
 export const READ_DONE_HOLD_MS = DEFAULT_HIDE_TIMING.readDoneHoldMs;
+/** With an interpreter, the same reference said in the other language this long after is not shown again. */
+export const INTERPRETER_GUARD_MS = 60_000;
+/** An interpreter's "next verse" this long after the pastor's "다음 절" is the same request, not a second one. */
+export const INTERPRETER_NAV_MS = 20_000;
 const HISTORY_MAX = 20;
 const NOTICES_MAX = 5;
 const TAIL_CHARS = 200;
@@ -49,8 +55,10 @@ export type ControllerOptions = {
   pack: LanguagePack;
   clock?: Clock;
   onState?: (s: AppState) => void;
-  /** Phrases that hide the verse at once, e.g. "back to the slides". Empty by default. */
+  /** Phrases that hide the verse at once, e.g. "back to the slides". Added to commands.hide. */
   dismissPhrases?: string[];
+  /** Spoken commands (Settings). The defaults when absent. */
+  commands?: Partial<VoiceCommands>;
   /** When a live verse hides. Defaults to DEFAULT_HIDE_TIMING. */
   hideTiming?: HideTiming;
   /** Called when a card needs API.Bible text that is not cached; answer with fillRemote. */
@@ -58,7 +66,36 @@ export type ControllerOptions = {
   initial?: Partial<AppState>;
 };
 
+type NavAction = 'next' | 'previous' | 'nextPage' | 'previousPage';
+
 type Settling = { key: string; since: number; confirmed: boolean; timer: unknown };
+
+/** One transcript (one speech engine): the pastor in English, or in Korean, or the interpreter. */
+type Stream = {
+  id: string;
+  pack: LanguagePack;
+  finals: Token[];
+  interim: Token[];
+  segment: number;
+  consumedUntilMs: number;
+  settling: Settling | null;
+  cutAtMs: number;
+  tail: string;
+};
+
+const newStream = (id: string, pack: LanguagePack): Stream => ({
+  id,
+  pack,
+  finals: [],
+  interim: [],
+  segment: 0,
+  consumedUntilMs: -Infinity,
+  settling: null,
+  cutAtMs: NaN,
+  tail: '',
+});
+
+const HANGUL = /[\uac00-\ud7a3]/;
 
 const RANGE_WORDS = new Set(['through', 'to', 'thru', 'and']);
 const TENS_WORDS = new Set(['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred']);
@@ -69,34 +106,36 @@ export class Controller {
   private readonly pack: LanguagePack;
   private readonly clock: Clock;
   private readonly onState: (s: AppState) => void;
-  private readonly dismissPhrases: string[];
+  private commands: VoiceCommands;
   private hideTiming: HideTiming;
   private readonly onNeedRemote: (translation: string, ref: VerseRef) => void;
 
-  // transcript buffer
-  private finals: Token[] = [];
-  private interim: Token[] = [];
-  private segment = 0;
-  private consumedUntilMs = -Infinity;
-  private settling: Settling | null = null;
-  private cutAtMs = NaN;
+  // transcripts: one per speech engine ('main' unless setStreams says otherwise)
+  private streams: Stream[];
 
   // guards
-  private lastFired: { ref: VerseRef; at: number; endMs: number; single: boolean } | null = null;
+  private lastFired: { ref: VerseRef; at: number; endMs: number; single: boolean; stream: string } | null = null;
+  /** Every reference shown from speech recently, for the interpreter guard. */
+  private recentFires: { ref: VerseRef; at: number; stream: string }[] = [];
+  /** Spoken next/previous not yet echoed by the other language. */
+  private recentNavs: { action: NavAction; at: number; stream: string }[] = [];
   private lastShownAt = -Infinity;
   private ctx: ParserContext = { book: null, chapter: null, lastVerse: null };
 
   // hiding
   private hideTimer: unknown = null;
-  private readAlong: ReadAlong | null = null;
+  /** One per language being followed: the pastor reads one text, the interpreter the other. */
+  private readAlongs = new Map<string, ReadAlong>();
   private pageStarts: number[] = [];
 
   constructor(o: ControllerOptions) {
     this.bible = o.bible;
     this.pack = o.pack;
+    this.streams = [newStream('main', o.pack)];
     this.clock = o.clock ?? realClock;
     this.onState = o.onState ?? (() => {});
-    this.dismissPhrases = (o.dismissPhrases ?? []).map((p) => words(p).join(' ')).filter(Boolean);
+    const c = normaliseCommands(o.commands);
+    this.commands = { ...c, hide: [...c.hide, ...(o.dismissPhrases ?? [])] };
     this.hideTiming = o.hideTiming ?? DEFAULT_HIDE_TIMING;
     this.onNeedRemote = o.onNeedRemote ?? (() => {});
     this.state = { ...initialState(), ...o.initial };
@@ -115,30 +154,65 @@ export class Controller {
 
   // ---------------------------------------------------------------- transcript
 
-  onTranscript(e: TranscriptEvent): void {
-    const toks = this.toTokens(e);
+  /**
+   * Which transcripts feed the controller, e.g. [{id:'ko', pack: ko}, {id:'en', pack: en}] for a Korean
+   * sermon with an English interpreter. Resets the transcripts but keeps what is on screen.
+   */
+  setStreams(list: { id: string; pack: LanguagePack }[]): void {
+    for (const st of this.streams) this.cancelSettle(st);
+    this.streams = (list.length ? list : [{ id: 'main', pack: this.pack }]).map((x) => newStream(x.id, x.pack));
+    this.recentNavs = [];
+    this.rebuildReadAlongs();
+    this.updateTail();
+    this.emit();
+  }
+
+  private stream(id: string): Stream {
+    return this.streams.find((x) => x.id === id) ?? this.streams[0]!;
+  }
+
+  private get interpreted(): boolean {
+    return this.streams.length > 1;
+  }
+
+  onTranscript(e: TranscriptEvent, streamId = 'main'): void {
+    const st = this.stream(streamId);
+    const toks = this.toTokens(st, e);
     if (e.isFinal) {
-      this.finals.push(...toks);
-      this.interim = [];
+      st.finals.push(...toks);
+      st.interim = [];
       if (e.speechFinal) {
-        const seg = this.finals.filter((t) => t.segment === this.segment);
+        const seg = st.finals.filter((t) => t.segment === st.segment);
         for (const t of seg) {
           t.segmentClosed = true;
           t.segmentSize = seg.length;
         }
-        this.segment++;
+        st.segment++;
       }
-      if (e.text) this.heardFinal(e.text);
+      if (e.text) this.heardFinal(st, e.text);
     } else {
-      this.interim = toks; // an empty interim retracts the previous one
+      st.interim = toks; // an empty interim retracts the previous one
     }
-    this.trimWindow(Math.max(e.endMs, this.finals[this.finals.length - 1]?.endMs ?? 0));
-    this.state.transcriptTail = [...this.finals, ...this.interim]
+    this.trimWindow(st, Math.max(e.endMs, st.finals[st.finals.length - 1]?.endMs ?? 0));
+    st.tail = [...st.finals, ...st.interim]
       .map((t) => t.text)
       .join(' ')
       .slice(-TAIL_CHARS);
-    this.process(true);
+    this.updateTail();
+    this.process(st, true);
     this.emit();
+  }
+
+  private updateTail(): void {
+    if (!this.interpreted) {
+      this.state.transcriptTail = this.streams[0]!.tail;
+      return;
+    }
+    const half = Math.floor(TAIL_CHARS / this.streams.length);
+    this.state.transcriptTail = this.streams
+      .filter((x) => x.tail)
+      .map((x) => `${x.id.toUpperCase()}: ${x.tail.slice(-half)}`)
+      .join('  ·  ');
   }
 
   /**
@@ -146,58 +220,64 @@ export class Controller {
    * ("first john" losing "first"). A segment longer than the hard cap is cut by time, and anything
    * starting at the cut is ignored.
    */
-  private trimWindow(latest: number): void {
+  private trimWindow(st: Stream, latest: number): void {
     const keepFrom = latest - WINDOW_MS;
     const hardFrom = latest - WINDOW_HARD_MS;
     const segEnd = new Map<number, number>();
-    for (const t of this.finals) segEnd.set(t.segment!, Math.max(segEnd.get(t.segment!) ?? -Infinity, t.endMs));
+    for (const t of st.finals) segEnd.set(t.segment!, Math.max(segEnd.get(t.segment!) ?? -Infinity, t.endMs));
     const recentSegment = (t: Token) => (segEnd.get(t.segment!) ?? -Infinity) >= keepFrom;
-    const cutByCap = this.finals.some((t) => recentSegment(t) && t.endMs < hardFrom);
-    this.finals = this.finals.filter((t) => recentSegment(t) && t.endMs >= hardFrom);
-    if (cutByCap && this.finals[0]) this.cutAtMs = this.finals[0].startMs;
+    const cutByCap = st.finals.some((t) => recentSegment(t) && t.endMs < hardFrom);
+    st.finals = st.finals.filter((t) => recentSegment(t) && t.endMs >= hardFrom);
+    if (cutByCap && st.finals[0]) st.cutAtMs = st.finals[0].startMs;
   }
 
-  private toTokens(e: TranscriptEvent): Token[] {
-    const base = { final: e.isFinal, segment: this.segment, segmentClosed: false };
+  private toTokens(st: Stream, e: TranscriptEvent): Token[] {
+    const base = { final: e.isFinal, segment: st.segment, segmentClosed: false };
     if (e.words?.length) return e.words.map((w) => ({ ...base, text: w.text, startMs: w.startMs, endMs: w.endMs }));
     const parts = e.text.split(/\s+/).filter(Boolean);
     const step = parts.length ? (e.endMs - e.startMs) / parts.length : 0;
     return parts.map((text, i) => ({ ...base, text, startMs: e.startMs + i * step, endMs: e.startMs + (i + 1) * step }));
   }
 
-  private window(): Token[] {
-    return [...this.finals, ...this.interim].filter((t) => t.startMs >= this.consumedUntilMs);
+  private window(st: Stream): Token[] {
+    return [...st.finals, ...st.interim].filter((t) => t.startMs >= st.consumedUntilMs);
   }
 
-  private lastFinalEnd(): number {
-    return this.finals[this.finals.length - 1]?.endMs ?? -Infinity;
+  private lastFinalEnd(st: Stream): number {
+    return st.finals[st.finals.length - 1]?.endMs ?? -Infinity;
   }
 
-  private parseWindow(): Intent[] {
-    const intents = this.pack.parse(this.window(), this.parserContext(), this.bible);
+  private parseWindow(st: Stream): Intent[] {
+    const intents = st.pack.parse(this.window(st), this.parserContext(), this.bible);
     // Never act on something that starts exactly where the window was cut.
-    return intents.filter((i) => i.startMs !== this.cutAtMs);
+    return intents.filter((i) => i.startMs !== st.cutAtMs);
   }
 
   /** The most recently spoken context (not whatever card happens to be on screen). */
   private parserContext(): ParserContext {
-    return { ...this.ctx };
+    const { nextVerse, previousVerse, correction } = this.commands;
+    return { ...this.ctx, commands: { nextVerse, previousVerse, correction } };
+  }
+
+  /** New spoken command phrases apply at once. */
+  setCommands(c: Partial<VoiceCommands>): void {
+    this.commands = normaliseCommands(c);
   }
 
   /** True when an intent touches unsettled text: interim words, or a final that may still grow. */
-  private unsettled(intent: Intent): boolean {
-    if (intent.endMs > this.lastFinalEnd()) return true;
+  private unsettled(st: Stream, intent: Intent): boolean {
+    if (intent.endMs > this.lastFinalEnd(st)) return true;
     // "romans eight twenty" as a final without a pause: the next final may add "eight".
-    const toks = this.window();
+    const toks = this.window(st);
     const last = toks[toks.length - 1];
     if (last && last.endMs === intent.endMs && !last.segmentClosed && TENS_WORDS.has(last.text.toLowerCase())) return true;
     return false;
   }
 
-  private process(newEvent: boolean): void {
-    this.tryExtension();
-    const intents = this.parseWindow();
-    if (this.settling && !intents.some((i) => i.kind !== 'context' && settleKey(i) === this.settling!.key)) this.cancelSettle();
+  private process(st: Stream, newEvent: boolean): void {
+    this.tryExtension(st);
+    const intents = this.parseWindow(st);
+    if (st.settling && !intents.some((i) => i.kind !== 'context' && settleKey(i) === st.settling!.key)) this.cancelSettle(st);
     for (const intent of intents) {
       if (intent.kind === 'context') {
         // Context never consumes tokens: a longer reference may still grow out of them.
@@ -205,23 +285,23 @@ export class Controller {
         this.state.context = { book: intent.book, chapter: intent.chapter };
         continue;
       }
-      if (!this.unsettled(intent)) {
-        this.cancelSettle();
-        this.fire(intent);
+      if (!this.unsettled(st, intent)) {
+        this.cancelSettle(st);
+        this.fire(st, intent);
         continue;
       }
       // Wait SETTLE_MS, and fire only if a later event still contains it.
       const key = settleKey(intent);
       const now = this.clock.now();
-      if (!this.settling || this.settling.key !== key) {
-        this.cancelSettle();
-        const timer = this.clock.setTimeout(() => this.onSettleTimer(), SETTLE_MS);
-        this.settling = { key, since: now, confirmed: false, timer };
+      if (!st.settling || st.settling.key !== key) {
+        this.cancelSettle(st);
+        const timer = this.clock.setTimeout(() => this.onSettleTimer(st), SETTLE_MS);
+        st.settling = { key, since: now, confirmed: false, timer };
       } else if (newEvent) {
-        this.settling.confirmed = true;
-        if (now - this.settling.since >= SETTLE_MS) {
-          this.cancelSettle();
-          this.fire(intent);
+        st.settling.confirmed = true;
+        if (now - st.settling.since >= SETTLE_MS) {
+          this.cancelSettle(st);
+          this.fire(st, intent);
           continue;
         }
       }
@@ -229,29 +309,29 @@ export class Controller {
     }
   }
 
-  private onSettleTimer(): void {
-    const st = this.settling;
-    if (!st) return;
-    st.timer = null;
-    if (!st.confirmed) return; // wait for the next event to confirm
-    const intent = this.parseWindow().find((i) => i.kind !== 'context' && settleKey(i) === st.key);
-    this.settling = null;
+  private onSettleTimer(st: Stream): void {
+    const settling = st.settling;
+    if (!settling || !this.streams.includes(st)) return;
+    settling.timer = null;
+    if (!settling.confirmed) return; // wait for the next event to confirm
+    const intent = this.parseWindow(st).find((i) => i.kind !== 'context' && settleKey(i) === settling.key);
+    st.settling = null;
     if (intent) {
-      this.fire(intent);
+      this.fire(st, intent);
       this.emit();
     }
   }
 
-  private cancelSettle(): void {
-    if (this.settling?.timer) this.clock.clearTimeout(this.settling.timer);
-    this.settling = null;
+  private cancelSettle(st: Stream): void {
+    if (st.settling?.timer) this.clock.clearTimeout(st.settling.timer);
+    st.settling = null;
   }
 
-  /** "John 3:16 ... through 18" said just after the single verse fired. */
-  private tryExtension(): void {
+  /** "John 3:16 ... through 18" said just after the single verse fired (by the same speaker). */
+  private tryExtension(st: Stream): void {
     const lf = this.lastFired;
-    if (!lf || !lf.single || this.clock.now() - lf.at > EXTENSION_MS) return;
-    const toks = this.window();
+    if (!lf || !lf.single || lf.stream !== st.id || this.clock.now() - lf.at > EXTENSION_MS) return;
+    const toks = this.window(st);
     const first = toks[0];
     if (!first || !RANGE_WORDS.has(first.text.toLowerCase())) return;
     // Re-parse the real tokens behind a synthetic "verse N", so timings stay true.
@@ -259,14 +339,15 @@ export class Controller {
       { text: 'verse', startMs: first.startMs - 2, endMs: first.startMs - 2, final: true },
       { text: String(lf.ref.verseStart), startMs: first.startMs - 1, endMs: first.startMs - 1, final: true },
     ];
-    const rest = this.pack.parse([...lead, ...toks], { book: lf.ref.book, chapter: lf.ref.chapter, lastVerse: lf.ref.verseStart }, this.bible)[0];
+    const rest = st.pack.parse([...lead, ...toks], { book: lf.ref.book, chapter: lf.ref.chapter, lastVerse: lf.ref.verseStart }, this.bible)[0];
     if (!rest || rest.kind !== 'verseInContext' || rest.verseStart !== lf.ref.verseStart || rest.verseEnd <= rest.verseStart) return;
     // Only once every word of the range is final.
-    if (toks.some((t) => t.endMs <= rest.endMs && !t.final) || this.unsettled(rest)) return;
+    if (toks.some((t) => t.endMs <= rest.endMs && !t.final) || this.unsettled(st, rest)) return;
     const ref = { ...lf.ref, verseEnd: rest.verseEnd };
     if (!isValidRef(ref, this.bible)) return;
-    this.consumedUntilMs = rest.endMs;
+    st.consumedUntilMs = rest.endMs;
     this.lastFired = { ...lf, ref, single: false };
+    this.recentFires.push({ ref, at: lf.at, stream: st.id });
     const confidence = rest.confidence;
     const live = this.state.live;
     const pending = this.state.pending;
@@ -283,24 +364,26 @@ export class Controller {
 
   // ---------------------------------------------------------------- firing
 
-  private fire(intent: Intent): void {
-    this.consumedUntilMs = Math.max(this.consumedUntilMs, intent.endMs);
+  private fire(st: Stream, intent: Intent): void {
+    st.consumedUntilMs = Math.max(st.consumedUntilMs, intent.endMs);
     switch (intent.kind) {
       case 'reference':
-        this.offer(intent.ref, intent.confidence, intent.heardAs);
+        this.offer(st, intent.ref, intent.confidence, intent.heardAs);
         break;
       case 'verseInContext':
         this.offer(
+          st,
           { book: intent.book, chapter: intent.chapter, verseStart: intent.verseStart, verseEnd: intent.verseEnd },
           intent.confidence,
           intent.heardAs,
         );
         break;
       case 'navigate':
-        this.navigate(intent.action);
+        if (this.navEcho(st, intent.action)) break;
+        this.navigate(intent.action, st.id);
         break;
       case 'correction':
-        this.correct(intent.replacement);
+        this.correct(st, intent.replacement);
         break;
       case 'context':
         break;
@@ -319,31 +402,63 @@ export class Controller {
     return null;
   }
 
-  /** A new reference from speech: validate, apply the repeat guard and the mode. */
-  private offer(ref: VerseRef, confidence: 'high' | 'low', heardAs: string): void {
-    if (!isValidRef(ref, this.bible)) return;
+  /**
+   * True if ref was just shown: by the same speaker as the last reference within 20 s, or (with an
+   * interpreter) by the other language within a minute, so a verse said twice is shown once.
+   */
+  private repeated(st: Stream, ref: VerseRef): boolean {
     const now = this.clock.now();
-    if (this.lastFired && sameRef(this.lastFired.ref, ref) && now - this.lastFired.at < REPEAT_GUARD_MS) return;
+    if (this.lastFired && sameRef(this.lastFired.ref, ref) && now - this.lastFired.at < REPEAT_GUARD_MS) return true;
+    this.recentFires = this.recentFires.filter((f) => now - f.at < INTERPRETER_GUARD_MS);
+    return this.recentFires.some((f) => f.stream !== st.id && sameRef(f.ref, ref));
+  }
+
+  private remember(st: Stream, ref: VerseRef, single: boolean): void {
+    const at = this.clock.now();
+    this.lastFired = { ref, at, endMs: st.consumedUntilMs, single, stream: st.id };
+    if (this.interpreted) this.recentFires.push({ ref, at, stream: st.id });
+  }
+
+  /** The interpreter repeating the pastor's "next verse" (or the other way round): already done. */
+  private navEcho(st: Stream, action: NavAction): boolean {
+    if (!this.interpreted) return false;
+    const now = this.clock.now();
+    this.recentNavs = this.recentNavs.filter((n) => now - n.at < INTERPRETER_NAV_MS);
+    const i = this.recentNavs.findIndex((n) => n.stream !== st.id && n.action === action);
+    if (i >= 0) {
+      this.recentNavs.splice(i, 1);
+      return true;
+    }
+    this.recentNavs.push({ action, at: now, stream: st.id });
+    return false;
+  }
+
+  /** A new reference from speech: validate, apply the repeat guard and the mode. */
+  private offer(st: Stream, ref: VerseRef, confidence: 'high' | 'low', heardAs: string): void {
+    if (!isValidRef(ref, this.bible)) return;
+    if (this.repeated(st, ref)) return;
     const card = this.card(ref, heardAs, confidence);
     if (!card) return;
-    this.lastFired = { ref, at: now, endMs: this.consumedUntilMs, single: ref.verseStart === ref.verseEnd };
+    this.remember(st, ref, ref.verseStart === ref.verseEnd);
     if (this.state.mode === 'auto' && confidence === 'high') this.putLive(card);
     else this.state.pending = card;
     this.ctx = { book: ref.book, chapter: ref.chapter, lastVerse: ref.verseEnd, low: confidence === 'low' };
   }
 
-  private correct(replacement: Intent): void {
+  private correct(st: Stream, replacement: Intent): void {
     const r = this.resolve(replacement);
     if (!r) return;
     const recent = this.clock.now() - this.lastShownAt <= CORRECTION_RECENT_MS || this.state.pending !== null;
     if (!recent) {
-      this.offer(r.ref, r.confidence, r.heardAs);
+      this.offer(st, r.ref, r.confidence, r.heardAs);
       return;
     }
     if (!isValidRef(r.ref, this.bible)) return;
+    // The interpreter repeating a correction the pastor already made.
+    if (this.interpreted && this.recentFires.some((f) => f.stream !== st.id && sameRef(f.ref, r.ref) && this.clock.now() - f.at < INTERPRETER_GUARD_MS)) return;
     const card = this.card(r.ref, r.heardAs, r.confidence);
     if (!card) return;
-    this.lastFired = { ref: r.ref, at: this.clock.now(), endMs: this.consumedUntilMs, single: r.ref.verseStart === r.ref.verseEnd };
+    this.remember(st, r.ref, r.ref.verseStart === r.ref.verseEnd);
     if (this.state.live && r.confidence === 'high' && this.state.mode === 'auto') {
       // Replace in place and drop the wrong reference from history.
       const wrong = this.state.live.ref;
@@ -355,7 +470,7 @@ export class Controller {
     }
   }
 
-  private navigate(action: 'next' | 'previous'): void {
+  private navigate(action: 'next' | 'previous', stream = 'operator'): void {
     const target = this.state.live ? 'live' : this.state.pending ? 'pending' : null;
     if (!target) return;
     const cur = (this.state.live ?? this.state.pending)!;
@@ -365,7 +480,7 @@ export class Controller {
     const confidence = target === 'pending' ? cur.confidence : 'high';
     const card = this.card(ref, action === 'next' ? 'next verse' : 'previous verse', confidence);
     if (!card) return;
-    this.lastFired = { ref, at: this.clock.now(), endMs: this.consumedUntilMs, single: true };
+    this.lastFired = { ref, at: this.clock.now(), endMs: this.stream(stream).consumedUntilMs, single: true, stream };
     if (target === 'live') this.putLive(card);
     else {
       this.state.pending = card;
@@ -437,8 +552,31 @@ export class Controller {
     this.lastShownAt = this.clock.now();
     this.ctx = { book: card.ref.book, chapter: card.ref.chapter, lastVerse: card.ref.verseEnd, low: false };
     this.pageStarts = [];
-    this.readAlong = new ReadAlong(readingText(card));
+    this.rebuildReadAlongs();
     this.armHideTimer();
+  }
+
+  /** Read-along for each language being listened to, from the live card (or the built-in Korean text). */
+  private rebuildReadAlongs(): void {
+    this.readAlongs.clear();
+    const live = this.state.live;
+    if (!live) return;
+    for (const st of this.streams) {
+      const lang = st.pack.code;
+      if (this.readAlongs.has(lang)) continue;
+      const verses = readingText(live, lang) ?? this.builtInText(lang, live.ref);
+      this.readAlongs.set(lang, new ReadAlong(verses));
+    }
+  }
+
+  /** The first built-in translation in lang, when the card does not show that language. */
+  private builtInText(lang: 'en' | 'ko', ref: VerseRef): { verse: number; text: string }[] {
+    const t = this.bible.translations().find((x) => x.lang === lang && !this.bible.isRemote?.(x.code));
+    return t ? this.bible.getVerses(t.code, ref) : [];
+  }
+
+  private readLength(): number {
+    return Math.max(0, ...[...this.readAlongs.values()].map((r) => r.length));
   }
 
   // ---------------------------------------------------------------- API.Bible text
@@ -484,7 +622,7 @@ export class Controller {
         live.page = 1;
         live.pages = 1;
         this.pageStarts = [];
-        this.readAlong = new ReadAlong(readingText(live));
+        this.rebuildReadAlongs();
         this.armHideTimer();
       } else this.clear();
     }
@@ -502,22 +640,35 @@ export class Controller {
 
   private armHideTimer(ms?: number): void {
     if (this.hideTimer !== null) this.clock.clearTimeout(this.hideTimer);
-    const delay = ms ?? hideAfterMs(this.readAlong?.length ?? 0, this.hideTiming);
+    const delay = ms ?? hideAfterMs(this.readLength(), this.hideTiming);
     this.hideTimer = this.clock.setTimeout(() => {
       this.hideTimer = null;
       this.state.live = null;
-      this.readAlong = null;
+      this.readAlongs.clear();
       this.emit();
     }, delay);
   }
 
-  private heardFinal(text: string): void {
-    const said = words(text).join(' ');
-    if (this.state.live && this.dismissPhrases.some((p) => said.includes(p))) {
+  private heardFinal(st: Stream, text: string): void {
+    const says = (list: string[]) => list.some((p) => saidPhrase(text, p));
+    if (this.state.live && says(this.commands.hide)) {
       this.clear();
       return;
     }
-    const ra = this.readAlong;
+    // Page turns by voice ("next page"); with an interpreter, the echo in the other language is skipped.
+    const live0 = this.state.live;
+    if (live0 && live0.pages > 1) {
+      const turn = says(this.commands.nextPage) ? 'nextPage' : says(this.commands.previousPage) ? 'previousPage' : null;
+      if (turn) {
+        if (!this.navEcho(st, turn)) {
+          if (turn === 'nextPage' && live0.page < live0.pages) live0.page++;
+          else if (turn === 'previousPage' && live0.page > 1) live0.page--;
+          this.armHideTimer();
+        }
+        return;
+      }
+    }
+    const ra = this.readAlongs.get(st.pack.code);
     const live = this.state.live;
     if (!ra || !live) return;
     if (!ra.hear(text)) return;
@@ -527,7 +678,9 @@ export class Controller {
       const page = this.pageStarts.filter((s) => s <= verse).length;
       if (page > live.page) live.page = Math.min(page, live.pages);
     }
-    if (ra.finished()) this.armHideTimer(this.hideTiming.readDoneHoldMs);
+    // With an interpreter the verse stays up until both have read it (or the fallback timer ends).
+    const all = [...this.readAlongs.values()];
+    if (all.every((r) => r.finished())) this.armHideTimer(this.hideTiming.readDoneHoldMs);
     else this.armHideTimer(); // progress pauses the fallback timer
   }
 
@@ -535,7 +688,9 @@ export class Controller {
 
   /** Manual typed lookup: same parser, Enter sends straight to live. */
   lookup(text: string): boolean {
-    const intents = this.pack.parse(tokensFromText(text), this.parserContext(), this.bible);
+    const intents = HANGUL.test(text)
+      ? ko.parse(koTokensFromText(text), this.parserContext(), this.bible)
+      : this.pack.parse(tokensFromText(text), this.parserContext(), this.bible);
     for (const i of intents) {
       if (i.kind === 'context') {
         this.ctx = { book: i.book, chapter: i.chapter, lastVerse: null };
@@ -607,7 +762,7 @@ export class Controller {
     if (this.hideTimer !== null) this.clock.clearTimeout(this.hideTimer);
     this.hideTimer = null;
     this.state.live = null;
-    this.readAlong = null;
+    this.readAlongs.clear();
     this.emit();
   }
 
@@ -652,12 +807,12 @@ export class Controller {
 
   /** Called when listening stops: forget the transcript but keep what is on screen. */
   resetTranscript(): void {
-    this.cancelSettle();
-    this.finals = [];
-    this.interim = [];
-    this.consumedUntilMs = -Infinity;
-    this.cutAtMs = NaN;
+    for (const st of this.streams) {
+      this.cancelSettle(st);
+      Object.assign(st, newStream(st.id, st.pack));
+    }
     this.lastFired = this.lastFired ? { ...this.lastFired, single: false } : null;
+    this.recentNavs = [];
     this.state.transcriptTail = '';
     this.emit();
   }
@@ -729,8 +884,8 @@ function remoteText(code: string, r: RemoteCardText): CardText {
   };
 }
 
-/** The text the pastor is expected to read aloud: the first English one that has arrived. */
-function readingText(card: Card): { verse: number; text: string }[] {
+/** The text a reader in lang is expected to read aloud: the first one in that language that has arrived. */
+function readingText(card: Card, lang: 'en' | 'ko'): { verse: number; text: string }[] | null {
   const ready = card.texts.filter((t) => !t.loading);
-  return (ready.find((t) => t.lang === 'en') ?? ready[0])?.verses ?? [];
+  return ready.find((t) => t.lang === lang)?.verses ?? null;
 }

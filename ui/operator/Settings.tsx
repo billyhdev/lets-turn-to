@@ -1,31 +1,40 @@
-// Settings: input device, output display, translations, mode, look, Deepgram key, test button.
-// First run: key -> input (watch the meter) -> output display -> test -> Start.
+// Settings, in five tabs: Setup (first run), Bible versions, Display, Voice commands, Advanced.
+// First run: microphone (watch the meter) -> projector (test verse) -> speech key -> Start.
 
 import { useEffect, useRef, useState } from 'react';
 import type { AppState, Settings } from '../shared/api';
 import { listInputs } from './audio';
+import { audioCost, type UsageSnapshot } from '../../electron/usage';
+import { DEFAULT_COMMANDS, type VoiceCommands } from '../../parser/shared/commands';
 
 type Display = Awaited<ReturnType<typeof window.stv.listDisplays>>[number];
 type Translation = Awaited<ReturnType<typeof window.stv.listTranslations>>[number];
+type Loaded = Settings & { hasKey: boolean; hasApiBibleKey: boolean };
+type Save = (p: Partial<Settings>) => Promise<void>;
+type Tab = 'setup' | 'versions' | 'display' | 'voice' | 'advanced';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'setup', label: 'Setup' },
+  { id: 'versions', label: 'Bible versions' },
+  { id: 'display', label: 'Display' },
+  { id: 'voice', label: 'Voice commands' },
+  { id: 'advanced', label: 'Advanced' },
+];
 
 export function SettingsPanel({ state, onClose }: { state: AppState; onClose: () => void }) {
-  const [s, setS] = useState<(Settings & { hasKey: boolean; hasApiBibleKey: boolean }) | null>(null);
-  const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
-  const [displays, setDisplays] = useState<Display[]>([]);
+  const [s, setS] = useState<Loaded | null>(null);
+  const [keys, setKeys] = useState<{ deepgram: string | null; apiBible: string | null }>({ deepgram: null, apiBible: null });
   const [translations, setTranslations] = useState<Translation[]>([]);
-  const [key, setKey] = useState('');
-  const [msg, setMsg] = useState('');
-  const level = usePreviewLevel(s?.inputDeviceId ?? null, !state.listening);
+  const [tab, setTab] = useState<Tab>('setup');
 
   useEffect(() => {
     void window.stv.getSettings().then(setS);
-    void listInputs().then(setInputs);
-    void window.stv.listDisplays().then(setDisplays);
+    void window.stv.getKeys().then(setKeys);
     void window.stv.listTranslations().then(setTranslations);
   }, []);
 
   if (!s) return null;
-  const save = async (p: Partial<Settings>) => {
+  const save: Save = async (p) => {
     const next = await window.stv.setSettings(p);
     setS({ ...next, hasKey: s.hasKey, hasApiBibleKey: s.hasApiBibleKey });
   };
@@ -35,128 +44,719 @@ export function SettingsPanel({ state, onClose }: { state: AppState; onClose: ()
       <div className="sheet">
         <header>
           <h2>Settings</h2>
-          <button onClick={onClose}>Done</button>
+          <button className="primary" onClick={onClose}>
+            Done
+          </button>
         </header>
-
-        <fieldset>
-          <legend>1. Deepgram key</legend>
-          <p className="hint">{s.hasKey ? 'A key is saved. Enter a new one to replace it.' : 'Needed for listening. Manual lookup works without it.'}</p>
-          <div className="row">
-            <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste key" autoComplete="off" />
-            <button
-              disabled={!key.trim()}
-              onClick={async () => {
-                try {
-                  await window.stv.setApiKey(key);
-                  setKey('');
-                  setS({ ...s, hasKey: true });
-                  setMsg('Key saved.');
-                } catch (e) {
-                  setMsg(String(e));
-                }
-              }}
-            >
-              Save key
+        <nav className="tabs" role="tablist">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+              {t.label}
             </button>
-          </div>
-        </fieldset>
+          ))}
+        </nav>
 
-        <fieldset>
-          <legend>2. Input</legend>
-          <select value={s.inputDeviceId ?? ''} onChange={(e) => void save({ inputDeviceId: e.target.value || null })}>
-            <option value="">System default</option>
-            {inputs.map((d) => (
-              <option key={d.deviceId} value={d.deviceId}>
-                {d.label || d.deviceId}
-              </option>
-            ))}
-          </select>
-          <div className="meter big">
-            <div className="meter-fill" style={{ width: `${Math.round(level * 100)}%` }} />
-          </div>
-          <p className="hint">Speak into the microphone: the bar should move. Prefer a direct feed from the sound desk.</p>
-        </fieldset>
-
-        <fieldset>
-          <legend>3. Projector display</legend>
-          <select
-            value={s.outputDisplay?.id ?? ''}
-            onChange={(e) => {
-              const d = displays.find((x) => String(x.id) === e.target.value);
-              void save({ outputDisplay: d ? { id: d.id, bounds: d.bounds } : null });
+        {tab === 'setup' && (
+          <SetupTab
+            s={s}
+            save={save}
+            state={state}
+            deepgramKey={keys.deepgram}
+            onDeepgramSaved={(k) => {
+              setKeys({ ...keys, deepgram: k });
+              setS({ ...s, hasKey: true });
             }}
-          >
-            <option value="">Automatic (the non-primary display)</option>
-            {displays.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.label} {d.primary ? '(main)' : ''}
-              </option>
-            ))}
-          </select>
-          <div className="row">
-            <button onClick={() => window.stv.send({ type: 'testOutput' })}>4. Test: show John 3:16</button>
-            <button onClick={() => window.stv.send({ type: 'clear' })}>Clear</button>
-          </div>
-        </fieldset>
-
-        <ApiBibleSettings hasKey={s.hasApiBibleKey} onChanged={(hasKey) => {
-          setS({ ...s, hasApiBibleKey: hasKey });
-          void window.stv.listTranslations().then(setTranslations);
-        }} />
-
-        <OnScreenSettings state={state} translations={translations} />
-
-        <fieldset>
-          <legend>Look and behaviour</legend>
-          <label>
-            Default mode
-            <select value={s.mode} onChange={(e) => void save({ mode: e.target.value as 'auto' | 'ask' })}>
-              <option value="auto">Auto</option>
-              <option value="ask">Ask</option>
-            </select>
-          </label>
-          <label>
-            Font size
-            <input type="number" min={24} max={120} value={s.fontSize} onChange={(e) => void save({ fontSize: Number(e.target.value) })} />
-          </label>
-          <label>
-            Background
-            <input type="color" value={s.background} onChange={(e) => void save({ background: e.target.value })} />
-          </label>
-          <label>
-            Spoken phrases that hide the verse (one per line)
-            <textarea
-              rows={2}
-              defaultValue={s.dismissPhrases.join('\n')}
-              onBlur={(e) => void save({ dismissPhrases: e.target.value.split('\n').map((x) => x.trim()).filter(Boolean) })}
-            />
-          </label>
-          <label className="check">
-            <input type="checkbox" checked={s.openAtLogin} onChange={(e) => void save({ openAtLogin: e.target.checked })} />
-            Start at login
-          </label>
-          <label>
-            Overlay window type (spike)
-            <select value={s.overlayWindowType} onChange={(e) => void save({ overlayWindowType: e.target.value as 'default' | 'panel' })}>
-              <option value="default">Default</option>
-              <option value="panel">macOS panel</option>
-            </select>
-          </label>
-          <p className="hint">
-            Emergency hide: <kbd>{s.emergencyShortcut.replace('CommandOrControl', '⌘')}</kbd>. Listening schedule:{' '}
-            {s.schedule.map((x) => `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][x.day]} ${x.start}–${x.end}`).join(', ') || 'none'}. Changes
-            to spoken phrases and the shortcut apply after restart.
-          </p>
-        </fieldset>
-        <HideTimingSettings s={s} save={save} />
-        {msg && <p className="hint">{msg}</p>}
+          />
+        )}
+        {tab === 'versions' && (
+          <VersionsTab
+            state={state}
+            translations={translations}
+            apiBibleKey={keys.apiBible}
+            onKeyChanged={(k) => {
+              setKeys({ ...keys, apiBible: k });
+              setS({ ...s, hasApiBibleKey: !!k });
+              void window.stv.listTranslations().then(setTranslations);
+            }}
+          />
+        )}
+        {tab === 'display' && <DisplayTab s={s} save={save} />}
+        {tab === 'voice' && <VoiceTab s={s} save={save} />}
+        {tab === 'advanced' && <AdvancedTab s={s} save={save} />}
       </div>
     </div>
   );
 }
 
-/** A local preview meter, so the operator can check the input before pressing Start. */
-function usePreviewLevel(deviceId: string | null, enabled: boolean): number {
+// ------------------------------------------------------------------ Setup
+
+const SERVICE_LANGUAGES: { value: Settings['serviceLanguage']; label: string; hint: string }[] = [
+  { value: 'en', label: 'English', hint: 'The pastor speaks English.' },
+  { value: 'ko', label: '한국어 Korean', hint: 'The pastor speaks Korean.' },
+  {
+    value: 'ko+en',
+    label: 'Korean with English interpreter',
+    hint: 'Listens for both on the same microphone. A verse said in both languages shows once. Costs about twice as much on Deepgram.',
+  },
+];
+
+function SetupTab({
+  s,
+  save,
+  state,
+  deepgramKey,
+  onDeepgramSaved,
+}: {
+  s: Loaded;
+  save: Save;
+  state: AppState;
+  deepgramKey: string | null;
+  onDeepgramSaved: (k: string) => void;
+}) {
+  const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
+  const [displays, setDisplays] = useState<Display[]>([]);
+  const level = usePreviewLevel(s.inputDeviceId, !state.listening);
+  useEffect(() => {
+    void listInputs().then(setInputs);
+    void window.stv.listDisplays().then(setDisplays);
+  }, []);
+
+  return (
+    <div className="tabpanel">
+      <section>
+        <h3>Microphone</h3>
+        <select value={s.inputDeviceId ?? ''} onChange={(e) => void save({ inputDeviceId: e.target.value || null })}>
+          <option value="">System default</option>
+          {inputs.map((d) => (
+            <option key={d.deviceId} value={d.deviceId}>
+              {d.label || d.deviceId}
+            </option>
+          ))}
+        </select>
+        <div className="meter big">
+          <div className="meter-fill" style={{ width: `${Math.round(level * 100)}%` }} />
+        </div>
+        <p className="hint">Talk into it: the bar should move. A feed from the sound desk works best.</p>
+      </section>
+
+      <section>
+        <h3>Service language</h3>
+        <div className="choices">
+          {SERVICE_LANGUAGES.map((o) => (
+            <label key={o.value} className={s.serviceLanguage === o.value ? 'choice on' : 'choice'}>
+              <input
+                type="radio"
+                name="serviceLanguage"
+                checked={s.serviceLanguage === o.value}
+                onChange={() => void save({ serviceLanguage: o.value })}
+              />
+              <span>
+                <strong>{o.label}</strong>
+                <small>{o.hint}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+        {state.listening && <p className="hint">Changing this restarts listening.</p>}
+      </section>
+
+      <section>
+        <h3>Projector</h3>
+        <select
+          value={s.outputDisplay?.id ?? ''}
+          onChange={(e) => {
+            const d = displays.find((x) => String(x.id) === e.target.value);
+            void save({ outputDisplay: d ? { id: d.id, bounds: d.bounds } : null });
+          }}
+        >
+          <option value="">Automatic (the second screen)</option>
+          {displays.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.label} {d.primary ? '(this Mac)' : ''}
+            </option>
+          ))}
+        </select>
+        <div className="row">
+          <button onClick={() => window.stv.send({ type: 'testOutput' })}>Show a test verse</button>
+          <button onClick={() => window.stv.send({ type: 'clear' })}>Clear it</button>
+        </div>
+      </section>
+
+      <section>
+        <h3>Speech recognition key</h3>
+        <p className="hint">From Deepgram. Needed for listening; typing a verse works without it.</p>
+        <KeyField
+          label="Deepgram key"
+          saved={deepgramKey}
+          onSave={async (k) => {
+            await window.stv.setApiKey(k);
+            onDeepgramSaved(k.trim());
+            return 'Saved.';
+          }}
+        />
+      </section>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Bible versions
+
+type Credit = Awaited<ReturnType<typeof window.stv.apiBibleCredits>>[number];
+
+function VersionsTab({
+  state,
+  translations,
+  apiBibleKey,
+  onKeyChanged,
+}: {
+  state: AppState;
+  translations: Translation[];
+  apiBibleKey: string | null;
+  onKeyChanged: (k: string | null) => void;
+}) {
+  const [credits, setCredits] = useState<Credit[]>([]);
+  const [showCredits, setShowCredits] = useState(false);
+  const loadCredits = () => void window.stv.apiBibleCredits().then(setCredits);
+  useEffect(loadCredits, []);
+
+  const describe = (r: Awaited<ReturnType<typeof window.stv.checkApiBible>>) => {
+    loadCredits();
+    if (!r.ok) return `Problem: ${r.error}.`;
+    if (!r.found.length) return 'This key works but has no NIV, NLT or MSG.';
+    return `Added ${r.found.join(', ')}.${r.missing.length ? ` Not on this key: ${r.missing.join(', ')}.` : ''}`;
+  };
+
+  return (
+    <div className="tabpanel">
+      <section>
+        <h3>On screen</h3>
+        <p className="hint">Tick the versions to show. Drag to change the order, top to bottom.</p>
+        <VersionList state={state} translations={translations} />
+      </section>
+
+      <section>
+        <h3>NIV, NLT and The Message</h3>
+        <p className="hint">These come from API.Bible with your key, and need the internet.</p>
+        <KeyField
+          label="API.Bible key"
+          saved={apiBibleKey}
+          onSave={async (k) => {
+            const r = await window.stv.setApiBibleKey(k);
+            onKeyChanged(k.trim());
+            return describe(r);
+          }}
+          onRemove={async () => {
+            await window.stv.setApiBibleKey(null);
+            onKeyChanged(null);
+            loadCredits();
+            return 'Key removed. Saved verses deleted.';
+          }}
+          onCheck={async () => describe(await window.stv.checkApiBible())}
+        />
+        <div className="row small">
+          <a
+            href="https://api.bible"
+            onClick={(e) => {
+              e.preventDefault();
+              void window.stv.openExternal('https://api.bible');
+            }}
+          >
+            Powered by API.Bible
+          </a>
+          {credits.length > 0 && (
+            <button className="link" onClick={() => setShowCredits(!showCredits)}>
+              {showCredits ? 'Hide' : 'Copyright notices'}
+            </button>
+          )}
+        </div>
+        {showCredits && (
+          <div className="credits">
+            {credits.map((c) => (
+              <div key={c.code}>
+                <h4>
+                  {c.code} · {c.name}
+                </h4>
+                {c.copyright && <p className="hint">{c.copyright}</p>}
+                {c.info && <p className="hint">{c.info}</p>}
+                <p className="hint">{c.publisherSite}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        <details className="small">
+          <summary>How these versions are used</summary>
+          <ul className="hint">
+            <li>Each verse is downloaded when shown, at most 25 verses at a time.</li>
+            <li>Downloaded verses are kept encrypted for up to 30 days, and deleted if the key is removed.</li>
+            <li>Each verse shown sends an anonymous count to API.Bible, as its terms require.</li>
+            <li>The version and a copyright line appear under every verse.</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+  );
+}
+
+/** Every version, ticked ones first in screen order. Drag a row to move it; ticking adds it at its place. */
+function VersionList({ state, translations }: { state: AppState; translations: Translation[] }) {
+  const known = new Set(translations.map((t) => t.code));
+  const shown = state.translations.filter((c) => known.has(c));
+  const initial = () => [...shown, ...translations.map((t) => t.code).filter((c) => !shown.includes(c))];
+  const [order, setOrder] = useState<string[]>(initial);
+  const [dragging, setDragging] = useState<string | null>(null);
+  const byCode = new Map(translations.map((t) => [t.code, t]));
+
+  // Follow changes made elsewhere (a version added by a new key, or the order changed in main).
+  const sig = `${shown.join(',')}|${translations.map((t) => t.code).join(',')}`;
+  const [prevSig, setPrevSig] = useState(sig);
+  if (sig !== prevSig && !dragging) {
+    setPrevSig(sig);
+    setOrder(initial());
+  }
+
+  const commit = (nextOrder: string[], ticked: Set<string>) => {
+    const codes = nextOrder.filter((c) => ticked.has(c));
+    if (codes.length) window.stv.send({ type: 'setTranslations', codes });
+  };
+  const ticked = new Set(shown);
+
+  return (
+    <ul className="versions" onDragOver={(e) => e.preventDefault()}>
+      {order
+        .filter((c) => known.has(c))
+        .map((code) => {
+          const t = byCode.get(code)!;
+          const on = ticked.has(code);
+          return (
+            <li
+              key={code}
+              draggable
+              className={`${on ? 'on' : ''} ${dragging === code ? 'dragging' : ''}`}
+              onDragStart={(e) => {
+                setDragging(code);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+              onDragEnter={() => {
+                if (!dragging || dragging === code) return;
+                const next = order.filter((c) => c !== dragging);
+                next.splice(next.indexOf(code) + (order.indexOf(dragging) < order.indexOf(code) ? 1 : 0), 0, dragging);
+                setOrder(next);
+              }}
+              onDragEnd={() => {
+                setDragging(null);
+                commit(order, ticked);
+              }}
+            >
+              <span className="grip" aria-hidden>
+                ⠿
+              </span>
+              <label className="check">
+                <input
+                  type="checkbox"
+                  checked={on}
+                  disabled={on && ticked.size === 1}
+                  title={on && ticked.size === 1 ? 'At least one version must be shown' : undefined}
+                  onChange={() => {
+                    const next = new Set(ticked);
+                    if (on) next.delete(code);
+                    else next.add(code);
+                    commit(order, next);
+                  }}
+                />
+                <span className="name">{t.name}</span>
+              </label>
+              <span className="tag-soft">{t.lang === 'ko' ? 'Korean' : 'English'}</span>
+              {t.remote && <span className="tag-soft">API.Bible</span>}
+            </li>
+          );
+        })}
+    </ul>
+  );
+}
+
+// ------------------------------------------------------------------ Display
+
+const TIMING_DEFAULTS = {
+  hideAfterReadingSeconds: 4,
+  hideTimerBaseSeconds: 5,
+  hideTimerPerWordSeconds: 0.5,
+  hideTimerMinSeconds: 12,
+  hideTimerMaxSeconds: 90,
+  fadeMs: 250,
+} as const;
+type TimingKey = keyof typeof TIMING_DEFAULTS;
+
+function DisplayTab({ s, save }: { s: Loaded; save: Save }) {
+  const num = (key: TimingKey, step: number) => (
+    <input
+      type="number"
+      className="num"
+      min={0}
+      step={step}
+      aria-label={key}
+      value={Number.isFinite(s[key]) ? s[key] : TIMING_DEFAULTS[key]}
+      onChange={(e) => {
+        const v = Number(e.target.value);
+        if (e.target.value !== '' && Number.isFinite(v) && v >= 0) void save({ [key]: v });
+      }}
+    />
+  );
+  const max = Math.max(s.hideTimerMinSeconds, s.hideTimerMaxSeconds);
+  const john = Math.min(max, Math.max(s.hideTimerMinSeconds, s.hideTimerBaseSeconds + s.hideTimerPerWordSeconds * 25));
+
+  return (
+    <div className="tabpanel">
+      <section>
+        <h3>When a verse is heard</h3>
+        <div className="segmented">
+          <button className={s.mode === 'auto' ? 'on' : ''} onClick={() => void save({ mode: 'auto' })}>
+            Show it straight away
+          </button>
+          <button className={s.mode === 'ask' ? 'on' : ''} onClick={() => void save({ mode: 'ask' })}>
+            Wait for me to press Show
+          </button>
+        </div>
+        <p className="hint">Verses the app is unsure about always wait for you.</p>
+      </section>
+
+      <section>
+        <h3>Look</h3>
+        <div className="pair">
+          <label>
+            Text size
+            <input
+              type="number"
+              className="num"
+              min={24}
+              max={120}
+              value={s.fontSize}
+              onChange={(e) => void save({ fontSize: Number(e.target.value) })}
+            />
+          </label>
+          <label>
+            Background
+            <input type="color" value={s.background} onChange={(e) => void save({ background: e.target.value })} />
+          </label>
+        </div>
+        <p className="hint">Long passages shrink to fit, then split into pages.</p>
+      </section>
+
+      <section>
+        <h3>When the verse goes away</h3>
+        <p className="sentence">After the pastor finishes reading it, wait {num('hideAfterReadingSeconds', 0.5)} seconds.</p>
+        <p className="sentence">
+          If the reading isn&apos;t heard, hide after {num('hideTimerBaseSeconds', 1)} s + {num('hideTimerPerWordSeconds', 0.1)} s per word,
+          at least {num('hideTimerMinSeconds', 1)} s and at most {num('hideTimerMaxSeconds', 5)} s.
+        </p>
+        <p className="hint">Right now John 3:16 stays up about {Math.round(john * 10) / 10} seconds this way.</p>
+        <p className="sentence">Fade in and out over {num('fadeMs', 50)} milliseconds (0 = instant).</p>
+        <p className="hint">You can always press C, or {shortcut(s)} from anywhere. Spoken words that hide it are under Voice commands.</p>
+        <div className="row">
+          <button className="link" onClick={() => void save({ ...TIMING_DEFAULTS })}>
+            Reset timings
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+const shortcut = (s: Settings) => s.emergencyShortcut.replace('CommandOrControl', '⌘').replace('Shift', '⇧').replace(/\+/g, '');
+
+// ------------------------------------------------------------------ Voice commands
+
+const COMMANDS: { key: keyof VoiceCommands; title: string; help: string; placeholder: string }[] = [
+  { key: 'nextVerse', title: 'Next verse', help: 'Shows the verse after the one on screen.', placeholder: 'next verse' },
+  { key: 'previousVerse', title: 'Previous verse', help: 'Shows the verse before it.', placeholder: 'previous verse' },
+  { key: 'nextPage', title: 'Next page', help: 'Turns to the next page of a long passage.', placeholder: 'next page' },
+  { key: 'previousPage', title: 'Previous page', help: 'Turns back a page.', placeholder: 'previous page' },
+  { key: 'hide', title: 'Hide the verse', help: 'Takes the verse off the screen.', placeholder: 'back to the slides' },
+  {
+    key: 'correction',
+    title: 'Correction (English)',
+    help: 'Said just before a fixed reference, like "sorry, John 3:17". Replaces the wrong verse.',
+    placeholder: 'sorry',
+  },
+];
+
+function VoiceTab({ s, save }: { s: Loaded; save: Save }) {
+  const commands = s.voiceCommands ?? DEFAULT_COMMANDS;
+  const set = (key: keyof VoiceCommands, list: string[]) => void save({ voiceCommands: { ...commands, [key]: list } });
+  return (
+    <div className="tabpanel">
+      <p className="hint">
+        The app already follows along as the pastor reads: it turns pages and hides the verse when the reading ends. These words
+        are for when the pastor wants to steer. Add English or Korean. A one-word English command only counts when it is said on
+        its own.
+      </p>
+      {COMMANDS.map((c) => (
+        <section key={c.key}>
+          <h3>{c.title}</h3>
+          <p className="hint">{c.help}</p>
+          <PhraseList phrases={commands[c.key]} placeholder={c.placeholder} onChange={(list) => set(c.key, list)} />
+        </section>
+      ))}
+      <div className="row">
+        <button className="link" onClick={() => void save({ voiceCommands: { ...DEFAULT_COMMANDS } })}>
+          Reset all to the defaults
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function PhraseList({ phrases, placeholder, onChange }: { phrases: string[]; placeholder: string; onChange: (list: string[]) => void }) {
+  const [draft, setDraft] = useState('');
+  const add = () => {
+    const p = draft.trim();
+    if (p && !phrases.some((x) => x.toLowerCase() === p.toLowerCase())) onChange([...phrases, p]);
+    setDraft('');
+  };
+  return (
+    <div className="phrases">
+      {phrases.length === 0 && <span className="empty">None</span>}
+      {phrases.map((p) => (
+        <span key={p} className="phrase">
+          {p}
+          <button aria-label={`Remove ${p}`} onClick={() => onChange(phrases.filter((x) => x !== p))}>
+            ×
+          </button>
+        </span>
+      ))}
+      <form
+        className="phrase-add"
+        onSubmit={(e) => {
+          e.preventDefault();
+          add();
+        }}
+      >
+        <input value={draft} placeholder={`Add, e.g. ${placeholder}`} onChange={(e) => setDraft(e.target.value)} />
+        <button type="submit" disabled={!draft.trim()}>
+          Add
+        </button>
+      </form>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Advanced
+
+function AdvancedTab({ s, save }: { s: Loaded; save: Save }) {
+  return (
+    <div className="tabpanel">
+      <section>
+        <label className="check">
+          <input type="checkbox" checked={s.openAtLogin} onChange={(e) => void save({ openAtLogin: e.target.checked })} />
+          Open when the Mac starts
+        </label>
+      </section>
+      <UsageSection s={s} save={save} />
+      <ScheduleEditor s={s} save={save} />
+      <section>
+        <h3>Emergency hide</h3>
+        <p className="hint">
+          Press <kbd>{shortcut(s)}</kbd> from any app to hide the verse.
+        </p>
+      </section>
+      <section>
+        <h3>Projector window type</h3>
+        <select value={s.overlayWindowType} onChange={(e) => void save({ overlayWindowType: e.target.value as 'default' | 'panel' })}>
+          <option value="default">Standard</option>
+          <option value="panel">macOS panel</option>
+        </select>
+        <p className="hint">Only change this if verses don&apos;t appear over full-screen slides.</p>
+      </section>
+    </div>
+  );
+}
+
+const API_BIBLE_MONTHLY = 5000;
+const hours = (sec: number) => `${(sec / 3600).toFixed(sec < 36000 ? 1 : 0)} h`;
+
+/** What the free tiers have covered so far, and a limit on how long one listening session can run. */
+function UsageSection({ s, save }: { s: Loaded; save: Save }) {
+  const [u, setU] = useState<UsageSnapshot | null>(null);
+  useEffect(() => {
+    const load = () => void window.stv.getUsage().then(setU);
+    load();
+    const t = setInterval(load, 10_000);
+    return () => clearInterval(t);
+  }, []);
+  const num = (key: 'deepgramCreditUsd' | 'deepgramRatePerHour' | 'maxSessionHours', step: number) => (
+    <input
+      type="number"
+      className="num"
+      min={0}
+      step={step}
+      aria-label={key}
+      value={s[key]}
+      onChange={(e) => e.target.value !== '' && void save({ [key]: Math.max(0, Number(e.target.value)) })}
+    />
+  );
+  const spent = u ? audioCost(u.audioSecTotal, s.deepgramRatePerHour) : 0;
+  const left = Math.max(0, s.deepgramCreditUsd - spent);
+  const hoursLeft = s.deepgramRatePerHour > 0 ? left / s.deepgramRatePerHour : 0;
+  const apiPct = u ? Math.min(100, (u.apiCallsMonth / API_BIBLE_MONTHLY) * 100) : 0;
+  return (
+    <section>
+      <h3>Free tier usage</h3>
+      {u ? (
+        <>
+          <p className="sentence">
+            <strong>Speech (Deepgram):</strong> {hours(u.audioSecMonth)} of audio this month, {hours(u.audioSecTotal)} in all (about $
+            {spent.toFixed(2)} of your ${s.deepgramCreditUsd}). Roughly {Math.round(hoursLeft)} hours of credit left.
+          </p>
+          <p className="sentence">
+            <strong>Bible text (API.Bible):</strong> {u.apiCallsMonth.toLocaleString()} of {API_BIBLE_MONTHLY.toLocaleString()} requests this
+            month.
+          </p>
+          <div className="meter">
+            <div className="meter-fill" style={{ width: `${apiPct}%` }} />
+          </div>
+          <p className="hint">Counted by this app since {u.since}, so it can differ a little from your account pages. A two-language service counts twice.</p>
+        </>
+      ) : (
+        <p className="hint">Loading…</p>
+      )}
+      <p className="sentence">
+        Starting credit ${num('deepgramCreditUsd', 10)}, price per audio hour ${num('deepgramRatePerHour', 0.01)} (check deepgram.com/pricing).
+      </p>
+      <p className="sentence">Stop listening automatically after {num('maxSessionHours', 1)} hours in one go (0 = never).</p>
+      <p className="hint">This protects the credit if the app is left running with music or a noisy room.</p>
+    </section>
+  );
+}
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** Switch the schedule on or off, and edit its times. Changes apply within half a minute. */
+function ScheduleEditor({ s, save }: { s: Loaded; save: Save }) {
+  const slots = s.schedule;
+  const on = !!s.scheduleEnabled;
+  const set = (i: number, patch: Partial<Settings['schedule'][number]>) =>
+    void save({ schedule: slots.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+
+  return (
+    <section>
+      <h3>Listening schedule</h3>
+      <label className="check">
+        <input type="checkbox" checked={on} onChange={(e) => void save({ scheduleEnabled: e.target.checked })} />
+        Start and stop listening automatically at these times
+      </label>
+      <div className={`schedule ${on ? '' : 'off'}`}>
+        {slots.map((x, i) => (
+          <div className="row" key={i}>
+            <select aria-label="Day" value={x.day} disabled={!on} onChange={(e) => set(i, { day: Number(e.target.value) })}>
+              {DAYS.map((d, n) => (
+                <option key={d} value={n}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            <input type="time" aria-label="Start" value={x.start} disabled={!on} onChange={(e) => e.target.value && set(i, { start: e.target.value })} />
+            <span>to</span>
+            <input type="time" aria-label="End" value={x.end} disabled={!on} onChange={(e) => e.target.value && set(i, { end: e.target.value })} />
+            <button className="link danger" disabled={!on} onClick={() => void save({ schedule: slots.filter((_, j) => j !== i) })}>
+              Remove
+            </button>
+            {x.end <= x.start && <span className="warn-text">End must be after start</span>}
+          </div>
+        ))}
+        <div className="row">
+          <button
+            className="link"
+            disabled={!on}
+            onClick={() => void save({ schedule: [...slots, slots.at(-1) ? { ...slots.at(-1)! } : { day: 0, start: '09:30', end: '12:30' }] })}
+          >
+            + Add a time
+          </button>
+        </div>
+      </div>
+      <p className="hint">You can still press Start or Stop yourself at any time. A Stop holds until that time slot ends.</p>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ shared
+
+/** A key field: a saved key shows masked, with Show, and can be replaced, checked or removed. */
+function KeyField({
+  label,
+  saved,
+  onSave,
+  onRemove,
+  onCheck,
+}: {
+  label: string;
+  saved: string | null;
+  onSave: (key: string) => Promise<string>;
+  onRemove?: () => Promise<string>;
+  onCheck?: () => Promise<string>;
+}) {
+  const [draft, setDraft] = useState(saved ?? '');
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const [prevSaved, setPrevSaved] = useState(saved);
+  if (saved !== prevSaved) {
+    setPrevSaved(saved);
+    setDraft(saved ?? '');
+  }
+  const changed = draft.trim() !== (saved ?? '') && draft.trim() !== '';
+
+  const run = async (f: () => Promise<string>) => {
+    setBusy(true);
+    setMsg('');
+    try {
+      setMsg(await f());
+    } catch (e) {
+      setMsg(String(e).replace(/^Error:\s*/, ''));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="keyfield">
+      <div className="row">
+        <input
+          type={visible ? 'text' : 'password'}
+          aria-label={label}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder={`Paste your ${label}`}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <button onClick={() => setVisible(!visible)} disabled={!draft}>
+          {visible ? 'Hide' : 'Show'}
+        </button>
+        {changed && (
+          <button className="primary" disabled={busy} onClick={() => void run(() => onSave(draft))}>
+            Save
+          </button>
+        )}
+      </div>
+      <div className="row small">
+        {saved && !changed && <span className="ok-text">✓ Saved</span>}
+        {saved && !changed && onCheck && (
+          <button className="link" disabled={busy} onClick={() => void run(onCheck)}>
+            Check
+          </button>
+        )}
+        {saved && onRemove && (
+          <button className="link danger" disabled={busy} onClick={() => void run(onRemove)}>
+            Remove
+          </button>
+        )}
+        {busy && <span className="hint">Checking…</span>}
+        {msg && <span className="hint">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** A local preview meter, so the operator can check the input before pressing Start. */function usePreviewLevel(deviceId: string | null, enabled: boolean): number {
   const [level, setLevel] = useState(0);
   const raf = useRef(0);
   useEffect(() => {
@@ -197,276 +797,3 @@ function usePreviewLevel(deviceId: string | null, enabled: boolean): number {
   return level;
 }
 
-type TimingKey =
-  | 'hideAfterReadingSeconds'
-  | 'hideTimerBaseSeconds'
-  | 'hideTimerPerWordSeconds'
-  | 'hideTimerMinSeconds'
-  | 'hideTimerMaxSeconds'
-  | 'fadeMs';
-
-const TIMING_DEFAULTS: Record<TimingKey, number> = {
-  hideAfterReadingSeconds: 4,
-  hideTimerBaseSeconds: 5,
-  hideTimerPerWordSeconds: 0.5,
-  hideTimerMinSeconds: 12,
-  hideTimerMaxSeconds: 90,
-  fadeMs: 250,
-};
-
-/** The fallback timer for a passage of n words, in seconds, using the current settings. */
-function fallbackSeconds(s: Settings, words: number): number {
-  const max = Math.max(s.hideTimerMinSeconds, s.hideTimerMaxSeconds);
-  return Math.min(max, Math.max(s.hideTimerMinSeconds, s.hideTimerBaseSeconds + s.hideTimerPerWordSeconds * words));
-}
-
-function HideTimingSettings({ s, save }: { s: Settings; save: (p: Partial<Settings>) => Promise<void> }) {
-  const field = (key: TimingKey, label: string, unit: string, step: number, help: string) => (
-    <label key={key}>
-      <span>
-        {label}{' '}
-        <input
-          type="number"
-          min={0}
-          step={step}
-          style={{ width: 80 }}
-          value={Number.isFinite(s[key]) ? s[key] : TIMING_DEFAULTS[key]}
-          onChange={(e) => {
-            const v = Number(e.target.value);
-            if (e.target.value !== '' && Number.isFinite(v) && v >= 0) void save({ [key]: v });
-          }}
-        />{' '}
-        {unit} <span className="hint">(default {TIMING_DEFAULTS[key]})</span>
-      </span>
-      <span className="hint">{help}</span>
-    </label>
-  );
-  const short = fallbackSeconds(s, 10);
-  const john = fallbackSeconds(s, 25);
-  const long = fallbackSeconds(s, 120);
-  const fmt = (x: number) => `${Math.round(x * 10) / 10} s`;
-  const maxBelowMin = s.hideTimerMaxSeconds < s.hideTimerMinSeconds;
-
-  return (
-    <fieldset>
-      <legend>When the verse disappears</legend>
-      <p className="hint">
-        A verse stays on the projector until one of these happens: the pastor finishes reading it aloud, the backup timer runs out, someone
-        says one of the hide phrases above, or the operator presses C or the emergency shortcut. A new verse also replaces the old one.
-        Changes here apply to the next verse shown.
-      </p>
-
-      {field(
-        'hideAfterReadingSeconds',
-        'Stay on after the reading ends',
-        'seconds',
-        0.5,
-        'The app listens to the pastor read the verse. When it hears the last few words, it waits this long, then hides the verse. Raise it to give the congregation more time to finish reading.',
-      )}
-
-      <p className="hint">
-        <strong>Backup timer.</strong> If the app never hears the verse being read (the pastor paraphrases, or reads from a different
-        translation), the verse hides on its own after a time based on its length: <em>starting time + time per word × number of words</em>,
-        kept between the shortest and longest times below. Each time the pastor reads further, or the operator turns a page, the timer
-        starts over.
-      </p>
-      {field('hideTimerBaseSeconds', 'Starting time', 'seconds', 1, 'Time every verse gets, whatever its length.')}
-      {field(
-        'hideTimerPerWordSeconds',
-        'Time per word',
-        'seconds',
-        0.1,
-        'Extra time for each word on the card, so longer passages stay up longer. Only the English text is counted.',
-      )}
-      {field('hideTimerMinSeconds', 'Shortest time', 'seconds', 1, 'Even a very short verse stays up at least this long.')}
-      {field('hideTimerMaxSeconds', 'Longest time', 'seconds', 5, 'Even a very long passage hides after this long if no reading is heard.')}
-      {maxBelowMin && <p className="hint">Longest time is below shortest time, so the shortest time is used for every verse.</p>}
-      <p className="hint">
-        With these settings the backup timer gives a 10-word verse {fmt(short)}, John 3:16 (about 25 words) {fmt(john)}, and a 120-word
-        passage {fmt(long)}.
-      </p>
-
-      {field(
-        'fadeMs',
-        'Fade length',
-        'milliseconds',
-        50,
-        'How long the verse takes to fade in and fade out on the projector. 1000 milliseconds is one second; 0 makes it appear and disappear instantly.',
-      )}
-
-      <div className="row">
-        <button onClick={() => void save({ ...TIMING_DEFAULTS })}>Reset these to defaults</button>
-      </div>
-    </fieldset>
-  );
-}
-
-type Credit = Awaited<ReturnType<typeof window.stv.apiBibleCredits>>[number];
-
-/** API.Bible key, which translations it gives, the required credit link and the full notices. */
-function ApiBibleSettings({ hasKey, onChanged }: { hasKey: boolean; onChanged: (hasKey: boolean) => void }) {
-  const [key, setKey] = useState('');
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [credits, setCredits] = useState<Credit[]>([]);
-  const [showCredits, setShowCredits] = useState(false);
-
-  const loadCredits = () => void window.stv.apiBibleCredits().then(setCredits);
-  useEffect(loadCredits, []);
-
-  const report = (r: Awaited<ReturnType<typeof window.stv.checkApiBible>>) => {
-    if (!r.ok) setStatus(`Problem: ${r.error}.`);
-    else if (!r.found.length) setStatus('The key works, but it does not include NIV, NLT or MSG.');
-    else setStatus(`Available: ${r.found.join(', ')}.${r.missing.length ? ` Not on this key: ${r.missing.join(', ')}.` : ''}`);
-    loadCredits();
-  };
-  const run = async (f: () => Promise<void>) => {
-    setBusy(true);
-    try {
-      await f();
-    } catch (e) {
-      setStatus(String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <fieldset>
-      <legend>API.Bible (NIV, NLT, The Message)</legend>
-      <p className="hint">
-        These translations are copyrighted, so they are not stored in the app. Each verse is fetched from API.Bible when it is shown, which
-        needs the internet. Fetched verses are kept encrypted on this Mac for at most 30 days, and are deleted if the key is removed or
-        stops including that translation. Each time one of these verses is shown, an anonymous usage count is sent to API.Bible, as its
-        terms require. At most 25 verses can be shown at a time.
-      </p>
-      <p className="hint">{hasKey ? 'A key is saved. Enter a new one to replace it.' : 'Paste your API.Bible key to turn these on.'}</p>
-      <div className="row">
-        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste API.Bible key" autoComplete="off" />
-        <button
-          disabled={!key.trim() || busy}
-          onClick={() =>
-            void run(async () => {
-              const r = await window.stv.setApiBibleKey(key);
-              setKey('');
-              onChanged(true);
-              report(r);
-            })
-          }
-        >
-          Save key
-        </button>
-        {hasKey && (
-          <>
-            <button disabled={busy} onClick={() => void run(async () => report(await window.stv.checkApiBible()))}>
-              Check again
-            </button>
-            <button
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await window.stv.setApiBibleKey(null);
-                  onChanged(false);
-                  setStatus('Key removed and saved verses deleted.');
-                  loadCredits();
-                })
-              }
-            >
-              Remove key
-            </button>
-          </>
-        )}
-      </div>
-      {busy && <p className="hint">Checking with API.Bible…</p>}
-      {status && <p className="hint">{status}</p>}
-      <p>
-        <a
-          href="https://api.bible"
-          onClick={(e) => {
-            e.preventDefault();
-            void window.stv.openExternal('https://api.bible');
-          }}
-        >
-          Powered by API.Bible
-        </a>
-      </p>
-      {credits.length > 0 && (
-        <div>
-          <button onClick={() => setShowCredits(!showCredits)}>{showCredits ? 'Hide' : 'Show'} copyright notices</button>
-          {showCredits && (
-            <div className="credits">
-              {credits.map((c) => (
-                <div key={c.code}>
-                  <h3>
-                    {c.code}: {c.name}
-                  </h3>
-                  {c.copyright && <p className="hint">{c.copyright}</p>}
-                  {c.info && <p className="hint">{c.info}</p>}
-                  <p className="hint">{c.publisherSite}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </fieldset>
-  );
-}
-
-/** Which translations appear on the projector, and in what order (top to bottom). */
-function OnScreenSettings({ state, translations }: { state: AppState; translations: Translation[] }) {
-  const shown = state.translations.filter((c) => translations.some((t) => t.code === c));
-  const hidden = translations.filter((t) => !shown.includes(t.code));
-  const byCode = new Map(translations.map((t) => [t.code, t]));
-  const set = (codes: string[]) => window.stv.send({ type: 'setTranslations', codes });
-  const move = (i: number, d: -1 | 1) => {
-    const next = [...shown];
-    const j = i + d;
-    if (j < 0 || j >= next.length) return;
-    [next[i], next[j]] = [next[j]!, next[i]!];
-    set(next);
-  };
-  const lang = (t?: Translation) => (t ? `${t.lang === 'ko' ? 'Korean' : 'English'}${t.remote ? ', API.Bible' : ''}` : '');
-
-  return (
-    <fieldset>
-      <legend>On screen</legend>
-      <p className="hint">
-        Tick each translation to show on the projector. They appear top to bottom in this order; use the arrows to move one up or down.
-        The first one decides whether a verse can be shown: if it has no text for that verse, nothing is shown. A translation lower down
-        that lacks the verse is just left off. While the pastor reads, the app follows the first English translation in the list.
-      </p>
-      <ol className="order">
-        {shown.map((code, i) => (
-          <li key={code}>
-            <label className="check">
-              <input type="checkbox" checked disabled={shown.length === 1} onChange={() => set(shown.filter((c) => c !== code))} />
-              {byCode.get(code)?.name ?? code} <span className="hint">({lang(byCode.get(code))})</span>
-            </label>
-            <button aria-label={`Move ${code} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-              ↑
-            </button>
-            <button aria-label={`Move ${code} down`} disabled={i === shown.length - 1} onClick={() => move(i, 1)}>
-              ↓
-            </button>
-          </li>
-        ))}
-      </ol>
-      {hidden.length > 0 && (
-        <>
-          <p className="hint">Not shown:</p>
-          <ul className="order">
-            {hidden.map((t) => (
-              <li key={t.code}>
-                <label className="check">
-                  <input type="checkbox" checked={false} onChange={() => set([...shown, t.code])} />
-                  {t.name} <span className="hint">({lang(t)})</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </fieldset>
-  );
-}

@@ -5,6 +5,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { RemoteTranslation } from './apibible/remote';
 import type { HideTiming } from './readalong';
+import { type VoiceCommands, normaliseCommands } from '../parser/shared/commands';
+
+export type ServiceLanguage = 'en' | 'ko' | 'ko+en';
 
 export type ScheduleSlot = { day: number; start: string; end: string }; // day 0 = Sunday, times "HH:MM"
 
@@ -20,7 +23,10 @@ export type Settings = {
   minFontSize: number;
   background: string; // CSS colour for the scrim
   scrimOpacity: number;
+  /** Old "hide" phrases; voiceCommands.hide replaces them once Voice commands are saved. */
   dismissPhrases: string[];
+  /** Spoken commands, editable in Settings > Voice commands. Null until first changed: the defaults. */
+  voiceCommands: VoiceCommands | null;
   // When the verse hides (seconds). See hideTimingFrom and the Settings panel for what each means.
   hideAfterReadingSeconds: number;
   hideTimerBaseSeconds: number;
@@ -31,11 +37,24 @@ export type Settings = {
   emergencyShortcut: string;
   silenceThreshold: number; // RMS 0..1; quieter audio is not sent to the speech service
   silenceStopMinutes: number;
+  /** Stop listening after this many hours in one go, whatever the audio is. 0 = no limit. */
+  maxSessionHours: number;
+  /** For the usage display: dollars of Deepgram credit to start with, and the price of an audio hour. */
+  deepgramCreditUsd: number;
+  deepgramRatePerHour: number;
+  /** When the API.Bible key's translations were last checked (ms since 1970). */
+  apiBibleCheckedAt: number;
   schedule: ScheduleSlot[];
+  scheduleEnabled: boolean; // off: the schedule never starts or stops listening
   openAtLogin: boolean;
   overlayWindowType: 'default' | 'panel'; // spike variant for full-screen layering
   numerals: boolean;
   endpointingMs: number;
+  /**
+   * What the speech service listens for: English, Korean, or a Korean sermon with a live English
+   * interpreter on the same audio (two recognisers at once, so about twice the Deepgram cost).
+   */
+  serviceLanguage: ServiceLanguage;
   /** NIV, NLT, MSG etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
   apiBibleTranslations: RemoteTranslation[];
   /** Anonymous id for API.Bible usage reporting (FUMS). Random, not tied to any person. */
@@ -54,6 +73,7 @@ export const defaultSettings = (): Settings => ({
   background: '#000000',
   scrimOpacity: 0.8,
   dismissPhrases: [],
+  voiceCommands: null,
   hideAfterReadingSeconds: 4,
   hideTimerBaseSeconds: 5,
   hideTimerPerWordSeconds: 0.5,
@@ -63,11 +83,17 @@ export const defaultSettings = (): Settings => ({
   emergencyShortcut: 'CommandOrControl+Shift+H',
   silenceThreshold: 0.01,
   silenceStopMinutes: 15,
+  maxSessionHours: 4,
+  deepgramCreditUsd: 200,
+  deepgramRatePerHour: 0.35,
+  apiBibleCheckedAt: 0,
   schedule: [{ day: 0, start: '09:30', end: '12:30' }],
+  scheduleEnabled: false,
   openAtLogin: true,
   overlayWindowType: 'default',
   numerals: false,
   endpointingMs: 300,
+  serviceLanguage: 'en',
   apiBibleTranslations: [],
   fumsDeviceId: null,
 });
@@ -174,4 +200,16 @@ export function getApiBibleKey(): string | null {
 export function displayTranslationsFrom(s: Settings): string[] {
   if (s.displayTranslations?.length) return s.displayTranslations;
   return [s.translation, s.secondary].filter((c): c is string => !!c);
+}
+
+/** The schedule slots in force: none when the schedule is switched off. */
+export function activeSchedule(s: Settings): ScheduleSlot[] {
+  return s.scheduleEnabled ? s.schedule : [];
+}
+
+/** The spoken commands in use: saved ones, else the defaults plus any old hide phrases. */
+export function voiceCommandsFrom(s: Settings): VoiceCommands {
+  if (s.voiceCommands) return normaliseCommands(s.voiceCommands);
+  const d = normaliseCommands(null);
+  return { ...d, hide: [...d.hide, ...s.dismissPhrases] };
 }

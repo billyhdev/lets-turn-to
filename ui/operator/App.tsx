@@ -27,6 +27,13 @@ export function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const lookupRef = useRef<HTMLInputElement>(null);
 
+  // First run on a new computer: no speech key yet, so open Settings at Setup.
+  useEffect(() => {
+    void window.stv.getSettings().then((x) => {
+      if (!x.hasKey) setSettingsOpen(true);
+    });
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -197,7 +204,7 @@ function CardView({ card }: { card: Card }) {
       </div>
       {card.texts.map((t) =>
         t.loading ? (
-          <p key={t.translation} className="verse loading">
+          <p key={t.translation} className="verse fetching">
             Getting {t.translationName} from API.Bible…
           </p>
         ) : (

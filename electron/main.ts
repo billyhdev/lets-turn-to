@@ -10,8 +10,9 @@ import { CompositeBible } from './bible/composite';
 import { BibleStore } from './bible/store';
 import { Controller } from './controller';
 import { en } from '../parser/en';
-import { displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings } from './settings';
+import { displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings, voiceCommandsFrom } from './settings';
 import { wireIpc, type Session } from './ipc';
+import { UsageMeter } from './usage';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 const ROOT = app.getAppPath();
@@ -91,6 +92,12 @@ function main(): void {
     deviceId = randomUUID();
     saveSettings({ fumsDeviceId: deviceId });
   }
+  const usageFile = join(app.getPath('userData'), 'usage.json');
+  const usage = new UsageMeter({
+    read: () => (existsSync(usageFile) ? readFileSync(usageFile, 'utf8') : null),
+    write: (s) => writeFileSync(usageFile, s),
+    now: () => Date.now(),
+  });
   const cacheFile = join(app.getPath('userData'), 'apibible-cache.bin');
   const remote = new RemoteBibles({
     getKey: getApiBibleKey,
@@ -106,6 +113,7 @@ function main(): void {
     loadTranslations: () => loadSettings().apiBibleTranslations ?? [],
     saveTranslations: (t) => void saveSettings({ apiBibleTranslations: t }),
     deviceId,
+    onRequest: () => usage.addApiCall(),
     log: (m) => console.warn(m),
   });
   const bible = new CompositeBible(local, remote);
@@ -134,7 +142,7 @@ function main(): void {
     bible,
     pack: en,
     onState: broadcast,
-    dismissPhrases: settings.dismissPhrases,
+    commands: voiceCommandsFrom(settings),
     hideTiming: hideTimingFrom(settings),
     onNeedRemote: (code, ref) => {
       remote.fetchPassage(code, ref).then(
@@ -145,9 +153,14 @@ function main(): void {
     initial: { mode: settings.mode, translations: displayTranslationsFrom(settings) },
   });
   // Check the key's translations at startup; the last known list is used until then.
-  if (getApiBibleKey()) {
+  // Skipped when the list is less than a week old: each check costs several API.Bible requests.
+  const checkedRecently = Date.now() - settings.apiBibleCheckedAt < 7 * 24 * 3600 * 1000 && remote.list().length > 0;
+  if (getApiBibleKey() && !checkedRecently) {
     remote.refresh().then(
-      () => controller.setTranslations(displayTranslationsFrom(loadSettings())),
+      () => {
+        saveSettings({ apiBibleCheckedAt: Date.now() });
+        controller.setTranslations(displayTranslationsFrom(loadSettings()));
+      },
       (e: unknown) => controller.notice(`API.Bible check failed: ${describeError(e)}. Using the translations found last time.`),
     );
   }
@@ -156,6 +169,7 @@ function main(): void {
     controller,
     bible,
     remote,
+    usage,
     operator: () => operator,
     overlay: () => overlay,
     rebuildOverlay,
@@ -188,7 +202,11 @@ function main(): void {
     controller.notice(`Could not register the emergency shortcut ${shortcut}.`);
   }
 
-  tray = new Tray(nativeImage.createEmpty());
+  // One-colour template image: macOS tints it for light and dark menu bars.
+  const trayIcon = nativeImage.createFromPath(join(ROOT, 'assets', 'tray', 'iconTemplate.png'));
+  trayIcon.setTemplateImage(true);
+  tray = new Tray(trayIcon);
+  if (process.platform === 'darwin') app.dock?.setIcon(nativeImage.createFromPath(join(ROOT, 'assets', 'icon.png')));
   updateTray();
   wireIpc(session);
 }
@@ -197,7 +215,7 @@ function updateTray(): void {
   if (!tray) return;
   const statusWords: Record<string, string> = { off: 'Off', connecting: 'Connecting', live: 'Listening', reconnecting: 'Reconnecting', error: 'Error' };
   const status = currentStatus();
-  tray.setTitle(`✝ ${status === 'live' ? '●' : status === 'off' ? '○' : '!'}`);
+  tray.setTitle(status === 'live' ? ' ●' : status === 'off' ? '' : ' !'); // the logo, plus a dot while listening
   tray.setToolTip(`Speech to Verse: ${statusWords[status] ?? status}`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
