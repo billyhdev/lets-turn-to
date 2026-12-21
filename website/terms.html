@@ -11,22 +11,23 @@
 <script src="/site.js" defer></script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
-<nav class="nav">
-  <div class="wrap">
+<header class="site-header solid">
+  <div class="wide">
     <a class="brand" href="/"><img src="/icon.svg" alt="">Speech to Verse</a>
-    <ul>
-      <li class="hide-sm"><a href="/#how">How it works</a></li>
-      <li class="hide-sm"><a href="/#setup">Setup</a></li>
-      <li class="hide-sm"><a href="/privacy">Privacy</a></li>
-      <li><a href="/#donate">Donate</a></li>
-      <li><a href="/#download">Download</a></li>
-    </ul>
+    <nav aria-label="Main">
+      <a class="more" href="/#how">How it works</a>
+      <a class="more" href="/#setup">Setup</a>
+      <a class="more" href="/#privacy">Privacy</a>
+      <a href="/#give">Donate</a>
+      <a href="/#download">Download</a>
+    </nav>
   </div>
-</nav>
+</header>
 
-<main class="doc">
-  <div class="wrap narrow">
+<main class="doc" id="main">
+  <div class="reading">
     <h1>Terms of Use</h1>
     <p class="updated">Last updated 20 December 2026</p>
 
@@ -88,14 +89,27 @@
   </div>
 </main>
 
-<footer>
-  <div class="wrap">
-    <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">Speech to Verse</a>
-    <a href="/#download">Download</a>
-    <a href="/privacy">Privacy</a>
-    <a href="/terms">Terms</a>
-    <a href="/#donate">Donate</a>
-    <span class="right">© <span id="year"></span> Speech to Verse · Not affiliated with Deepgram, API.Bible, Canva, Microsoft or Apple.</span>
+<footer class="site-footer">
+  <div class="wide">
+    <div class="cols">
+      <div>
+        <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">Speech to Verse</a>
+        <p>Shows the verse your pastor names, in English and Korean.</p>
+      </div>
+      <div>
+        <h4>Get started</h4>
+        <ul><li><a href="/#download">Download</a></li><li><a href="/#setup">Setup</a></li><li><a href="/#how">How it works</a></li></ul>
+      </div>
+      <div>
+        <h4>Policies</h4>
+        <ul><li><a href="/privacy">Privacy Policy</a></li><li><a href="/terms">Terms of Use</a></li></ul>
+      </div>
+      <div>
+        <h4>Support the project</h4>
+        <ul><li><a href="/#give">Donate</a></li><li><span data-contact>Contact</span></li></ul>
+      </div>
+    </div>
+    <p class="legal">© <span id="year"></span> Speech to Verse. Not affiliated with Deepgram, API.Bible, Canva, Microsoft or Apple. Instrument Sans is used under the SIL Open Font License.</p>
   </div>
 </footer>
 </body>
