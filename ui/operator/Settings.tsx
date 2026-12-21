@@ -60,6 +60,18 @@ export function SettingsPanel({ state, onClose }: { state: AppState; onClose: ()
               Save key
             </button>
           </div>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={s.shareAudioForTraining}
+              onChange={(e) => void save({ shareAudioForTraining: e.target.checked })}
+            />
+            Let Deepgram use our audio to improve its speech models
+          </label>
+          <p className="hint">
+            Off by default. When off, Deepgram keeps the audio only as long as it takes to turn it into text. When on, Deepgram
+            may keep sermon audio, including prayers and announcements, to train its models. Applies from the next Start.
+          </p>
         </fieldset>
 
         <fieldset>

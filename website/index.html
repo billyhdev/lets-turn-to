@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speech to Verse: the verse appears when the pastor says it</title>
+<meta name="description" content="A free app for churches. When the pastor names a Bible reference, the verse appears on the projector in English and Korean, over your Canva, PowerPoint or Keynote slides.">
+<meta property="og:title" content="Speech to Verse">
+<meta property="og:description" content="The pastor says a Bible reference aloud and the verse appears on the projector, in English and Korean, over the slides you already use.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script src="/config.js" defer></script>
+<script src="/site.js" defer></script>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/icon.svg" alt="">Speech to Verse</a>
+    <ul>
+      <li class="hide-sm"><a href="#how">How it works</a></li>
+      <li class="hide-sm"><a href="#setup">Setup</a></li>
+      <li class="hide-sm"><a href="/privacy">Privacy</a></li>
+      <li><a href="#donate">Donate</a></li>
+      <li><a href="#download">Download</a></li>
+    </ul>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <div class="eyebrow">Free for churches</div>
+      <h1>The pastor says the reference. The verse appears.</h1>
+      <p class="lede">Speech to Verse listens for Bible references during the sermon and shows the verse on the projector, in English and Korean, on top of the Canva, PowerPoint or Keynote slides your team already presents. Nobody has to type anything.</p>
+      <div class="btns">
+        <a class="btn primary" href="#download">Download for free</a>
+        <a class="btn ghost" href="#how">See how it works</a>
+      </div>
+      <p class="small-note">Version <span data-version></span> · macOS and Windows · No account needed</p>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="screen">
+        <div class="slide">Sunday Worship · Week of Advent</div>
+        <div class="scrim"></div>
+        <div class="verse">
+          <div class="ref">John 3:16 · 요한복음 3:16</div>
+          <div class="en">For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</div>
+          <div class="ko">하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라</div>
+        </div>
+      </div>
+      <div class="mic">🎙 “…turn with me to <b>John chapter three, verse sixteen</b>…”</div>
+    </div>
+  </div>
+</header>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">It runs on the computer that drives your projector. It listens to the pastor’s microphone, recognises Bible references as they are spoken, and puts the verse on the screen.</p>
+    <div class="grid g3">
+      <div class="card"><div class="step-n">1</div><h3>The pastor speaks</h3><p>Feed the sound desk or a microphone into the presentation computer. Speech to Verse turns the speech into text live, using the Deepgram speech service.</p></div>
+      <div class="card"><div class="step-n">2</div><h3>It finds the reference</h3><p>Its parser understands the way people say references out loud: “John three sixteen”, “First Corinthians thirteen, four through seven”, “verse eighteen”, “all of Psalm 23”.</p></div>
+      <div class="card"><div class="step-n">3</div><h3>The verse appears</h3><p>The verse is drawn over your slides in English and Korean. The clicker turns its pages and then hides it, and the slides carry on as usual.</p></div>
+    </div>
+
+    <div style="height:56px"></div>
+    <h2>Made for the person in the booth</h2>
+    <p class="sub">Most Sundays there is nothing to touch. When there is, it takes one key.</p>
+    <ul class="feature-list">
+      <li><b>Bilingual cards</b><span>English (WEB or KJV, or NIV, NLT and The Message with an API.Bible key) above Korean (개역한글). Long passages fit and page automatically.</span></li>
+      <li><b>Works over any slides</b><span>A transparent, click-through layer sits on top of PowerPoint, Keynote, or Canva presenting in a browser or the Canva app.</span></li>
+      <li><b>Auto or Ask mode</b><span>Show confident matches at once, or hold every match for the operator to confirm with Enter.</span></li>
+      <li><b>Follows the sermon</b><span>Understands “the next verse”, “verse twenty”, ranges, corrections (“sorry, chapter four”), and whole chapters.</span></li>
+      <li><b>Clicker friendly</b><span>Your presentation clicker pages through a long passage and hides the verse after the last page.</span></li>
+      <li><b>Never stuck on screen</b><span>Blank, Clear and a global hide shortcut (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>H</kbd>) are always available. A spoken phrase can hide it too.</span></li>
+      <li><b>Pick it by hand</b><span>If speech misses a reference, type it or choose book, chapter and verse from the picker.</span></li>
+      <li><b>Runs on a schedule</b><span>Starts listening at service time and stops on its own after a long silence, so it is not left running all week.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="download" class="alt">
+  <div class="wrap">
+    <h2>Download</h2>
+    <p class="sub">Version <span data-version></span>, released <span data-released></span>. Install it on the computer that is connected to your projector.</p>
+    <div class="grid g3">
+      <div class="card dl-card" data-card="macArm">
+        <div class="os">Mac · Apple silicon</div>
+        <h3>M1, M2, M3, M4 and later</h3>
+        <p>Most Macs from late 2020 onwards. Check Apple menu → About This Mac: “Chip: Apple M…”.</p>
+        <a class="btn dark" data-dl="macArm" download>Download .dmg · 147 MB</a>
+      </div>
+      <div class="card dl-card" data-card="macIntel">
+        <div class="os">Mac · Intel</div>
+        <h3>Older Intel Macs</h3>
+        <p>About This Mac says “Processor: Intel…”.</p>
+        <a class="btn dark" data-dl="macIntel" download>Download .dmg · 153 MB</a>
+      </div>
+      <div class="card dl-card" data-card="windows">
+        <div class="os">Windows · Preview</div>
+        <h3>Windows 10 and 11 (64-bit)</h3>
+        <p>The Windows build is new and has not been tested in a live service yet. Please tell us how it goes.</p>
+        <a class="btn dark" data-dl="windows" download>Download .exe · 145 MB</a>
+      </div>
+    </div>
+    <div style="height:20px"></div>
+    <div class="callout warn"><b>Your computer will warn you the first time.</b> The installers are not yet signed with a paid Apple or Microsoft developer certificate, so macOS says the app is from an unidentified developer and Windows SmartScreen says the publisher is unknown. The setup steps below show how to open it anyway. Only download Speech to Verse from this site.</div>
+    <div class="req">
+      <div><b>You will need</b>A Mac or Windows PC connected to the projector as an extended or mirrored display.</div>
+      <div><b>Audio</b>A feed from the sound desk or a microphone that hears the pastor clearly.</div>
+      <div><b>Internet</b>A steady connection during the service, for live speech recognition.</div>
+    </div>
+  </div>
+</section>
+
+<section id="setup">
+  <div class="wrap narrow">
+    <h2>Set it up</h2>
+    <p class="sub">Allow about 20 minutes, and do it before Sunday so you can rehearse.</p>
+    <ol class="setup">
+      <li>
+        <h3>Install the app</h3>
+        <p><b>Mac:</b> open the .dmg and drag <b>Speech to Verse</b> into <b>Applications</b>. Open it from Applications. When macOS blocks it, go to <b>System Settings → Privacy &amp; Security</b>, scroll down, click <b>Open Anyway</b> next to Speech to Verse, and confirm. You only do this once.</p>
+        <p><b>Windows:</b> run the .exe. If SmartScreen appears, click <b>More info → Run anyway</b>.</p>
+      </li>
+      <li>
+        <h3>Get a Deepgram key</h3>
+        <p>Speech to Verse uses <a href="https://deepgram.com" target="_blank" rel="noopener">Deepgram</a> to turn speech into text. Create an account in your church’s name, create an API key, and keep it somewhere safe. Deepgram charges by the minute of audio; see <a href="https://deepgram.com/pricing" target="_blank" rel="noopener">their pricing</a>. The app only sends audio while it is listening, and shows the minutes used in Settings.</p>
+      </li>
+      <li>
+        <h3>First run</h3>
+        <p>Settings opens by itself. Paste the Deepgram key and decide whether Deepgram may use your audio to improve its models (off unless you tick it). Choose the audio input and watch the level meter move when someone speaks, choose the projector display, and press <b>Show a test verse</b>. On a Mac, allow the microphone when asked.</p>
+      </li>
+      <li>
+        <h3>Choose your Bibles (optional)</h3>
+        <p>WEB, KJV and 개역한글 are built in and work offline. To show NIV, NLT or The Message, get a free key from <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a>, add those translations to it, and paste the key under <b>Bible versions</b>.</p>
+      </li>
+      <li>
+        <h3>Check it over your slides</h3>
+        <p>Start your slideshow on the projector and press the test button again. The verse should appear on top. Try your clicker: it turns the verse’s pages and then hides it, and after that it moves your slides as usual.</p>
+      </li>
+      <li>
+        <h3>Press Start listening</h3>
+        <p>Or set a schedule so it starts at service time. Choose <b>Ask</b> mode for your first few Sundays: every match waits for the operator to press <kbd>Enter</kbd>. Switch to <b>Auto</b> when you trust it.</p>
+      </li>
+    </ol>
+    <div class="callout"><b>Keyboard shortcuts in the control window:</b> <kbd>Enter</kbd> show the waiting verse · <kbd>Esc</kbd> dismiss it · <kbd>B</kbd> blank · <kbd>C</kbd> clear · <kbd>←</kbd><kbd>→</kbd> step verses · <kbd>⌘</kbd><kbd>K</kbd> type a reference · <kbd>P</kbd> pick book, chapter and verse. Hide from anywhere: <kbd>⌘</kbd><kbd>⇧</kbd><kbd>H</kbd>.</div>
+  </div>
+</section>
+
+<section id="privacy" class="alt">
+  <div class="wrap">
+    <h2>Privacy and legal, in plain words</h2>
+    <p class="sub">Speech to Verse has no accounts, no tracking and no server of ours. Here is everything that leaves your computer, and what your church is responsible for. The full <a href="/privacy">Privacy Policy</a> and <a href="/terms">Terms of Use</a> have the details.</p>
+    <div class="grid g2">
+      <div class="card"><h3>🎙 Audio goes to Deepgram, live</h3><p>While listening, microphone audio streams to Deepgram, under <b>your church’s own Deepgram account</b>, to be turned into text. The app does not record or save audio or transcripts, and by default it opts out of Deepgram using the audio to train its models. You can opt in from Settings if you want to help improve Deepgram’s speech recognition.</p></div>
+      <div class="card"><h3>📖 Verse lookups go to API.Bible, only if you use it</h3><p>WEB, KJV and 개역한글 are on your computer. If you turn on NIV, NLT or MSG, the reference is fetched from API.Bible and a usage report (which verse, plus a random install id) is sent each time a verse is shown, as their licence requires.</p></div>
+      <div class="card"><h3>🔑 Keys and settings stay on your computer</h3><p>Your keys are encrypted with the operating system’s secure storage. Settings, usage totals and the encrypted verse cache are saved only on that computer. We never see them.</p></div>
+      <div class="card"><h3>⛪ Tell your congregation</h3><p>Everything near the microphone is sent for transcription, including prayer requests and announcements. Let people know, stop listening for sensitive moments, and check the recording and consent rules where you are.</p></div>
+      <div class="card"><h3>📜 Bible text licences</h3><p>WEB and KJV are public domain. NIV, NLT and MSG are copyrighted: they come through your own API.Bible licence, show at most 25 verses at a time, and always show the publisher’s notice. Confirm your church may project 개역한글 with the Korean Bible Society.</p></div>
+      <div class="card"><h3>⚠️ Provided as is</h3><p>Speech recognition makes mistakes. Keep someone in the booth, use Ask mode until you trust it, and know where the hide key is. The software comes with no warranty.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="donate">
+  <div class="wrap">
+    <div class="donate">
+      <div>
+        <div class="eyebrow">Keep it free</div>
+        <h2>Help more churches put the Word on the screen</h2>
+        <p>Speech to Verse is free to download and use. Gifts pay for code-signing certificates (so installs stop showing warnings), testing hardware, and time spent on Korean speech recognition and new translations.</p>
+        <p class="fine">Donations are voluntary gifts to the developers. They don’t buy support, features or a licence, and unless we say otherwise they are not tax-deductible. Payments are handled by the payment provider, not by us. See the <a href="/terms#donations" style="color:#cfd5e2">Terms</a>.</p>
+      </div>
+      <div style="text-align:center">
+        <a class="btn primary" data-donate style="font-size:18px;padding:16px 28px">♥ Donate</a>
+        <p class="fine" style="margin-top:14px">Any amount helps. Thank you.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap narrow">
+    <h2>Questions</h2>
+    <details><summary>Does it cost anything?</summary><p>The app is free. Speech recognition is billed by Deepgram to your church’s account, by the minute while the app is listening. The app shows the minutes and requests used this month in Settings, and stops on its own after a long silence.</p></details>
+    <details><summary>Does it work with Canva, PowerPoint and Keynote?</summary><p>Yes. The verse is drawn in its own transparent window on top of whatever is on the projector, so it works with any presentation app. Do a test with your exact setup before your first service.</p></details>
+    <details><summary>What if it shows the wrong verse?</summary><p>Press <kbd>Esc</kbd>, <kbd>C</kbd> or <kbd>⌘</kbd><kbd>⇧</kbd><kbd>H</kbd> to hide it, or use “Wrong verse? Pick it…” to correct it. In Ask mode nothing reaches the screen until the operator presses <kbd>Enter</kbd>.</p></details>
+    <details><summary>Can it hear Korean sermons?</summary><p>Not yet. It listens for references spoken in English and shows the verse in English and Korean. Korean speech is planned.</p></details>
+    <details><summary>Does it need the internet?</summary><p>Yes, for live speech recognition, and for NIV, NLT and MSG. Typing or picking a reference by hand works offline with the built-in Bibles.</p></details>
+    <details><summary>Why does my computer say the app is from an unknown developer?</summary><p>Signing certificates cost money each year, and the current builds are not signed with one. That is one of the things donations will pay for. The steps under Set it up show how to open it safely.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">Speech to Verse</a>
+    <a href="#download">Download</a>
+    <a href="/privacy">Privacy</a>
+    <a href="/terms">Terms</a>
+    <a href="#donate">Donate</a>
+    <span class="right">© <span id="year"></span> Speech to Verse · Not affiliated with Deepgram, API.Bible, Canva, Microsoft or Apple.</span>
+  </div>
+</footer>
+</body>
+</html>

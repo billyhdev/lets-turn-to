@@ -57,7 +57,7 @@ export function wireIpc(s: Session): void {
       return;
     }
     const st = loadSettings();
-    const e = new DeepgramEngine({ apiKey: key, numerals: st.numerals, endpointingMs: st.endpointingMs });
+    const e = new DeepgramEngine({ apiKey: key, numerals: st.numerals, endpointingMs: st.endpointingMs, shareAudioForTraining: st.shareAudioForTraining });
     engine = e;
     startedBySchedule = bySchedule;
     lastLoudAt = Date.now();

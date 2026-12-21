@@ -11,6 +11,8 @@ export type DeepgramOptions = {
   language?: string; // 'en-US' now; 'ko' with the Korean speech phase
   endpointingMs?: number; // 200-500
   numerals?: boolean;
+  /** True lets Deepgram use the audio for its Model Improvement Program. Default false (opted out). */
+  shareAudioForTraining?: boolean;
   url?: string; // overridable for tests
 };
 
@@ -40,6 +42,9 @@ export function buildUrl(o: DeepgramOptions, keyterms: string[]): string {
     smart_format: 'false',
     numerals: String(o.numerals ?? false),
   });
+  // Opted out of Deepgram's Model Improvement Program unless the user chose to share: audio is then kept
+  // only as long as needed to transcribe it.
+  if (!o.shareAudioForTraining) q.set('mip_opt_out', 'true');
   for (const k of keyterms) q.append('keyterm', k);
   return `${o.url ?? 'wss://api.deepgram.com/v1/listen'}?${q.toString()}`;
 }

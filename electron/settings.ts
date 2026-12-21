@@ -40,6 +40,8 @@ export type Settings = {
   openAtLogin: boolean;
   overlayWindowType: 'default' | 'panel'; // spike variant for full-screen layering
   numerals: boolean;
+  /** Let Deepgram use the audio to improve its models. Off by default: every connection sends mip_opt_out=true. */
+  shareAudioForTraining: boolean;
   endpointingMs: number;
   /** NIV, NLT, MSG etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
   apiBibleTranslations: RemoteTranslation[];
@@ -74,6 +76,7 @@ export const defaultSettings = (): Settings => ({
   openAtLogin: true,
   overlayWindowType: 'default',
   numerals: false,
+  shareAudioForTraining: false,
   endpointingMs: 300,
   apiBibleTranslations: [],
   fumsDeviceId: null,
