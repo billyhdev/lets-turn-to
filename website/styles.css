@@ -652,7 +652,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .room-screen { position: absolute; left: 0; top: 0; width: 1100px; height: 600px; overflow: hidden; background: radial-gradient(90% 120% at 85% 10%, #e0a45f 0%, #8d7258 38%, #3b444f 82%); transform-origin: 0 0; transform: matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); }
 .room-verse { position: absolute; inset: 0; padding: 36px 88px; display: grid; background: rgba(0,0,0,.8); color: #fff; text-align: center; font-size: 38px; line-height: 1.35; }
 .room-verse .slide-lines { grid-area: 1 / 1; align-self: center; }
-.one-lang { opacity: 0; } /* the still page shows the last step, English with Korean */
+.one-lang { opacity: 0; } /* the still page shows the last step, two languages together */
 .two-lang { font-size: .78em; text-wrap: balance; }
 .two-lang hr { width: 30%; margin: .7em auto; border: 0; border-top: 2px solid rgba(255,255,255,.35); }
 .room-verse .ko { font-family: "Noto Serif KR", "Apple SD Gothic Neo", "Malgun Gothic", serif; word-break: keep-all; }
