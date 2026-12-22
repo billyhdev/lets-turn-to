@@ -500,3 +500,19 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .page-intro h1 { font-size: clamp(36px, 5vw, 60px); line-height: 1.05; margin-bottom: 16px; }
 .actions.centered { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .page-intro p.sub.center { margin-top: 0; }
+
+/* Hero photo: AI-generated chapel, the verse drawn on its screen */
+.scene.photo { aspect-ratio: 3 / 2; background: #d9cdb8; }
+.scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.scene.photo .screen { left: 30.47%; top: 14.65%; width: 47.14%; height: 43.16%; box-shadow: 0 0 4cqw rgba(255,255,255,.06); border-radius: 1px; }
+.scene.photo .screen .card { left: 6%; right: 6%; }
+.scene.photo .card .ref { font-size: 1.05cqw; }
+.scene.photo .card .en { font-size: 1.75cqw; }
+.scene.photo .card .ko { font-size: 1.45cqw; }
+.scene.photo .say-bubble { left: 2.5%; top: 22%; width: min(25%, 310px); }
+@media (max-width: 760px) {
+  .scene.photo .card .en { font-size: 2.2cqw; }
+  .scene.photo .card .ref { font-size: 1.6cqw; }
+  .scene.photo .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; }
+  .scene.photo .say-bubble::before { left: 18%; }
+}
