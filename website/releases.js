@@ -7,9 +7,9 @@ window.RELEASES = [
     version: '0.2.0',
     date: '22 December 2026',
     downloads: {
-      macArm: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-mac-arm64.dmg', // 147 MB
-      macIntel: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-mac-x64.dmg', // 153 MB
-      windows: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-win-x64.exe', // 145 MB
+      macArm: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-mac-arm64.dmg', // 147 MB (146,696,917 bytes)
+      macIntel: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-mac-x64.dmg', // 153 MB (152,827,854 bytes)
+      windows: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-win-x64.exe', // 145 MB (144,826,795 bytes)
     },
     changes: [
       { type: 'new', text: 'Say "all of Psalm 98" or "the whole of John 3" to show every verse of a chapter, paged on screen.' },
