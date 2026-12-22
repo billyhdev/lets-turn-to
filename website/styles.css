@@ -492,11 +492,11 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .page-intro p.sub.center { margin-top: 0; }
 
 /* Hero photo: AI-generated chapel, the verse drawn on its screen */
-.scene.photo { aspect-ratio: 3 / 2; background: #d9cdb8; }
-.scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.scene.photo { aspect-ratio: 16 / 9; background: #d9cdb8; }
+.scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
 .scene.photo .screen { left: 0; top: 0; width: 1100px; height: 600px; overflow: visible; background: none; box-shadow: none; border-radius: 0; transform-origin: 0 0; transform: scale(var(--k, .77)) matrix3d(0.76716062,0.0091540617,0,1.8265383e-05,0.0063301265,0.76275281,0,1.9676428e-06,0,0,1,0,673,95,0,1); mix-blend-mode: screen; }
 .scene.photo .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 45%, rgba(255,246,230,.07), rgba(255,246,230,.02) 70%, transparent); opacity: 0; animation: screen-in .3s ease-out 1.15s forwards; }
-.scene.photo .say-bubble { left: 1.5%; top: 63%; width: min(30%, 340px); transform-origin: 0 100%; animation: bubble-in .35s cubic-bezier(.2,.8,.2,1) both; }
+.scene.photo .say-bubble { left: 1.5%; top: 72%; width: min(30%, 340px); transform-origin: 0 100%; animation: bubble-in .35s cubic-bezier(.2,.8,.2,1) both; }
 /* Hero animations wait until the photo is on screen (site.js adds .wait, then removes it). */
 .scene.wait *, .scene.wait *::before { animation-play-state: paused !important; }
 @keyframes bubble-in { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
@@ -542,7 +542,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
   .hero-copy .button.outline-light:hover { border-color: #1b1813; background: rgba(27,24,19,.06); }
   .opening .hero-copy .meta { color: #5b5446; font-size: clamp(13px, 1vw, 16px); }
   .opening .hero-copy .meta a { color: #1b1813; }
-  .scene.photo .say-bubble { left: 4.5vw; top: 47%; }
+  .scene.photo .say-bubble { left: 4.5vw; top: 56%; }
 }
 
 /* Below 1100 px the headline sits above the photo, so the earlier, centred photo is used (see the <picture> sources). */
@@ -551,6 +551,6 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 }
 
 /* The AI-photo note sits quietly over the photo's bottom-right corner (outside the role="img" scene so screen readers get it). */
-.opening .stage > .stage-note { position: absolute; z-index: 3; top: calc(100vw * 2 / 3 - 9px); transform: translateY(-100%); right: 12px; left: auto; max-width: none; margin: 0; padding: 0; text-align: right; font-size: 11px; line-height: 1.3; color: rgba(255,255,255,.6); text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }
-@media (max-width: 760px) { .opening .stage > .stage-note { font-size: 9px; top: calc(100vw * 2 / 3 - 5px); right: 8px; left: 8px; } }
+.opening .stage > .stage-note { position: absolute; z-index: 3; top: calc(100vw * 9 / 16 - 9px); transform: translateY(-100%); right: 12px; left: auto; max-width: none; margin: 0; padding: 0; text-align: right; font-size: 11px; line-height: 1.3; color: rgba(255,255,255,.6); text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }
+@media (max-width: 760px) { .opening .stage > .stage-note { font-size: 9px; top: calc(100vw * 9 / 16 - 5px); right: 8px; left: 8px; } }
 @media (max-width: 760px) { .opening .stage { padding-bottom: 22px; } }
