@@ -1,24 +1,26 @@
 // Every release, newest first. The home page shows the newest entry that is not marked upcoming,
 // and /releases lists them all. To publish a release: add an entry at the top, fill in the
-// download links once the installers have a public URL, and remove `upcoming`.
+// download links once the installers have a public URL. Mark an entry `upcoming: true` to list it
+// without making it the latest, or `retired: true` to stop offering its downloads.
 window.RELEASES = [
   {
     version: '0.2.0',
     date: '22 December 2026',
-    upcoming: true, // remove once the installers below have public links
     downloads: {
-      macArm: '', // Speech-to-Verse-0.2.0-mac-arm64.dmg
-      macIntel: '', // Speech-to-Verse-0.2.0-mac-x64.dmg
-      windows: '', // Speech-to-Verse-0.2.0-win-x64.exe
+      macArm: '', // Speech-to-Verse-0.2.0-mac-arm64.dmg (147 MB)
+      macIntel: '', // Speech-to-Verse-0.2.0-mac-x64.dmg (153 MB)
+      windows: '', // Speech-to-Verse-0.2.0-win-x64.exe (145 MB)
     },
     changes: [
       { type: 'new', text: 'Use a picture from your computer (JPG, PNG, WebP or GIF) as the verse background, with a preview and a slider to darken it.' },
       { type: 'new', text: 'A setting to let Deepgram use your audio to improve its models. It is off by default.' },
+      { type: 'fix', text: 'The app now tells Deepgram not to use your audio for training unless you turn that setting on. Version 0.1.0 did not, so please update.' },
     ],
   },
   {
     version: '0.1.0',
     date: '20 December 2026',
+    retired: true, // no longer offered: it did not send Deepgram's training opt-out
     downloads: {
       macArm: '', // Speech-to-Verse-0.1.0-mac-arm64.dmg (147 MB)
       macIntel: '', // Speech-to-Verse-0.1.0-mac-x64.dmg (153 MB)

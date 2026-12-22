@@ -51,8 +51,9 @@
       var any = false;
       Object.keys(labels).forEach(function (k) {
         var u = r.downloads && r.downloads[k];
-        if (u && u.charAt(0) !== '#') { var a = document.createElement('a'); a.href = u; a.textContent = labels[k]; dl.appendChild(a); any = true; }
+        if (!r.retired && u && u.charAt(0) !== '#') { var a = document.createElement('a'); a.href = u; a.textContent = labels[k]; dl.appendChild(a); any = true; }
       });
+      if (r.retired) { dl.textContent = 'No longer offered. Please use the latest version.'; any = true; }
       if (!any) dl.textContent = r.upcoming ? 'Installers are on the way.' : 'Download links coming soon.';
       art.appendChild(dl);
       list.appendChild(art);
