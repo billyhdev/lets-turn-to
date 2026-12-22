@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy Policy · Speech to Verse</title>
-<meta name="description" content="What Speech to Verse sends, to whom, and what stays on your computer.">
+<title>Privacy Policy · Let’s Turn To</title>
+<meta name="description" content="What Let’s Turn To sends, to whom, and what stays on your computer.">
 <link rel="canonical" href="https://letsturnto.com/privacy">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/styles.css">
@@ -17,7 +17,7 @@
 
 <header class="site-header solid">
   <div class="wide">
-    <a class="brand" href="/"><img src="/icon.svg" alt="">Speech to Verse</a>
+    <a class="brand" href="/"><img src="/icon.svg" alt="">Let’s Turn To</a>
     <nav aria-label="Main">
       <a class="more" href="/#how">How it works</a>
       <a class="more" href="/features">Features</a>
@@ -51,19 +51,19 @@
 
     <h2 id="short">The short version</h2>
     <ul>
-      <li>Speech to Verse has <b>no accounts, no analytics, no advertising and no server run by us</b>. We, the developers, never receive your audio, transcripts, keys, settings or usage.</li>
+      <li>Let’s Turn To has <b>no accounts, no analytics, no advertising and no server run by us</b>. We, the developers, never receive your audio, transcripts, keys, settings or usage.</li>
       <li>While the app is listening, microphone audio is streamed to <b>Deepgram</b> under your church’s own Deepgram account so it can be turned into text.</li>
-      <li>If you turn on NIV, NLT, The Message or (from version 0.3.0) the Korean Living Bible, the app fetches those verses from <b>API.Bible</b> under your own API.Bible key and reports each verse shown, as API.Bible’s licence requires.</li>
+      <li>If you turn on a version from API.Bible, such as NIV, NLT, The Message or (from version 0.3.0) the Korean Living Bible, the app fetches those verses from <b>API.Bible</b> under your own API.Bible key and reports each verse shown, as API.Bible’s licence requires.</li>
       <li>From version 0.3.0, the app asks GitHub once a day whether a newer version is out. You can turn this off.</li>
       <li>Everything else stays on the computer the app is installed on.</li>
     </ul>
-    <p>In this policy “we” means the developers of Speech to Verse, and “you” means the church or person who installs and runs it. Because the app talks to Deepgram and API.Bible using <i>your</i> accounts, you have the relationship with those services, and their terms and privacy policies apply to what they receive.</p>
+    <p>In this policy “we” means the developers of Let’s Turn To, and “you” means the church or person who installs and runs it. Because the app talks to Deepgram and API.Bible using <i>your</i> accounts, you have the relationship with those services, and their terms and privacy policies apply to what they receive.</p>
 
     <h2 id="audio">Audio and speech recognition (Deepgram)</h2>
     <p>When you press <b>Start listening</b>, or a schedule you set starts it, the app captures audio from the input you chose, converts it to 16 kHz mono, and streams it over an encrypted connection (<code>wss://api.deepgram.com</code>) to Deepgram’s Nova-3 speech recognition service. Deepgram sends back text. The app looks in that text for Bible references.</p>
     <ul>
       <li><b>Only while listening.</b> No audio is captured or sent when the app is stopped. It stops automatically after a long silence and when a scheduled slot ends.</li>
-      <li><b>Not recorded by the app.</b> Speech to Verse does not save audio or transcripts to disk. Recent transcript lines are held in memory so the operator can see them, and are gone when the app quits.</li>
+      <li><b>Not recorded by the app.</b> Let’s Turn To does not save audio or transcripts to disk. Recent transcript lines are held in memory so the operator can see them, and are gone when the app quits.</li>
       <li><b>Everything the microphone hears is sent</b>, not just Bible references: sermons, prayers, announcements, and anything said nearby.</li>
       <li><b>Not used to train Deepgram’s models, unless you choose.</b> By default every connection opts out of Deepgram’s <a href="https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program" target="_blank" rel="noopener">Model Improvement Program</a> (<code>mip_opt_out=true</code>), so Deepgram keeps the audio only as long as it needs to transcribe it. In Settings, under the Deepgram key, you can tick <b>Let Deepgram use our audio to improve its speech models</b>. If you do, Deepgram may keep your service audio, including prayers and announcements, and use it to train its models. You can untick it at any time; it applies from the next time listening starts. Anything else Deepgram does with the data it receives is set by Deepgram’s <a href="https://deepgram.com/privacy" target="_blank" rel="noopener">privacy policy</a> and the terms of your Deepgram account.</li>
       <li>The app also sends a short list of Bible book names to Deepgram with each connection, to help it recognise them. It sends no names, emails or other personal details of yours.</li>
@@ -71,7 +71,7 @@
 
     <h2 id="bible">Bible verses (API.Bible)</h2>
     <p>The World English Bible and the King James Version are built into the app and are looked up on your computer, as is 개역한글 in version 0.2.0 and earlier. Nothing is sent when you show them.</p>
-    <p>If you add an API.Bible key and choose NIV, NLT, The Message or, from version 0.3.0, the Korean Living Bible:</p>
+    <p>If you add an API.Bible key and choose one of its versions, such as NIV, NLT, The Message or, from version 0.3.0, the Korean Living Bible:</p>
     <ul>
       <li>The app requests the passage from API.Bible (<code>rest.api.bible</code>) using your key. The request contains the translation and the reference.</li>
       <li>Each time a copyrighted verse is shown, the app sends a usage report to API.Bible’s Fair Use Management System (<code>fums.api.bible</code>), as API.Bible requires. The report contains a token for the passage, a random id created on your computer when the app is first set up, and a random id for each session. It contains nothing else about you or your church.</li>
@@ -90,10 +90,10 @@
       <tr><td>Usage totals</td><td><code>usage.json</code></td><td>Minutes of audio and number of API.Bible requests this month, so you can watch costs. Never sent anywhere.</td></tr>
       <tr><td>Verse cache</td><td><code>apibible-cache.bin</code></td><td>NIV/NLT/MSG passages, encrypted, kept up to 30 days.</td></tr>
     </table>
-    <p>Uninstalling the app and deleting its data folder removes all of these. On a Mac the folder is <code>~/Library/Application Support/Speech to Verse</code>; on Windows it is <code>%APPDATA%\Speech to Verse</code>.</p>
+    <p>Uninstalling the app and deleting its data folder removes all of these. On a Mac the folder is <code>~/Library/Application Support/speech-to-verse</code>; on Windows it is <code>%APPDATA%\speech-to-verse</code>.</p>
 
     <h2 id="church">Your church’s responsibilities</h2>
-    <p>When your church runs Speech to Verse, your church decides what is captured and sends it to Deepgram, so in most places your church is responsible for that processing. We suggest you:</p>
+    <p>When your church runs Let’s Turn To, your church decides what is captured and sends it to Deepgram, so in most places your church is responsible for that processing. We suggest you:</p>
     <ul>
       <li><b>Tell people.</b> Let the congregation, guest speakers and anyone else on the microphone know that speech is sent to a transcription service during services, for example in the bulletin, on a slide, or on your website.</li>
       <li><b>Stop listening for sensitive moments</b>, such as prayer ministry, confession, pastoral announcements, or anything about individuals’ health or circumstances. Speech about religious belief can be a special category of personal data under laws such as the GDPR.</li>
@@ -125,7 +125,7 @@
   <div class="wide">
     <div class="cols">
       <div>
-        <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">Speech to Verse</a>
+        <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">Let’s Turn To</a>
         <p>Shows the verse your pastor names, over your slides.</p>
       </div>
       <div>
@@ -146,7 +146,7 @@
         <ul><li><a data-repo href="https://github.com/billyhdev/lets-turn-to">GitHub repository</a></li><li><a data-repo-path="/pulls" href="https://github.com/billyhdev/lets-turn-to/pulls">Open a pull request</a></li></ul>
       </div>
     </div>
-    <p class="legal">© <span id="year"></span> Speech to Verse. Not affiliated with Deepgram, API.Bible, Canva, Microsoft or Apple. Instrument Sans is used under the SIL Open Font License.</p>
+    <p class="legal">© <span id="year"></span> Let’s Turn To. Not affiliated with Deepgram, API.Bible, Canva, Microsoft or Apple. Instrument Sans is used under the SIL Open Font License.</p>
   </div>
 </footer>
 </body>

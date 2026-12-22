@@ -247,8 +247,10 @@ function VersionsTab({
   const describe = (r: Awaited<ReturnType<typeof window.stv.checkApiBible>>) => {
     loadCredits();
     if (!r.ok) return `Problem: ${r.error}.`;
-    if (!r.found.length) return 'This key works but has no NIV, NLT, MSG or KLB.';
-    return `Added ${r.found.join(', ')}.${r.missing.length ? ` Not on this key: ${r.missing.join(', ')}.` : ''}`;
+    if (!r.found.length) return 'This key works, but it has no English or Korean versions yet. Add some in your API.Bible account, then press Check.';
+    const count = r.found.length === 1 ? '1 version' : `${r.found.length} versions`;
+    const missing = r.missing.length ? ` Not on this key: ${r.missing.join(', ')}. You can ask for more in your API.Bible account, then press Check.` : '';
+    return `Added ${count} to the list above. Tick the ones to show.${missing}`;
   };
 
   return (
@@ -260,14 +262,34 @@ function VersionsTab({
       </section>
 
       <section>
-        <h3>NIV, NLT, The Message and Korean</h3>
-        <p className="hint">These come from API.Bible with your key, and need the internet.</p>
+        <h3>Add other translations</h3>
         <p className="hint">
-          Korean verses use the Korean Living Bible (KLB, 현대인의 성경). It is a licensed text, so your API.Bible account has to be
-          approved for it first. Then press Check.
+          The World English Bible and King James Version come with the app. Others, such as NIV, NLT, The Message and Korean, come from
+          API.Bible with your own key, and need the internet.
+        </p>
+        <ol className="hint steps">
+          <li>
+            <a
+              href="https://api.bible/sign-up"
+              onClick={(e) => {
+                e.preventDefault();
+                void window.stv.openExternal('https://api.bible/sign-up');
+              }}
+            >
+              Create an API.Bible account
+            </a>
+            . The free plan is for non-commercial use, and asks about your church and how you will use it.
+          </li>
+          <li>In your API.Bible account, pick the translations you want. The free plan allows up to 3 copyrighted ones.</li>
+          <li>Copy your API key from the account and paste it here. Your English and Korean versions then appear in the list above.</li>
+        </ol>
+        <p className="hint">
+          For Korean, look for the Korean Living Bible (KLB, 현대인의 성경). Its publisher has to approve your account first. Then press
+          Check.
         </p>
         <KeyField
           label="API.Bible key"
+          saveOnPaste
           saved={apiBibleKey}
           onSave={async (k) => {
             const r = await window.stv.setApiBibleKey(k);
@@ -280,7 +302,11 @@ function VersionsTab({
             loadCredits();
             return 'Key removed. Saved verses deleted.';
           }}
-          onCheck={async () => describe(await window.stv.checkApiBible())}
+          onCheck={async () => {
+            const r = await window.stv.checkApiBible();
+            onKeyChanged(apiBibleKey); // the list may have changed
+            return describe(r);
+          }}
         />
         <div className="row small">
           <a
@@ -326,6 +352,8 @@ function VersionsTab({
   );
 }
 
+const SEARCH_FROM = 12; // versions; a key can add dozens
+
 /** Every version, ticked ones first in screen order. Drag a row to move it; ticking adds it at its place. */
 function VersionList({ state, translations }: { state: AppState; translations: Translation[] }) {
   const known = new Set(translations.map((t) => t.code));
@@ -333,6 +361,7 @@ function VersionList({ state, translations }: { state: AppState; translations: T
   const initial = () => [...shown, ...translations.map((t) => t.code).filter((c) => !shown.includes(c))];
   const [order, setOrder] = useState<string[]>(initial);
   const [dragging, setDragging] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const byCode = new Map(translations.map((t) => [t.code, t]));
 
   // Follow changes made elsewhere (a version added by a new key, or the order changed in main).
@@ -348,58 +377,64 @@ function VersionList({ state, translations }: { state: AppState; translations: T
     if (codes.length) window.stv.send({ type: 'setTranslations', codes });
   };
   const ticked = new Set(shown);
+  const wanted = query.trim().toLowerCase();
 
   return (
-    <ul className="versions" onDragOver={(e) => e.preventDefault()}>
-      {order
-        .filter((c) => known.has(c))
-        .map((code) => {
-          const t = byCode.get(code)!;
-          const on = ticked.has(code);
-          return (
-            <li
-              key={code}
-              draggable
-              className={`${on ? 'on' : ''} ${dragging === code ? 'dragging' : ''}`}
-              onDragStart={(e) => {
-                setDragging(code);
-                e.dataTransfer.effectAllowed = 'move';
-              }}
-              onDragEnter={() => {
-                if (!dragging || dragging === code) return;
-                const next = order.filter((c) => c !== dragging);
-                next.splice(next.indexOf(code) + (order.indexOf(dragging) < order.indexOf(code) ? 1 : 0), 0, dragging);
-                setOrder(next);
-              }}
-              onDragEnd={() => {
-                setDragging(null);
-                commit(order, ticked);
-              }}
-            >
-              <span className="grip" aria-hidden>
-                ⠿
-              </span>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={on}
-                  disabled={on && ticked.size === 1}
-                  title={on && ticked.size === 1 ? 'At least one version must be shown' : undefined}
-                  onChange={() => {
-                    const next = new Set(ticked);
-                    if (on) next.delete(code);
-                    else next.add(code);
-                    commit(order, next);
-                  }}
-                />
-                <span className="name">{t.name}</span>
-              </label>
-              <span className="tag-soft">{t.lang === 'ko' ? 'Korean' : 'English'}</span>
-              {t.remote && <span className="tag-soft">API.Bible</span>}
-            </li>
-          );
-        })}
-    </ul>
+    <>
+      {translations.length > SEARCH_FROM && (
+        <input type="search" aria-label="Find a version" placeholder="Find a version" value={query} onChange={(e) => setQuery(e.target.value)} />
+      )}
+      <ul className="versions" onDragOver={(e) => e.preventDefault()}>
+        {order
+          .filter((c) => known.has(c) && (!wanted || byCode.get(c)!.name.toLowerCase().includes(wanted)))
+          .map((code) => {
+            const t = byCode.get(code)!;
+            const on = ticked.has(code);
+            return (
+              <li
+                key={code}
+                draggable
+                className={`${on ? 'on' : ''} ${dragging === code ? 'dragging' : ''}`}
+                onDragStart={(e) => {
+                  setDragging(code);
+                  e.dataTransfer.effectAllowed = 'move';
+                }}
+                onDragEnter={() => {
+                  if (!dragging || dragging === code) return;
+                  const next = order.filter((c) => c !== dragging);
+                  next.splice(next.indexOf(code) + (order.indexOf(dragging) < order.indexOf(code) ? 1 : 0), 0, dragging);
+                  setOrder(next);
+                }}
+                onDragEnd={() => {
+                  setDragging(null);
+                  commit(order, ticked);
+                }}
+              >
+                <span className="grip" aria-hidden>
+                  ⠿
+                </span>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={on && ticked.size === 1}
+                    title={on && ticked.size === 1 ? 'At least one version must be shown' : undefined}
+                    onChange={() => {
+                      const next = new Set(ticked);
+                      if (on) next.delete(code);
+                      else next.add(code);
+                      commit(order, next);
+                    }}
+                  />
+                  <span className="name">{t.name}</span>
+                </label>
+                <span className="tag-soft">{t.lang === 'ko' ? 'Korean' : 'English'}</span>
+                {t.remote && <span className="tag-soft">API.Bible</span>}
+              </li>
+            );
+          })}
+      </ul>
+    </>
   );
 }
 
@@ -792,18 +827,24 @@ function ScheduleEditor({ s, save }: { s: Loaded; save: Save }) {
 // ------------------------------------------------------------------ shared
 
 /** A key field: a saved key shows masked, with Show, and can be replaced, checked or removed. */
+/** One long word: keeps other copied text from being sent as a key. */
+const LOOKS_LIKE_KEY = /^[\w-]{20,}$/;
+
 function KeyField({
   label,
   saved,
   onSave,
   onRemove,
   onCheck,
+  saveOnPaste = false,
 }: {
   label: string;
   saved: string | null;
   onSave: (key: string) => Promise<string>;
   onRemove?: () => Promise<string>;
   onCheck?: () => Promise<string>;
+  /** Pasting the first key saves it at once. Replacing a saved key still takes Save, so a stray paste can't lose it. */
+  saveOnPaste?: boolean;
 }) {
   const [draft, setDraft] = useState(saved ?? '');
   const [visible, setVisible] = useState(false);
@@ -836,6 +877,13 @@ function KeyField({
           aria-label={label}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onPaste={(e) => {
+            const text = e.clipboardData.getData('text').trim();
+            if (!saveOnPaste || saved || busy || !LOOKS_LIKE_KEY.test(text)) return;
+            e.preventDefault();
+            setDraft(text);
+            void run(() => onSave(text));
+          }}
           placeholder={`Paste your ${label}`}
           autoComplete="off"
           spellCheck={false}

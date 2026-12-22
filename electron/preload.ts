@@ -29,6 +29,8 @@ const api = {
   setApiKey: (key: string): Promise<string> => ipcRenderer.invoke('settings:key', key),
   checkApiKey: (): Promise<string> => ipcRenderer.invoke('settings:checkKey'),
   getKeys: (): Promise<{ deepgram: string | null; apiBible: string | null }> => ipcRenderer.invoke('keys:get'),
+  /** Resolves once any password prompt for the saved keys is over. At once when no keys are saved. */
+  keysOpened: (): Promise<void> => ipcRenderer.invoke('keys:opened'),
   listDisplays: (): Promise<{ id: number; label: string; bounds: { x: number; y: number; width: number; height: number }; primary: boolean }[]> =>
     ipcRenderer.invoke('displays:list'),
   listTranslations: (): Promise<{ code: string; name: string; lang: 'en' | 'ko'; remote: boolean }[]> => ipcRenderer.invoke('translations:list'),

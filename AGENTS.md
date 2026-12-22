@@ -1,6 +1,6 @@
 # Guide for coding agents
 
-Speech to Verse is a desktop app (Electron, TypeScript, React) that listens to a sermon and puts the Bible verse the pastor names on the projector, over the church's slides. It runs live, in front of a congregation, usually with nobody watching the control window.
+Let's Turn To is a desktop app (Electron, TypeScript, React) that listens to a sermon and puts the Bible verse the pastor names on the projector, over the church's slides. It runs live, in front of a congregation, usually with nobody watching the control window.
 
 **The rule behind the others: showing nothing is better than showing the wrong verse.** When a change trades accuracy for catching more references, choose accuracy.
 

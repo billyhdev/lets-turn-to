@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { htmlToText, parsePassageJson, passageId, pickWanted } from './content';
+import { htmlToText, parsePassageJson, passageId, pickBibles } from './content';
 
 const ref = { book: 43, chapter: 3, verseStart: 16, verseEnd: 17 };
 
@@ -89,7 +89,7 @@ describe('joined verses (The Message)', () => {
 
 describe('choosing the key’s Bibles', () => {
   it('prefers abbreviations, then names, English only', () => {
-    const picked = pickWanted([
+    const picked = pickBibles([
       { id: 'a', abbreviation: 'NIV11', name: 'New International Version 2011', language: { id: 'eng' } },
       { id: 'b', abbreviation: 'NLT', name: 'New Living Translation', language: { id: 'eng' } },
       { id: 'c', abbreviation: 'xyz', name: 'The Message', language: { id: 'eng' } },
@@ -105,12 +105,46 @@ describe('choosing the key’s Bibles', () => {
 
 describe('choosing the key’s Korean Bible', () => {
   it('takes the Korean Living Bible, and only from the Korean ones', () => {
-    const picked = pickWanted([
+    const picked = pickBibles([
       { id: 'a', abbreviation: 'KLB', name: 'Kalam Living Bible', language: { id: 'eng' } },
       { id: 'b', abbreviation: 'KOKLB', name: 'Korean Living Bible 1985', language: { id: 'kor' } },
       { id: 'c', abbreviation: 'NIV', name: 'Not the English one', language: { id: 'kor' } },
     ]);
-    expect(picked.map((p) => [p.code, p.bible.id])).toEqual([['KLB', 'b']]);
+    expect(picked.map((p) => [p.code, p.bible.id])).toEqual([
+      ['KLB', 'b'],
+      ['KLB-A', 'a'], // the English one, offered under its own code
+      ['NIV-C', 'c'],
+    ]);
+  });
+});
+
+describe('offering everything on the key', () => {
+  const eng = (id: string, abbreviation: string, name: string) => ({ id, abbreviation, name, language: { id: 'eng' } });
+  const codes = (list: Parameters<typeof pickBibles>[0]) => pickBibles(list).map((p) => p.code);
+
+  it('adds the other English and Korean versions by name, after the well-known ones', () => {
+    const kor = { id: 'k', abbreviation: 'KRNB', name: 'A Korean Bible', language: { id: 'kor' } };
+    expect(codes([eng('1', 'NASB', 'New American Standard Bible'), eng('2', 'engASV', 'American Standard Version'), kor, eng('3', 'NIV', 'New International Version')])).toEqual([
+      'NIV',
+      'KRNB',
+      'ASV',
+      'NASB',
+    ]);
+  });
+
+  it('leaves out the built-in versions and other languages', () => {
+    expect(codes([eng('1', 'engKJV', 'King James Version'), eng('2', 'WEB', 'World English Bible'), { ...eng('3', 'RVR', 'Reina Valera'), language: { id: 'spa' } }])).toEqual([]);
+  });
+
+  it('leaves out versions whose verse numbers differ, which could show the wrong verse', () => {
+    expect(codes([eng('1', 'engDRA', 'Douay-Rheims American 1899'), eng('2', 'engLXXup', 'Brenton English Septuagint'), eng('3', 'JPS', 'JPS TaNaKH 1917')])).toEqual([]);
+  });
+
+  it('keeps two editions with the same abbreviation apart, whatever order they arrive in', () => {
+    const a = eng('aaaaaa11', 'ASV', 'American Standard Version');
+    const b = eng('bbbbbb22', 'ASV', 'American Standard Version');
+    expect(codes([a, b])).toEqual(['ASV', 'ASV-BBBBBB']);
+    expect(codes([b, a])).toEqual(['ASV', 'ASV-BBBBBB']);
   });
 });
 

@@ -24,7 +24,7 @@ export function isNewer(candidate: string, current: string): boolean {
 export async function findUpdate(current: string, fetchFn: typeof fetch): Promise<string | null> {
   try {
     const res = await fetchFn(LATEST_RELEASE_URL, {
-      headers: { accept: 'application/vnd.github+json', 'user-agent': 'speech-to-verse' },
+      headers: { accept: 'application/vnd.github+json', 'user-agent': 'letsturnto' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!res.ok) return null;

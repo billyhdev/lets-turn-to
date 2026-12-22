@@ -99,6 +99,19 @@ describe('RemoteBibles', () => {
     expect(r2.cached('NIV', ref)?.verses[0]?.text).toBe('For God so loved the world');
   });
 
+  it('does not touch the key or the saved verses until asked, so no password prompt comes before the window', async () => {
+    const first = new RemoteBibles(deps());
+    await first.refresh();
+    await first.fetchPassage('NIV', ref);
+    let touched = 0;
+    const d = deps();
+    const r = new RemoteBibles({ ...d, getKey: () => (touched++, d.getKey()), decrypt: (s) => (touched++, d.decrypt(s)) });
+    expect(r.has('NIV')).toBe(true);
+    expect(touched).toBe(0);
+    r.openCache();
+    expect(touched).toBe(1);
+  });
+
   it('refreshes after 30 days', async () => {
     const r = new RemoteBibles(deps());
     await r.refresh();

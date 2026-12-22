@@ -36,6 +36,8 @@ import { RELEASES_PAGE } from './updates';
 import { type UsageMeter } from './usage';
 
 export type Session = {
+  /** Settles once the saved keys have been opened, so the tutorial doesn't start under a password prompt. */
+  keysOpened: Promise<void>;
   controller: Controller;
   bible: CompositeBible;
   remote: RemoteBibles;
@@ -295,6 +297,7 @@ export function wireIpc(s: Session): { stopListening: () => void } {
     })),
   );
   ipcMain.handle('usage:get', () => s.usage.snapshot());
+  ipcMain.handle('keys:opened', () => s.keysOpened);
   ipcMain.handle('translations:list', () => s.bible.translations());
 
   // API.Bible: the key goes in encrypted and never comes back out; saved verses are cleared on any change.

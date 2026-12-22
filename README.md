@@ -1,10 +1,10 @@
-# Speech to Verse
+# Let's Turn To
 
 The pastor says a Bible reference aloud and the verse appears on the projector, in English (and in Korean, with an API.Bible key licensed for it), drawn over the Canva or PowerPoint slides the team already presents. A Mac menu-bar app for one church. No accounts, no backend.
 
 Website and downloads: https://letsturnto.com
 
-Built from the plan "Speech-to-Verse: Build Plan" (6 December 2026).
+Built from the original build plan (6 December 2026).
 
 ## Status
 
@@ -26,18 +26,19 @@ Download the installer for that computer. You don't need Node, the source code, 
 
 | Computer | File |
 | --- | --- |
-| Mac with Apple silicon (M1 or later) | `Speech-to-Verse-<version>-mac-arm64.dmg` |
-| Mac with Intel | `Speech-to-Verse-<version>-mac-x64.dmg` |
-| Windows 10/11 | `Speech-to-Verse-<version>-win-x64.exe` |
+| Mac with Apple silicon (M1 or later) | `letsturnto-<version>-mac-arm64.dmg` |
+| Mac with Intel | `letsturnto-<version>-mac-x64.dmg` |
+| Windows 10/11 | `letsturnto-<version>-win-x64.exe` |
 
 **Mac**
-1. Open the .dmg and drag **Speech to Verse** into **Applications**.
-2. Open it from Applications. The app isn't from an identified developer yet, so macOS blocks the first launch. Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to Speech to Verse, and confirm. You only do this once.
+1. Open the .dmg and drag **Let's Turn To** into **Applications**.
+2. Open it from Applications. The app isn't from an identified developer yet, so macOS blocks the first launch. Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to Let's Turn To, and confirm. You only do this once.
 3. When asked, allow the microphone.
+4. After an update, macOS may ask for your login password to open the keychain entry `speech-to-verse Safe Storage`, which unlocks the saved keys. Choose **Always Allow**. The entry belongs to the exact build that made it, and without an Apple Developer ID every build counts as a different app. A first install doesn't ask.
 
 **Windows**: run the .exe. SmartScreen may warn that the publisher is unknown. Click **More info → Run anyway**.
 
-**First run**: a short tutorial opens by itself. It explains the control window, then walks through the settings so you can set them up as you go. Skip it at any time, and run it again with the **Tutorial** button at the bottom of the window. Until a Deepgram key is saved, Settings also opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT, MSG or Korean (KLB), add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
+**First run**: a short tutorial opens by itself, once, also after an update from a version without it. It explains the control window, then walks through the settings so you can set them up as you go. Skip it at any time, and run it again with the **Tutorial** button at the bottom of the window. Until a Deepgram key is saved, Settings also opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT, MSG or Korean (KLB), add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
 
 **Building the installers** (on a Mac, from this repo): `npm run dist:mac` makes both Mac .dmg files and `npm run dist:win` makes the Windows .exe. They go in `release/`. The Mac apps are ad-hoc signed but not notarized, because that needs a paid Apple Developer ID. The Windows installer is unsigned and hasn't been tested on Windows yet.
 
@@ -155,5 +156,5 @@ Read `AGENTS.md` first, whether you write the code yourself or use a coding agen
 The code is under the [MIT License](LICENSE). It does not cover these, which keep their own terms:
 
 - **Bible texts in `data/raw/`.** The World English Bible is public domain ("World English Bible" is a trademark of eBible.org). The King James Version is public domain in most countries, but the Crown holds rights in the United Kingdom.
-- **NIV, NLT, The Message and the Korean Living Bible.** They are not in this repository. The app fetches them with the user's own API.Bible key, under that license.
+- **NIV, NLT, The Message, the Korean Living Bible and any other API.Bible version.** They are not in this repository. The app fetches them with the user's own API.Bible key, under that license.
 - **Fonts.** Instrument Sans (`website/fonts/`) and the Noto fonts are under the SIL Open Font License.
