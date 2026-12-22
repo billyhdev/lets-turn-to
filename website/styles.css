@@ -714,12 +714,12 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .note-short { display: none; }
 /* Section heights can end on part of a pixel, which let the light page show through as a thin line. */
 .listen-scene { margin-top: -1px; }
-/* Phones: the bubble's pointer reaches up onto the photo, and a short AI note sits on the wall at the top right. */
+/* Phones: the bubble's pointer reaches up onto the photo, and a short, faint AI note sits at the photo's bottom right. */
 @media (max-width: 760px) {
   .scene.photo { box-shadow: none; background: var(--night); }
   .scene.photo .say-bubble { transform-origin: 36px 0; }
   .scene.photo .say-bubble::before { left: 36px; top: -34px; width: 24px; height: 35px; }
-  .opening .stage > .stage-note { top: 6px; right: 8px; left: auto; transform: none; font-size: 10px; font-weight: 600; color: #3a3226; text-shadow: none; }
+  .opening .stage > .stage-note { top: calc(100vw * 9 / 16 - 4px); right: 7px; left: auto; font-size: 8px; color: rgba(255,255,255,.5); }
   .note-long { display: none; }
   .note-short { display: inline; }
   .section[aria-labelledby="download-title"] { padding-top: 56px; }
