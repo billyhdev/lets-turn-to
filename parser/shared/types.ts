@@ -2,6 +2,9 @@ import type { VoiceCommands } from './commands';
 // Types shared by every language pack, the controller and the UI.
 // Nothing in parser/ may import Electron, Node or the DOM.
 
+/** Languages with a language pack. */
+export type Lang = 'en' | 'ko' | 'km';
+
 export type VerseRef = { book: number; chapter: number; verseStart: number; verseEnd: number };
 
 export type Token = {
@@ -49,7 +52,7 @@ export interface Counts {
 export type TranscriptWindow = Token[];
 
 export interface LanguagePack {
-  code: 'en' | 'ko';
+  code: Lang;
   keyterms: string[];
   parse(window: TranscriptWindow, ctx: ParserContext, bible: Counts): Intent[];
   formatReference(ref: VerseRef): string;

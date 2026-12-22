@@ -3,10 +3,11 @@
 // navigation, corrections, the pending slot, history and hiding.
 // No verse reaches the output without passing validation here.
 
-import type { Counts, Intent, LanguagePack, ParserContext, Token, VerseRef } from '../parser/shared/types';
+import type { Counts, Intent, Lang, LanguagePack, ParserContext, Token, VerseRef } from '../parser/shared/types';
 import { formatRef, isValidRef, sameRef } from '../parser/shared/books';
 import { tokensFromText } from '../parser/en/normalise';
 import { ko, tokensFromText as koTokensFromText } from '../parser/ko';
+import { isKhmer, km, tokensFromText as kmTokensFromText } from '../parser/km';
 import { type VoiceCommands, normaliseCommands, saidPhrase } from '../parser/shared/commands';
 import type { TranscriptEvent } from './speech/engine';
 import { type AppState, type Card, type CardText, initialState } from './state';
@@ -571,7 +572,7 @@ export class Controller {
   }
 
   /** The first built-in translation in lang, when the card does not show that language. */
-  private builtInText(lang: 'en' | 'ko', ref: VerseRef): { verse: number; text: string }[] {
+  private builtInText(lang: Lang, ref: VerseRef): { verse: number; text: string }[] {
     const t = this.bible.translations().find((x) => x.lang === lang && !this.bible.isRemote?.(x.code));
     return t ? this.bible.getVerses(t.code, ref) : [];
   }
@@ -703,9 +704,11 @@ export class Controller {
 
   /** Manual typed lookup: same parser, Enter sends straight to live. */
   lookup(text: string): boolean {
-    const intents = HANGUL.test(text)
-      ? ko.parse(koTokensFromText(text), this.parserContext(), this.bible)
-      : this.pack.parse(tokensFromText(text), this.parserContext(), this.bible);
+    const intents = isKhmer(text)
+      ? km.parse(kmTokensFromText(text), this.parserContext(), this.bible)
+      : HANGUL.test(text)
+        ? ko.parse(koTokensFromText(text), this.parserContext(), this.bible)
+        : this.pack.parse(tokensFromText(text), this.parserContext(), this.bible);
     for (const i of intents) {
       if (i.kind === 'context') {
         this.ctx = { book: i.book, chapter: i.chapter, lastVerse: null };
@@ -943,7 +946,7 @@ function remoteText(code: string, lang: 'en' | 'ko', r: RemoteCardText): CardTex
 }
 
 /** The text a reader in lang is expected to read aloud: the first one in that language that has arrived. */
-function readingText(card: Card, lang: 'en' | 'ko'): { verse: number; text: string }[] | null {
+function readingText(card: Card, lang: Lang): { verse: number; text: string }[] | null {
   const ready = card.texts.filter((t) => !t.loading);
   return ready.find((t) => t.lang === lang)?.verses ?? null;
 }
