@@ -20,11 +20,10 @@
     <a class="brand" href="/"><img src="/icon.svg" alt="">Speech to Verse</a>
     <nav aria-label="Main">
       <a class="more" href="/#how">How it works</a>
-      <a class="more" href="/#setup">Setup</a>
-      <a class="more" href="/#privacy">Privacy</a>
-      <a href="/#give">Donate</a>
+      <a class="more" href="/features">Features</a>
       <a class="more" href="/releases">Releases</a>
       <a href="/#download">Download</a>
+      <a class="nav-give" href="/#give"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Donate</a>
     </nav>
   </div>
 </header>
@@ -32,13 +31,14 @@
 <main class="doc" id="main">
   <div class="reading">
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated 20 December 2026</p>
+    <p class="updated">Last updated 22 December 2026</p>
 
     <div class="toc"><b>On this page</b>
       <ul>
         <li><a href="#short">The short version</a></li>
         <li><a href="#audio">Audio and speech recognition (Deepgram)</a></li>
         <li><a href="#bible">Bible verses (API.Bible)</a></li>
+        <li><a href="#updates">Checking for a new version (GitHub)</a></li>
         <li><a href="#local">What is stored on your computer</a></li>
         <li><a href="#church">Your church’s responsibilities</a></li>
         <li><a href="#website">This website</a></li>
@@ -53,7 +53,8 @@
     <ul>
       <li>Speech to Verse has <b>no accounts, no analytics, no advertising and no server run by us</b>. We, the developers, never receive your audio, transcripts, keys, settings or usage.</li>
       <li>While the app is listening, microphone audio is streamed to <b>Deepgram</b> under your church’s own Deepgram account so it can be turned into text.</li>
-      <li>If you turn on NIV, NLT or The Message, the app fetches those verses from <b>API.Bible</b> under your own API.Bible key and reports each verse shown, as API.Bible’s licence requires.</li>
+      <li>If you turn on NIV, NLT, The Message or (from version 0.3.0) the Korean Living Bible, the app fetches those verses from <b>API.Bible</b> under your own API.Bible key and reports each verse shown, as API.Bible’s licence requires.</li>
+      <li>From version 0.3.0, the app asks GitHub once a day whether a newer version is out. You can turn this off.</li>
       <li>Everything else stays on the computer the app is installed on.</li>
     </ul>
     <p>In this policy “we” means the developers of Speech to Verse, and “you” means the church or person who installs and runs it. Because the app talks to Deepgram and API.Bible using <i>your</i> accounts, you have the relationship with those services, and their terms and privacy policies apply to what they receive.</p>
@@ -69,14 +70,17 @@
     </ul>
 
     <h2 id="bible">Bible verses (API.Bible)</h2>
-    <p>The World English Bible, the King James Version and 개역한글 are built into the app and are looked up on your computer. Nothing is sent when you show them.</p>
-    <p>If you add an API.Bible key and choose NIV, NLT or The Message:</p>
+    <p>The World English Bible and the King James Version are built into the app and are looked up on your computer, as is 개역한글 in version 0.2.0 and earlier. Nothing is sent when you show them.</p>
+    <p>If you add an API.Bible key and choose NIV, NLT, The Message or, from version 0.3.0, the Korean Living Bible:</p>
     <ul>
       <li>The app requests the passage from API.Bible (<code>rest.api.bible</code>) using your key. The request contains the translation and the reference.</li>
       <li>Each time a copyrighted verse is shown, the app sends a usage report to API.Bible’s Fair Use Management System (<code>fums.api.bible</code>), as API.Bible requires. The report contains a token for the passage, a random id created on your computer when the app is first set up, and a random id for each session. It contains nothing else about you or your church.</li>
       <li>Fetched passages are cached on your computer, encrypted, for at most 30 days, and cleared when you remove or change the key.</li>
     </ul>
     <p>API.Bible’s <a href="https://api.bible/terms-and-conditions" target="_blank" rel="noopener">terms</a> and privacy policy apply to these requests.</p>
+
+    <h2 id="updates">Checking for a new version (GitHub)</h2>
+    <p>From version 0.3.0, the app asks GitHub (<code>api.github.com</code>) once a day, and shortly after it starts, whether a newer version is out. The request contains nothing about you, your church or how you use the app. Like any website, GitHub sees your IP address; see <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub’s privacy statement</a>. The app only tells you about the new version. It never downloads or installs one by itself. You can turn this off in Settings, under Advanced.</p>
 
     <h2 id="local">What is stored on your computer</h2>
     <table>
@@ -101,6 +105,8 @@
     <h2 id="website">This website</h2>
     <p>This website is a set of static pages hosted on <a href="https://vercel.com" target="_blank" rel="noopener">Vercel</a>. It uses no cookies, no analytics and no tracking scripts. Like any web host, Vercel processes your IP address and basic request information to deliver the pages and protect against abuse; see <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">Vercel’s privacy policy</a>. Installer downloads are served by the host named in the download link, under its own policy.</p>
 
+    <p>If you email us, we receive your email address and whatever you write. We use it only to reply and to fix the problem you describe. The form on the Contact page opens your own email app; the website itself sends and stores nothing.</p>
+
     <h2 id="donations">Donations</h2>
     <p>The Donate button takes you to a third-party payment provider. That provider collects and processes your payment details under its own privacy policy. We receive the information the provider shares with recipients, which normally includes your name, email address, amount and any message you add. We use it only to keep records and, if you want, to thank you. We don’t sell it or use it for marketing.</p>
 
@@ -108,7 +114,7 @@
     <p>The app is meant to be installed and run by adults on behalf of a church. Children’s voices may be picked up if they speak near the microphone; the guidance in “Your church’s responsibilities” applies to them too, and some laws give children’s data extra protection.</p>
 
     <h2 id="rights">Your choices and rights</h2>
-    <p>Because we don’t receive the app’s data, we can’t access, correct or delete it for you. You control it on your computer, and you can ask Deepgram or API.Bible about what they hold. For donation records we hold, contact us and we will help with access or deletion where the law allows.</p>
+    <p>Because we don’t receive the app’s data, we can’t access, correct or delete it for you. You control it on your computer, and you can ask Deepgram or API.Bible about what they hold. For donation records we hold, or emails you have sent us, <span data-contact>contact us</span> and we will help with access or deletion where the law allows.</p>
 
     <h2 id="changes">Changes and contact</h2>
     <p>If a future version changes what leaves your computer, we will update this page and the release notes before that version is offered for download. Questions: <span data-contact>contact us</span>.</p>
@@ -124,7 +130,7 @@
       </div>
       <div>
         <h4>Get started</h4>
-        <ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#setup">Setup</a></li><li><a href="/#how">How it works</a></li></ul>
+        <ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#setup">Setup</a></li><li><a href="/#how">How it works</a></li><li><a href="/features">Features</a></li></ul>
       </div>
       <div>
         <h4>Policies</h4>

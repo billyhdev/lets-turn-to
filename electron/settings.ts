@@ -55,6 +55,8 @@ export type Settings = {
   schedule: ScheduleSlot[];
   scheduleEnabled: boolean; // off: the schedule never starts or stops listening
   openAtLogin: boolean;
+  /** Ask GitHub once a day whether a newer version is out. Nothing is downloaded or installed. */
+  checkForUpdates: boolean;
   overlayWindowType: 'default' | 'panel'; // spike variant for full-screen layering
   numerals: boolean;
   /** Let Deepgram use the audio to improve its models. Off by default: every connection sends mip_opt_out=true. */
@@ -65,17 +67,19 @@ export type Settings = {
    * interpreter on the same audio (two recognisers at once, so about twice the Deepgram cost).
    */
   serviceLanguage: ServiceLanguage;
-  /** NIV, NLT, MSG etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
+  /** NIV, NLT, MSG, KLB etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
   apiBibleTranslations: RemoteTranslation[];
   /** Anonymous id for API.Bible usage reporting (FUMS). Random, not tied to any person. */
   fumsDeviceId: string | null;
+  /** The tutorial opens by itself until it is finished or skipped. Set on a new install only, never on an update. */
+  tutorialPending: boolean;
 };
 
 export const defaultSettings = (): Settings => ({
   inputDeviceId: null,
   outputDisplay: null,
   translation: 'WEB',
-  secondary: 'KRV',
+  secondary: null,
   displayTranslations: null,
   mode: 'auto',
   fontSize: 56,
@@ -104,6 +108,7 @@ export const defaultSettings = (): Settings => ({
   schedule: [{ day: 0, start: '09:30', end: '12:30' }],
   scheduleEnabled: false,
   openAtLogin: true,
+  checkForUpdates: true,
   overlayWindowType: 'default',
   numerals: false,
   shareAudioForTraining: false,
@@ -111,6 +116,7 @@ export const defaultSettings = (): Settings => ({
   serviceLanguage: 'en',
   apiBibleTranslations: [],
   fumsDeviceId: null,
+  tutorialPending: false,
 });
 
 type Stored = Settings & { deepgramKeyEnc?: string; apiBibleKeyEnc?: string };

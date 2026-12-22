@@ -84,7 +84,7 @@ const pending = () => (c.state.pending ? formatRef(c.state.pending.ref) : null);
 beforeEach(() => {
   clock = new FakeClock();
   audioMs = 0;
-  c = new Controller({ bible, pack: en, clock, dismissPhrases: ['back to the slides'] });
+  c = new Controller({ bible, pack: en, clock, dismissPhrases: ['back to the slides'], initial: { translations: ['WEB', 'KRV'] } });
 });
 
 describe('auto mode', () => {
@@ -559,6 +559,15 @@ describe('Korean speech', () => {
     expect(live()).toBeNull();
   });
 
+  it('times the verse by the text on screen when there is no Korean text to follow', () => {
+    const english: BibleSource = { ...bible, translations: () => [{ code: 'WEB', name: 'World English Bible', lang: 'en' }] };
+    c = new Controller({ bible: english, pack: en, clock });
+    c.setStreams([{ id: 'ko', pack: ko }]);
+    say('요한복음 3장 16절', { stream: 'ko' });
+    clock.advance(DEFAULT_HIDE_TIMING.minMs);
+    expect(live()).toBe('John 3:16'); // 25 words need longer than the shortest time
+  });
+
   it('typed Korean lookups work in any mode', () => {
     expect(c.lookup('요 3:16')).toBe(true);
     expect(live()).toBe('John 3:16');
@@ -633,6 +642,20 @@ describe('Korean sermon with an English interpreter', () => {
     say('하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라', { stream: 'ko' });
     clock.advance(READ_DONE_HOLD_MS + 1_000);
     expect(live()).toBe('John 3:16'); // the interpreter has not read it yet
+    say('for god so loved the world that he gave his one and only son', { stream: 'en' });
+    say('that whoever believes in him should not perish but have eternal life', { stream: 'en' });
+    clock.advance(READ_DONE_HOLD_MS);
+    expect(live()).toBeNull();
+  });
+
+  it('hides once the interpreter has read it when there is no Korean text to follow', () => {
+    const english: BibleSource = { ...bible, translations: () => [{ code: 'WEB', name: 'World English Bible', lang: 'en' }] };
+    c = new Controller({ bible: english, pack: en, clock });
+    c.setStreams([
+      { id: 'ko', pack: ko },
+      { id: 'en', pack: en },
+    ]);
+    say('요한복음 3장 16절', { stream: 'ko' });
     say('for god so loved the world that he gave his one and only son', { stream: 'en' });
     say('that whoever believes in him should not perish but have eternal life', { stream: 'en' });
     clock.advance(READ_DONE_HOLD_MS);

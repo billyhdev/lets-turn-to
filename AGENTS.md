@@ -80,7 +80,7 @@ Keep these true:
 - Keep `contextIsolation` on, and keep the list of allowed sites in the `openExternal` handler short.
 - `shareAudioForTraining` stays off by default, and Deepgram connections send the opt-out unless the user turns it on.
 - Don't add analytics, or send data anywhere new, without agreement in an issue first. Any change to what leaves the computer must also update `website/privacy.html`.
-- NIV, NLT and The Message are licensed. Never commit their text, including in tests. Keep the 25-verse limit, the copyright notice, the 30-day cache limit and the usage reporting.
+- NIV, NLT, The Message and every Korean translation are licensed. They come only from API.Bible, with the user's own key. Never commit their text, including in tests. Keep the 25-verse limit, the copyright notice, the 30-day cache limit and the usage reporting.
 - Never edit, paraphrase or generate Bible text.
 
 ## Pull requests

@@ -103,6 +103,17 @@ describe('choosing the key’s Bibles', () => {
   });
 });
 
+describe('choosing the key’s Korean Bible', () => {
+  it('takes the Korean Living Bible, and only from the Korean ones', () => {
+    const picked = pickWanted([
+      { id: 'a', abbreviation: 'KLB', name: 'Kalam Living Bible', language: { id: 'eng' } },
+      { id: 'b', abbreviation: 'KOKLB', name: 'Korean Living Bible 1985', language: { id: 'kor' } },
+      { id: 'c', abbreviation: 'NIV', name: 'Not the English one', language: { id: 'kor' } },
+    ]);
+    expect(picked.map((p) => [p.code, p.bible.id])).toEqual([['KLB', 'b']]);
+  });
+});
+
 describe('notices', () => {
   it('turns API HTML into plain text', () => {
     expect(htmlToText('<p>Copyright &copy; 2011 by <b>Biblica, Inc.&reg;</b></p>')).toBe('Copyright © 2011 by Biblica, Inc.®');

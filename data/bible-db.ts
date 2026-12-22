@@ -7,7 +7,7 @@ import { BOOKS, CHAPTER_COUNTS } from '../parser/shared/books';
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS translation (
   id        INTEGER PRIMARY KEY,
-  code      TEXT NOT NULL UNIQUE,     -- 'WEB', 'KJV', 'KRV'
+  code      TEXT NOT NULL UNIQUE,     -- 'WEB', 'KJV'
   name      TEXT NOT NULL,
   lang      TEXT NOT NULL,            -- 'en' | 'ko'
   licence   TEXT NOT NULL,
