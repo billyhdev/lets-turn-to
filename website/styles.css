@@ -525,7 +525,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .scene.photo { aspect-ratio: 16 / 9; background: #d9cdb8; }
 .scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
 .scene.photo .screen { left: 0; top: 0; width: 1100px; height: 600px; overflow: visible; background: none; box-shadow: none; border-radius: 0; transform-origin: 0 0; transform: scale(var(--k, .77)) matrix3d(0.76716062,0.0091540617,0,1.8265383e-05,0.0063301265,0.76275281,0,1.9676428e-06,0,0,1,0,673,95,0,1); mix-blend-mode: screen; }
-.scene.photo .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 45%, rgba(255,246,230,.07), rgba(255,246,230,.02) 70%, transparent); opacity: 0; animation: screen-in .3s ease-out 1.15s forwards; }
+.scene.photo .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 72% at 50% 47%, rgba(255,240,214,.25), rgba(255,240,214,.16) 42%, rgba(255,240,214,.06) 68%, transparent 84%); opacity: 0; animation: screen-in .3s ease-out 1.15s forwards; }
 .scene.photo .say-bubble { left: 1.5%; top: 72%; width: min(30%, 340px); transform-origin: 0 100%; animation: bubble-in .35s cubic-bezier(.2,.8,.2,1) both; }
 /* Hero animations wait until the photo is on screen (site.js adds .wait, then removes it). */
 .scene.wait *, .scene.wait *::before { animation-play-state: paused !important; }
@@ -540,8 +540,9 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
    drawn at 600 px tall, so every size is the app's 1080p size × 0.5556. */
 @font-face { font-family: "STV Verse Serif"; src: url(/fonts/noto-serif-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "STV Verse Sans KR"; src: url(/fonts/noto-sans-kr-ref.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+/* Projected light: warm, a little see-through and soft at the edges (shadows, not a blur filter; see @keyframes word). */
 .app-out { position: absolute; inset: 0; opacity: 0; animation: screen-in .25s linear 1.15s forwards; }
-.app-out .out-card { position: absolute; inset: 36px 88px; display: flex; flex-direction: column; justify-content: center; color: #fff; text-align: center; line-height: 1.35; font-size: 31px; text-shadow: 0 0 12px rgba(255,244,225,.3); }
+.app-out .out-card { position: absolute; inset: 36px 88px; display: flex; flex-direction: column; justify-content: center; color: rgba(255,246,230,.8); text-align: center; line-height: 1.35; font-size: 31px; text-shadow: 0 0 1.5px rgba(255,246,230,.6), 0 0 9px rgba(255,238,210,.32), 0 0 34px rgba(255,238,210,.3); }
 .app-out .text { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
 .app-out .reference { margin-top: .8em; font-family: "STV Verse Sans KR", "Noto Sans KR", sans-serif; font-weight: 500; font-size: .55em; opacity: .9; }
 .app-out .reference .translations { display: block; font-size: .6em; font-weight: 400; opacity: .7; margin-top: .2em; }
