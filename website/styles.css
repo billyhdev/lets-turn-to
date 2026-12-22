@@ -455,29 +455,13 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 
 /* Hero: the sanctuary seen from the pews */
 .scene { position: relative; aspect-ratio: 16 / 9; border-radius: 14px 14px 0 0; overflow: hidden; container-type: inline-size; background: #15110d; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
-.scene .room, .scene .pews { position: absolute; inset: 0; width: 100%; height: 100%; }
-.scene .pews { z-index: 3; pointer-events: none; }
 .scene .screen { position: absolute; left: 39.25%; top: 6.44%; width: 56.5%; height: 57.67%; z-index: 2; overflow: hidden; border-radius: 3px; box-shadow: 0 0 6cqw rgba(159,180,216,.18); }
-.scene .screen .slide { position: absolute; inset: 0; background: radial-gradient(90% 120% at 85% 10%, #c98a4a 0%, #6e5a4a 35%, #2f3540 75%); }
-.scene .screen .slide span { position: absolute; left: 5%; top: 7%; font-size: 1.5cqw; color: #fff; font-weight: 600; }
-.scene .screen .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.64); }
-.scene .screen .card { position: absolute; left: 7%; right: 7%; top: 50%; transform: translateY(-50%); text-align: center; color: #fff; opacity: 0; animation: screen-in .6s ease-out 2.5s forwards; }
-.scene .card .ref { font-size: 1.15cqw; margin-bottom: .9em; }
-.scene .card .en { font-size: 2.05cqw; line-height: 1.36; }
-.scene .card .ko { font-size: 1.7cqw; }
-.scene .pastor .mouth { transform-box: fill-box; transform-origin: center; animation: talk 2.4s steps(1) 1; }
-.scene .pastor .head { transform-box: fill-box; transform-origin: 50% 100%; animation: nod 3.2s ease-in-out infinite; }
-.scene .pastor .arm { transform-box: fill-box; transform-origin: 0% 30%; animation: gesture 3.2s ease-in-out infinite; }
 .scene .say-bubble { position: absolute; z-index: 4; left: 4%; top: 6%; width: min(34%, 380px); margin: 0; }
 @keyframes screen-in { from { opacity: 0 } to { opacity: 1 } }
-@media (prefers-reduced-motion: reduce) { .scene *, .scene .screen .card { animation: none !important; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } .scene .app-out, .scene .screen::before { opacity: 1; } }
 @media (max-width: 760px) {
   .scene { overflow: visible; margin-bottom: 118px; border-radius: 10px; }
-  .scene .room, .scene .pews { border-radius: 10px; }
-  .scene .card .ko { display: none; }
-  .scene .card .en { font-size: 2.6cqw; }
-  .scene .card .ref { font-size: 1.8cqw; }
-  .scene .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; border-radius: 4px 18px 18px 18px; }
+          .scene .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; border-radius: 4px 18px 18px 18px; }
   .scene .say-bubble::before { top: -9px; bottom: auto; left: 22%; clip-path: polygon(0 100%, 0 0, 100% 100%); }
   .scene .say-bubble .words { font-size: 15px; }
 }
@@ -506,15 +490,23 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .scene.photo .screen { left: 0; top: 0; width: 1100px; height: 600px; overflow: visible; background: none; box-shadow: none; border-radius: 0; transform-origin: 0 0; transform: scale(var(--k, .77)) matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); mix-blend-mode: screen; }
 .scene.photo .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 45%, rgba(255,246,230,.07), rgba(255,246,230,.02) 70%, transparent); opacity: 0; animation: screen-in .6s ease-out 2.5s forwards; }
-.scene.photo .screen .card { left: 7%; right: 7%; color: #efe9dc; filter: blur(.7px); text-shadow: 0 0 14px rgba(255,240,215,.35), 0 0 2px rgba(255,240,215,.4); }
-.scene.photo .card .ref { font-size: 26px; margin-bottom: .9em; color: #e6c48a; }
-.scene.photo .card .en { font-size: 46px; line-height: 1.36; margin-bottom: .6em; }
-.scene.photo .card .ko { font-size: 37px; color: #e2dccf; }
 .scene.photo .say-bubble { left: 1.5%; top: 72%; width: min(30%, 340px); }
 @media (max-width: 760px) {
-  .scene.photo .card .en { font-size: 58px; }
-  .scene.photo .card .ref { font-size: 36px; }
-  .scene.photo .screen .card { left: 4%; right: 4%; filter: none; }
-  .scene.photo .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; }
+        .scene.photo .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; }
   .scene.photo .say-bubble::before { left: 32%; }
 }
+
+/* The verse on the hero photo uses the app's own projector layout (ui/output/styles.css),
+   drawn at 600 px tall, so every size is the app's 1080p size × 0.5556. */
+@font-face { font-family: "STV Verse Serif"; src: url(/fonts/noto-serif-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "STV Verse Serif KR"; src: url(/fonts/noto-serif-kr-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "STV Verse Sans KR"; src: url(/fonts/noto-sans-kr-ref.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+.app-out { position: absolute; inset: 0; opacity: 0; animation: screen-in .25s linear 2.5s forwards; }
+.app-out .out-card { position: absolute; inset: 36px 88px; display: flex; flex-direction: column; justify-content: center; color: #fff; text-align: center; line-height: 1.35; font-size: 31px; filter: blur(.6px); text-shadow: 0 0 12px rgba(255,244,225,.3); }
+.app-out .text { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
+.app-out .text.ko { font-family: "STV Verse Serif KR", "Noto Serif KR", "AppleMyungjo", serif; word-break: keep-all; line-height: 1.5; }
+.app-out hr { border: 0; border-top: 1px solid rgba(255,255,255,.35); width: 30%; margin: .6em auto; }
+.app-out .reference { margin-top: .8em; font-family: "STV Verse Sans KR", "Noto Sans KR", sans-serif; font-weight: 500; font-size: .55em; opacity: .9; }
+.app-out .reference .ko { word-break: keep-all; }
+.app-out .reference .translations { display: block; font-size: .6em; font-weight: 400; opacity: .7; margin-top: .2em; }
+@media (prefers-reduced-motion: reduce) { .app-out { animation: none; opacity: 1; } }
