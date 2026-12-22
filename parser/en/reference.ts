@@ -21,6 +21,20 @@ const NAV_PHRASES: { words: string[]; action: 'next' | 'previous' }[] = [
 /** Only when the phrase ends the paused segment: 'the verse before us says' is not a command. */
 const END_OF_SEGMENT_NAV: { words: string[]; action: 'previous' }[] = [{ words: ['the', 'verse', 'before'], action: 'previous' }];
 const SINGLE_NAV: Record<string, 'next' | 'previous'> = { next: 'next', back: 'previous', previous: 'previous' };
+/**
+ * Words before a chapter that ask for all of it: "all of psalm ninety eight", "the whole of romans eight",
+ * "the entire chapter of john three". Longest first. "chapter" is left for the reference to read.
+ */
+const WHOLE_MARKERS: string[][] = [
+  ['the', 'whole', 'chapter', 'of'],
+  ['the', 'entire', 'chapter', 'of'],
+  ['whole', 'chapter', 'of'],
+  ['entire', 'chapter', 'of'],
+  ['all', 'of'],
+  ['the', 'whole', 'of'],
+  ['the', 'entire'],
+  ['the', 'whole'],
+];
 
 /** Correction must be followed by its reference within this many ms. */
 export const CORRECTION_WINDOW_MS = 4000;
@@ -178,6 +192,13 @@ function interpret(items: Item[], book: number, contextChapter: number | null = 
   return { candidates, range, endIdx: lastIdx, explicitChapter, rangeIdx };
 }
 
+/** After "all of", a reading with no verse wins: "all of psalm one nineteen" is Psalm 119, not 1:19. */
+function preferChapters(parsed: Parsed, book: number, counts: Counts): void {
+  if (parsed.range) return;
+  const chapters = parsed.candidates.filter((c) => c.verseStart === null && validCandidate(c, book, counts));
+  if (chapters.length) parsed.candidates = chapters;
+}
+
 function applyRange(c: Candidate, range: Parsed['range'], counts: Counts, book: number): Candidate | null {
   if (!range) return c;
   if (c.verseStart === null) return null;
@@ -238,6 +259,8 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
   const ctx: ParserContext = { ...ctxIn };
   const intents: Intent[] = [];
   const st: { marker: { startMs: number; endMs: number } | null } = { marker: null };
+  /** A whole-chapter marker that ended just before token \`at\`. */
+  let whole: { at: number; from: number } | null = null;
 
   const emit = (intent: Intent) => {
     let out = intent;
@@ -275,9 +298,33 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     return last.segmentClosed === true && (!next || next.segment !== last.segment);
   };
 
+  /** "all of psalm 98": every verse of the chapter, high confidence unless the book or context was unsure. */
+  const emitWhole = (book: number, chapter: number, low: boolean, from: number, endIdx: number) => {
+    const n = bible.verses(book, chapter);
+    if (n === 0) return;
+    emit({
+      kind: 'reference',
+      ref: { book, chapter, verseStart: 1, verseEnd: n },
+      confidence: low ? 'low' : 'high',
+      heardAs: heard(toks, from, endIdx),
+      startMs: toks[from]!.startMs,
+      endMs: toks[endIdx]!.endMs,
+    });
+  };
+
   let i = 0;
   while (i < toks.length) {
     const t = toks[i]!;
+    const wholeFrom: number | null = whole && whole.at === i ? whole.from : null;
+    whole = null;
+
+    // "all of", "the whole of", ...: applies only if a chapter follows straight after
+    const wm = WHOLE_MARKERS.find((m) => startsWith(toks, i, m));
+    if (wm) {
+      whole = { at: i + wm.length, from: wholeFrom ?? i };
+      i += wm.length;
+      continue;
+    }
 
     // Correction markers
     const cm = CORRECTION_MARKERS.find((m) => startsWith(toks, i, m));
@@ -311,14 +358,24 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     const bm = matchBook(toks, i);
     if (bm) {
       const j = i + bm.len;
-      const { items } = collectItems(toks, j, bm.ambiguous);
+      const { items } = collectItems(toks, j, bm.ambiguous && wholeFrom === null);
       const parsed = items.length ? interpret(items, bm.book) : null;
+      if (parsed && wholeFrom !== null) preferChapters(parsed, bm.book, bible);
       const res = parsed ? resolveCandidates(parsed, bm.book, bible) : null;
+      // "all of jude": a one-chapter book needs no chapter number
+      if (wholeFrom !== null && !res && SINGLE_CHAPTER_BOOKS.has(bm.book)) {
+        emitWhole(bm.book, 1, bm.confidence === 'low' || bm.fuzzy, wholeFrom, i + bm.len - 1);
+        i += bm.len;
+        continue;
+      }
       if (parsed && res) {
         const endTok = toks[res.endIdx]!;
         const { cand } = res;
         const low = bm.confidence === 'low' || bm.fuzzy || res.ambiguous;
-        if (cand.verseStart === null) {
+        if (cand.verseStart === null && wholeFrom !== null) {
+          // "all of" makes even a common word ("mark", "acts", "romans") a request for the chapter.
+          emitWhole(bm.book, cand.chapter, low, wholeFrom, res.endIdx);
+        } else if (cand.verseStart === null) {
           // "i told mark three times": an ambiguous book word sets context only with an explicit "chapter".
           if (!bm.ambiguous || parsed.explicitChapter) {
             emit({ kind: 'context', book: bm.book, chapter: cand.chapter, confidence: low ? 'low' : 'high', startMs: t.startMs, endMs: endTok.endMs });
@@ -340,12 +397,15 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     if (t.text === 'chapter' && ctx.book !== null) {
       const { items } = collectItems(toks, i, true);
       const parsed = items.length ? interpret(items, ctx.book) : null;
+      if (parsed && wholeFrom !== null) preferChapters(parsed, ctx.book, bible);
       const res = parsed ? resolveCandidates(parsed, ctx.book, bible) : null;
       if (parsed && res) {
         const endTok = toks[res.endIdx]!;
         const { cand } = res;
         const low = res.ambiguous || !!ctx.low;
-        if (cand.verseStart === null) {
+        if (cand.verseStart === null && wholeFrom !== null) {
+          emitWhole(ctx.book, cand.chapter, low, wholeFrom, res.endIdx);
+        } else if (cand.verseStart === null) {
           emit({ kind: 'context', book: ctx.book, chapter: cand.chapter, confidence: low ? 'low' : 'high', startMs: t.startMs, endMs: endTok.endMs });
         } else {
           const span = cand.verseEnd! - cand.verseStart + 1;

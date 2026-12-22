@@ -367,3 +367,20 @@ John 3:16 live	the verse before us says	nothing	only a command when it ends the 
 John 3:16 live	the verse before	John 3:15	
 none	i told mark three times	nothing	ambiguous book word: bare chapter is not context
 none	mark chapter three	context Mark 3	explicit "chapter" still sets context
+# --- whole chapter ---
+none	all of psalm ninety eight	Psalms 98:1-9 high	whole chapter
+none	all of psalm 98	Psalms 98:1-9 high	
+none	let's read all of romans eight	Romans 8:1-39 high	long chapters stay high when asked for whole
+none	the whole of john chapter three	John 3:1-36 high	
+none	the entire chapter of first corinthians thirteen	1 Corinthians 13:1-13 high	
+none	the whole chapter of psalm one hundred	Psalms 100:1-5 high	
+none	all of psalm one nineteen	Psalms 119:1-176 high	not 1:19
+none	all of jude	Jude 1:1-25 high	one-chapter book
+Psalms 23	all of chapter twenty four	Psalms 24:1-10 high	context book
+none	all of mark three	Mark 3:1-35 high	"all of" outweighs a common book word
+none	all of acts chapter two	Acts 2:1-47 high	
+none	all of habakuk three	Habakkuk 3:1-19 low	misheard book stays low
+none	no i meant all of psalm ninety eight	correction Psalms 98:1-9	
+none	all of romans eight twenty eight	Romans 8:28 high	a verse wins over "all of"
+none	all of us need grace	nothing	
+none	all of psalm two hundred	nothing	no such chapter

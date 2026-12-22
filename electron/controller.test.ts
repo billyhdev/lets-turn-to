@@ -92,6 +92,17 @@ describe('auto mode', () => {
     expect(c.state.live!.label.ko).toBe('요한복음 3:16');
   });
 
+  it('shows a whole chapter for "all of"', () => {
+    say('all of psalm ninety eight');
+    expect(live()).toBe('Psalms 98:1-9');
+    expect(c.state.live!.texts[0]!.verses).toHaveLength(9);
+  });
+
+  it('shows a long whole chapter straight away; it is paged on the projector', () => {
+    say('let us read all of romans chapter eight');
+    expect(live()).toBe('Romans 8:1-39');
+  });
+
   it('sends low confidence to pending', () => {
     say('habakuk two four');
     expect(live()).toBeNull();
