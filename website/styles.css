@@ -536,5 +536,10 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
   .hero-copy .button.outline-light:hover { border-color: #1b1813; background: rgba(27,24,19,.06); }
   .opening .hero-copy .meta { color: #5b5446; font-size: clamp(13px, 1vw, 16px); }
   .opening .hero-copy .meta a { color: #1b1813; }
-  .scene.photo .say-bubble { left: 4.5vw; top: 60%; }
+  .scene.photo .say-bubble { left: 4.5vw; top: 47%; }
+}
+
+/* Below 1100 px the headline sits above the photo, so the earlier, centred photo is used (see the <picture> sources). */
+@media (max-width: 1099px) {
+  .scene.photo .screen { transform: scale(var(--k,.77)) matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); }
 }
