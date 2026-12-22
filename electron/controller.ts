@@ -515,7 +515,7 @@ export class Controller {
         }
         const cached = this.bible.remoteCached?.(code, ref);
         // API.Bible translations may leave out a verse (with a footnote) or join verses: show what they give.
-        if (cached && cached.verses.length > 0) texts.push(remoteText(code, cached));
+        if (cached && cached.verses.length > 0) texts.push(remoteText(code, info?.lang ?? 'en', cached));
         else {
           // Shown once the text arrives (fillRemote); the projector waits until then.
           texts.push({ lang: info?.lang ?? 'en', translation: code, translationName: code, verses: [], loading: true });
@@ -556,7 +556,7 @@ export class Controller {
     this.armHideTimer();
   }
 
-  /** Read-along for each language being listened to, from the live card (or the built-in Korean text). */
+  /** Read-along for each language being listened to, from the live card or a built-in text. */
   private rebuildReadAlongs(): void {
     this.readAlongs.clear();
     const live = this.state.live;
@@ -565,7 +565,8 @@ export class Controller {
       const lang = st.pack.code;
       if (this.readAlongs.has(lang)) continue;
       const verses = readingText(live, lang) ?? this.builtInText(lang, live.ref);
-      this.readAlongs.set(lang, new ReadAlong(verses));
+      // No text in that language (Korean without API.Bible): nothing to follow, and nothing to wait for.
+      if (verses.length) this.readAlongs.set(lang, new ReadAlong(verses));
     }
   }
 
@@ -576,14 +577,18 @@ export class Controller {
   }
 
   private readLength(): number {
-    return Math.max(0, ...[...this.readAlongs.values()].map((r) => r.length));
+    const followed = [...this.readAlongs.values()].map((r) => r.length);
+    if (followed.length) return Math.max(...followed);
+    // Nobody can be followed: time it by what is on screen.
+    return Math.max(0, ...(this.state.live?.texts ?? []).map((t) => new ReadAlong(t.verses).length));
   }
 
   // ---------------------------------------------------------------- API.Bible text
 
   /**
    * API.Bible text arrived (or failed) for cards waiting on it. On failure, or if verses are missing,
-   * the text is replaced by a built-in English translation not already on the card, or left off.
+   * an English text is replaced by a built-in English translation not already on the card, or left off.
+   * A Korean text is left off, or replaced by English if it was the only one.
    */
   fillRemote(translation: string, ref: VerseRef, result: RemoteCardText | { error: string }): void {
     const want = ref.verseEnd - ref.verseStart + 1;
@@ -594,8 +599,11 @@ export class Controller {
     if (liveAt < 0 && pendingAt < 0) return;
 
     const ok = !('error' in result) && result.verses.length > 0;
+    const lang = this.bible.translations().find((t) => t.code === translation)?.lang ?? 'en';
     const replacement = (card: Card): CardText | null => {
-      if (ok) return remoteText(translation, result as RemoteCardText);
+      if (ok) return remoteText(translation, lang, result as RemoteCardText);
+      // No built-in Korean: leave it off rather than add a second English text, unless nothing else is on the card.
+      if (lang === 'ko' && card.texts.length > 1) return null;
       const fallback = this.bible
         .translations()
         .find((t) => t.lang === 'en' && !this.bible.isRemote?.(t.code) && !card.texts.some((x) => x.translation === t.code));
@@ -613,7 +621,7 @@ export class Controller {
       const why = 'error' in result ? result.error : `${translation} has no text for part of ${formatRef(ref)}`;
       const sample = this.state.live && liveAt >= 0 ? this.state.live : this.state.pending!;
       const t = replacement(sample);
-      this.notice(`Could not show ${translation} for ${formatRef(ref)}: ${why}.${t ? ` Showing ${t.translationName} instead.` : ''}`);
+      this.notice(`Could not show ${translation} for ${formatRef(ref)}: ${why}.${t ? ` Showing ${t.translationName} instead.` : ' Left off the screen.'}`);
     }
 
     const live = this.state.live;
@@ -922,9 +930,9 @@ export type RemoteCardText = {
   fumsToken: string;
 };
 
-function remoteText(code: string, r: RemoteCardText): CardText {
+function remoteText(code: string, lang: 'en' | 'ko', r: RemoteCardText): CardText {
   return {
-    lang: 'en',
+    lang,
     translation: code,
     translationName: code, // the abbreviation goes with every verse
     verses: r.verses,

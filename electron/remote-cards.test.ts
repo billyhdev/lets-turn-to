@@ -139,3 +139,44 @@ describe('on-screen order', () => {
     expect(codes()).toEqual(['KRV', 'WEB']);
   });
 });
+
+describe('Korean from API.Bible, with none built in', () => {
+  const klb: BibleSource = {
+    ...bible,
+    translations: () => [
+      { code: 'WEB', name: 'World English Bible', lang: 'en' },
+      { code: 'KJV', name: 'King James Version', lang: 'en' },
+      { code: 'KLB', name: 'KLB (Korean Living Bible)', lang: 'ko' },
+    ],
+    getVerses: (tr, ref) => (tr === 'KLB' ? [] : bible.getVerses(tr, ref)),
+    isRemote: (tr) => tr === 'KLB',
+  };
+  const start = (translations: string[]) =>
+    (c = new Controller({ bible: klb, pack: en, clock, onNeedRemote: (code, ref) => asked.push({ code, ref }), initial: { translations } }));
+
+  it('shows it as Korean, in its place', () => {
+    start(['WEB', 'KLB']);
+    c.lookup('john 3:16');
+    const { ref } = asked[0]!;
+    c.fillRemote('KLB', ref, niv(ref));
+    expect(live()!.texts.map((t) => [t.translation, t.lang])).toEqual([
+      ['WEB', 'en'],
+      ['KLB', 'ko'],
+    ]);
+  });
+
+  it('is left off when it fails, not replaced by a second English text', () => {
+    start(['WEB', 'KLB']);
+    c.lookup('john 3:16');
+    c.fillRemote('KLB', asked[0]!.ref, { error: 'API.Bible could not be reached' });
+    expect(codes()).toEqual(['WEB']);
+    expect(c.state.notices.at(-1)).toMatch(/Could not show KLB.*Left off the screen/);
+  });
+
+  it('falls back to English when it was the only text', () => {
+    start(['KLB']);
+    c.lookup('john 3:16');
+    c.fillRemote('KLB', asked[0]!.ref, { error: 'API.Bible could not be reached' });
+    expect(codes()).toEqual(['WEB']);
+  });
+});

@@ -28,7 +28,7 @@ export class CompositeBible implements BibleSource {
     const remote = this.remote
       .list()
       .filter((t) => !taken.has(t.code))
-      .map((t) => ({ code: t.code, name: `${t.code} (${t.name})`, lang: 'en' as const, remote: true }));
+      .map((t) => ({ code: t.code, name: `${t.code} (${t.name})`, lang: t.lang ?? ('en' as const), remote: true }));
     return [...local, ...remote];
   }
 
