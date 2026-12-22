@@ -656,9 +656,6 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .two-lang { font-size: .78em; text-wrap: balance; }
 .two-lang hr { width: 30%; margin: .7em auto; border: 0; border-top: 2px solid rgba(255,255,255,.35); }
 .room-verse .ko { font-family: "Noto Serif KR", "Apple SD Gothic Neo", "Malgun Gothic", serif; word-break: keep-all; }
-.ko-rest { display: flex; justify-content: center; gap: .5em; margin-top: .45em; }
-.ko-rest i { width: 3.4em; height: .62em; border-radius: .2em; background: rgba(255,255,255,.3); }
-.ko-rest i:nth-child(even) { width: 2.2em; }
 .room-verse p:not(.ko) { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
 .room-verse .reference { margin-top: .8em; font-weight: 500; font-size: .58em; }
 .room-verse .ko { margin: 0; }
