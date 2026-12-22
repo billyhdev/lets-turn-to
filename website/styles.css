@@ -490,7 +490,7 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .scene.photo .screen { left: 0; top: 0; width: 1100px; height: 600px; overflow: visible; background: none; box-shadow: none; border-radius: 0; transform-origin: 0 0; transform: scale(var(--k, .77)) matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); mix-blend-mode: screen; }
 .scene.photo .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 45%, rgba(255,246,230,.07), rgba(255,246,230,.02) 70%, transparent); opacity: 0; animation: screen-in .6s ease-out 2.5s forwards; }
-.scene.photo .say-bubble { left: 1.5%; top: 72%; width: min(30%, 340px); }
+.scene.photo .say-bubble { left: 1.5%; top: 63%; width: min(30%, 340px); }
 @media (max-width: 760px) {
         .scene.photo .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; }
   .scene.photo .say-bubble::before { left: 32%; }
