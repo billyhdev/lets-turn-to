@@ -29,7 +29,7 @@
   var list = document.getElementById('release-list');
   if (list) {
     var labels = { macArm: 'Mac (Apple silicon)', macIntel: 'Mac (Intel)', windows: 'Windows' };
-    (window.RELEASES || []).forEach(function (r, i) {
+    (window.RELEASES || []).forEach(function (r) {
       var art = document.createElement('article'); art.className = 'release'; art.id = 'v' + r.version;
       var head = document.createElement('div'); head.className = 'release-head';
       var h = document.createElement('h2'); h.textContent = 'Version ' + r.version; head.appendChild(h);
