@@ -32,17 +32,20 @@ export function App() {
   const [replacesPending, setReplacesPending] = useState(false);
   const lookupRef = useRef<HTMLInputElement>(null);
 
-  // A new install starts with the tutorial. After that, with no speech key yet, open Settings at Setup.
+  // The first launch with a tutorial starts with it. After that, with no speech key yet, open Settings at Setup.
   useEffect(() => {
-    void window.stv.getSettings().then((x) => {
-      if (x.tutorialPending) setTutorialStep(0);
+    void (async () => {
+      const x = await window.stv.getSettings();
+      await window.stv.keysOpened().catch(() => {}); // not underneath the password prompt
+      if (!x.tutorialSeen) setTutorialStep(0);
       else if (!x.hasKey) setSettingsOpen(true);
-    });
+    })();
   }, []);
 
-  const closeTutorial = useCallback(() => {
+  /** Esc only closes it (seen = false): a stray key press must not hide it for good. Skip and Finish do. */
+  const closeTutorial = useCallback((seen: boolean) => {
     setTutorialStep(null);
-    void window.stv.setSettings({ tutorialPending: false });
+    if (seen) void window.stv.setSettings({ tutorialSeen: true });
     void window.stv.getSettings().then((x) => {
       if (!x.hasKey) setSettingsOpen(true);
     });

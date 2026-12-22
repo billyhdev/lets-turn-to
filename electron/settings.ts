@@ -67,12 +67,16 @@ export type Settings = {
    * interpreter on the same audio (two recognisers at once, so about twice the Deepgram cost).
    */
   serviceLanguage: ServiceLanguage;
-  /** NIV, NLT, MSG, KLB etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
+  /** English and Korean versions found on the API.Bible key at the last check. The key itself is stored encrypted. */
   apiBibleTranslations: RemoteTranslation[];
+  /** Which rules picked that list. An older number makes the app ask API.Bible again at startup. */
+  apiBibleListVersion: number;
   /** Anonymous id for API.Bible usage reporting (FUMS). Random, not tied to any person. */
   fumsDeviceId: string | null;
-  /** The tutorial opens by itself until it is finished or skipped. Set on a new install only, never on an update. */
-  tutorialPending: boolean;
+  /** The tutorial opens by itself until it is finished or skipped, on a new install and on an update from before it existed. */
+  tutorialSeen: boolean;
+  /** The app version that last opened the saved keys. A different one may make macOS ask for the login password. */
+  keysOpenedIn: string | null;
 };
 
 export const defaultSettings = (): Settings => ({
@@ -115,8 +119,10 @@ export const defaultSettings = (): Settings => ({
   endpointingMs: 300,
   serviceLanguage: 'en',
   apiBibleTranslations: [],
+  apiBibleListVersion: 1,
   fumsDeviceId: null,
-  tutorialPending: false,
+  tutorialSeen: false,
+  keysOpenedIn: null,
 });
 
 type Stored = Settings & { deepgramKeyEnc?: string; apiBibleKeyEnc?: string };
@@ -152,7 +158,7 @@ export function hasApiKey(): boolean {
 export function setApiKey(key: string): void {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is not available on this machine.');
   const enc = safeStorage.encryptString(key.trim()).toString('base64');
-  writeFileSync(file(), JSON.stringify({ ...readStored(), deepgramKeyEnc: enc }, null, 2));
+  writeFileSync(file(), JSON.stringify({ ...readStored(), deepgramKeyEnc: enc, keysOpenedIn: app.getVersion() }, null, 2));
 }
 
 export function getApiKey(): string | null {
@@ -205,6 +211,7 @@ export function setApiBibleKey(key: string | null): void {
   } else {
     if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is not available on this machine.');
     stored.apiBibleKeyEnc = safeStorage.encryptString(key.trim()).toString('base64');
+    stored.keysOpenedIn = app.getVersion();
   }
   writeFileSync(file(), JSON.stringify(stored, null, 2));
 }

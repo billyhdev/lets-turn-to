@@ -233,6 +233,7 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 .dl.suggested { border-color: var(--amber); }
 .dl.suggested h3::after { content: none; }
 .notice { margin: 28px auto 0; max-width: 46em; padding: 16px 20px; background: #f8ecd6; border-radius: 12px; color: #4a3610; text-align: center; font-size: 16px; }
+.notice + .dl-grid { margin-top: 28px; }
 @media (max-width: 900px) { .dl-grid { grid-template-columns: 1fr; } }
 
 /* Setup strip */
@@ -338,6 +339,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .doc p, .doc li { color: var(--ink-2); }
 .doc li { margin-bottom: 8px; }
 .doc a { color: var(--ink); }
+.doc .notice { margin-bottom: 28px; text-align: left; color: #4a3610; }
 .doc table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 8px 0 16px; }
 .doc th { text-align: left; font-weight: 600; color: var(--ink-3); padding: 0 12px 10px 0; border-bottom: 1px solid var(--line); }
 .doc td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--ink-2); }

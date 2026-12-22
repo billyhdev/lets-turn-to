@@ -1,7 +1,7 @@
 // Main process: windows, menu-bar presence, display handling, and wiring.
 // All logic lives here or in modules it owns; the windows only capture audio and draw state.
 
-import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, nativeImage, protocol, safeStorage, screen } from 'electron';
+import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, nativeImage, nativeTheme, protocol, safeStorage, screen } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,10 +13,15 @@ import { Controller } from './controller';
 import { HideKeys } from './hideKeys';
 import { en } from '../parser/en';
 import { RETIRED_NOTICE, withoutRetired } from './retiredTranslations';
-import { backgroundsDir, defaultSettings, displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings, voiceCommandsFrom } from './settings';
+import { backgroundsDir, defaultSettings, displayTranslationsFrom, getApiBibleKey, getApiKey, hasApiBibleKey, hasApiKey, hideTimingFrom, loadSettings, saveSettings, type Settings, voiceCommandsFrom } from './settings';
 import { wireIpc, type Session } from './ipc';
 import { UPDATE_CHECK_EVERY_MS, findUpdate } from './updates';
 import { UsageMeter } from './usage';
+
+const APP_NAME = "Let's Turn To";
+// The app was called Speech to Verse up to 0.2.0. Its settings folder, and the Mac keychain entry that
+// unlocks the saved keys, are named after the app at startup. Changing this would lose both on update.
+app.setName('speech-to-verse');
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 const ROOT = app.getAppPath();
@@ -28,6 +33,9 @@ let controllerRef: Controller | null = null;
 let stopListening: () => void = () => {};
 let quitting = false;
 
+const API_BIBLE_LIST_VERSION = 2; // 1: only NIV, NLT, MSG and KLB. 2: every English and Korean version on the key
+const KEYS_AFTER_SHOW_MS = 1_000; // let the window draw first: the keychain prompt freezes it
+const SHOW_ANYWAY_MS = 8_000; // a slow first launch still gets a window, in the app's own colour
 const UPDATE_FIRST_CHECK_MS = 15_000; // let the app settle first
 
 function pageUrl(win: BrowserWindow, page: 'operator' | 'output'): void {
@@ -43,10 +51,20 @@ function createOperator(): BrowserWindow {
     height: 760,
     minWidth: 820,
     minHeight: 560,
-    title: 'Speech to Verse',
+    title: APP_NAME,
+    show: false, // shown once it has something to show, so nobody sees an empty white window
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#18181a' : '#f6f6f4', // --bg in ui/operator/styles.css
     // This window captures the microphone, so it must keep running at full speed while hidden.
     webPreferences: { preload: preload(), contextIsolation: true, sandbox: false, backgroundThrottling: false },
   });
+  let shown = false;
+  const showOnce = () => {
+    if (shown || win.isDestroyed()) return;
+    shown = true;
+    win.show();
+  };
+  win.once('ready-to-show', showOnce);
+  setTimeout(showOnce, SHOW_ANYWAY_MS);
   pageUrl(win, 'operator');
   win.on('close', (ev) => {
     if (quitting) return;
@@ -58,6 +76,27 @@ function createOperator(): BrowserWindow {
   });
   win.on('closed', () => (operator = null));
   return win;
+}
+
+/**
+ * Opens the saved keys once the window is up, not when a service starts: macOS may ask for the login
+ * password first, because it treats each unsigned version as a different app. Says so before it does.
+ */
+async function openSavedKeys(win: BrowserWindow): Promise<void> {
+  if (!hasApiKey() && !hasApiBibleKey()) return;
+  await new Promise((done) => setTimeout(done, KEYS_AFTER_SHOW_MS));
+  if (process.platform === 'darwin' && app.isPackaged && loadSettings().keysOpenedIn !== app.getVersion()) {
+    await dialog.showMessageBox(win, {
+      type: 'info',
+      message: 'Your Mac may ask for your password next',
+      detail:
+        'It protects the Deepgram and API.Bible keys you saved, and checks with you when the app is new or updated. Enter the password you use to log in to this Mac, then choose Always Allow. The app never sees your password.',
+      buttons: ['Continue'],
+    });
+  }
+  getApiKey();
+  getApiBibleKey();
+  saveSettings({ keysOpenedIn: app.getVersion() });
 }
 
 let askingToClose = false;
@@ -74,7 +113,7 @@ async function closeOperator(win: BrowserWindow): Promise<void> {
   const { response } = await dialog.showMessageBox(win, {
     type: 'question',
     message: 'Keep listening for verses?',
-    detail: `The app can keep listening with this window closed. To open it again, use the Speech to Verse icon in the ${where}.`,
+    detail: `The app can keep listening with this window closed. To open it again, use the ${APP_NAME} icon in the ${where}.`,
     buttons: ['Keep listening', 'Stop listening', 'Cancel'],
     defaultId: 0,
     cancelId: 2,
@@ -139,6 +178,16 @@ function serveBackgrounds(): void {
 }
 
 function main(): void {
+  app.setName(APP_NAME); // the old name has done its work by now; this one is what people see
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+      { role: 'fileMenu' },
+      { role: 'editMenu' },
+      { role: 'viewMenu' },
+      { role: 'windowMenu' },
+    ]),
+  );
   serveBackgrounds();
   if (process.platform === 'darwin') app.dock?.hide(); // menu-bar accessory: required to sit above another app's full-screen Space
 
@@ -149,7 +198,7 @@ function main(): void {
   let deviceId = settings.fumsDeviceId;
   if (!deviceId) {
     deviceId = randomUUID();
-    saveSettings({ fumsDeviceId: deviceId, tutorialPending: true }); // no id yet: the first launch on this computer
+    saveSettings({ fumsDeviceId: deviceId });
   }
   const usageFile = join(app.getPath('userData'), 'usage.json');
   const usage = new UsageMeter({
@@ -169,8 +218,8 @@ function main(): void {
       return safeStorage.encryptString(text).toString('base64');
     },
     decrypt: (blob) => safeStorage.decryptString(Buffer.from(blob, 'base64')),
-    loadTranslations: () => loadSettings().apiBibleTranslations ?? [],
-    saveTranslations: (t) => void saveSettings({ apiBibleTranslations: t }),
+    loadTranslations: () => (hasApiBibleKey() ? (loadSettings().apiBibleTranslations ?? []) : []),
+    saveTranslations: (t) => void saveSettings({ apiBibleTranslations: t, apiBibleListVersion: API_BIBLE_LIST_VERSION }),
     deviceId,
     onRequest: () => usage.addApiCall(),
     log: (m) => console.warn(m),
@@ -228,8 +277,10 @@ function main(): void {
   if (kept) controller.notice(RETIRED_NOTICE);
   // Check the key's translations at startup; the last known list is used until then.
   // Skipped when the list is less than a week old: each check costs several API.Bible requests.
-  const checkedRecently = Date.now() - settings.apiBibleCheckedAt < 7 * 24 * 3600 * 1000 && remote.list().length > 0;
-  if (getApiBibleKey() && !checkedRecently) {
+  const checkedRecently = settings.apiBibleListVersion === API_BIBLE_LIST_VERSION && Date.now() - settings.apiBibleCheckedAt < 7 * 24 * 3600 * 1000 && remote.list().length > 0;
+  const afterKeysOpen = () => {
+    remote.openCache();
+    if (checkedRecently || !getApiBibleKey()) return;
     remote.refresh().then(
       () => {
         saveSettings({ apiBibleCheckedAt: Date.now() });
@@ -237,9 +288,17 @@ function main(): void {
       },
       (e: unknown) => controller.notice(`API.Bible check failed: ${describeError(e)}. Using the translations found last time.`),
     );
+  };
+  if (app.runningUnderARM64Translation) {
+    controller.notice('This is the Intel version of the app, but this Mac has Apple silicon. It works, but it opens slowly. For a faster start, download the Apple silicon version from letsturnto.com.');
   }
   controllerRef = controller;
+  const firstWindow = createOperator();
+  operator = firstWindow;
+  const keysOpened = new Promise<void>((done) => firstWindow.once('show', () => void openSavedKeys(firstWindow).finally(done)));
+  void keysOpened.then(afterKeysOpen);
   const session: Session = {
+    keysOpened,
     controller,
     bible,
     remote,
@@ -265,7 +324,6 @@ function main(): void {
     controller.patch({ outputDisplayMissing: false });
   }
 
-  operator = createOperator();
   rebuildOverlay();
   screen.on('display-added', rebuildOverlay);
   screen.on('display-removed', rebuildOverlay);
@@ -297,7 +355,7 @@ function updateTray(): void {
   const problem = controllerRef?.state.listenProblem ?? null;
   tray.setTitle(problem ? ' !' : status === 'live' ? ' ●' : status === 'off' ? '' : ' !'); // the logo, plus a dot while listening
   const words = problem ? 'Not hearing the sermon' : (statusWords[status] ?? status);
-  tray.setToolTip(`Speech to Verse: ${words}`);
+  tray.setToolTip(`${APP_NAME}: ${words}`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: `Status: ${words}`, enabled: false },

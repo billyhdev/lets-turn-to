@@ -15,7 +15,7 @@ export type TutorialStep = {
 
 export const TUTORIAL: TutorialStep[] = [
   {
-    title: 'Welcome to Speech to Verse',
+    title: "Welcome to Let's Turn To",
     text: [
       'The app listens to the sermon. When the pastor names a Bible verse, it appears on the projector, over your slides.',
       'This tour shows you each part of this window, then helps you set up. You can leave at any time and take it again later.',
@@ -116,7 +116,7 @@ export const TUTORIAL: TutorialStep[] = [
     tab: 'versions',
     text: [
       'Tick the versions to show, in English, Korean or both. Drag them into the order you want on screen.',
-      'NIV, NLT, The Message and Korean need a key from API.Bible, which you can add lower on this page.',
+      'Other versions, such as NIV, NLT and Korean, need your own key from API.Bible. The steps to get one are lower on this page.',
     ],
   },
   {

@@ -4,7 +4,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { VerseRef } from '../../parser/shared/types';
-import { type BibleSummary, type Footnote, MAX_REMOTE_VERSES, WANTED, htmlToText, parsePassageJson, passageId, pickWanted } from './content';
+import { type BibleSummary, type Footnote, MAX_REMOTE_VERSES, WANTED, htmlToText, parsePassageJson, passageId, pickBibles } from './content';
 
 export const API_BASE = 'https://rest.api.bible/v1';
 export const FUMS_URL = 'https://fums.api.bible/f3';
@@ -71,12 +71,22 @@ export function describeError(e: unknown): string {
 export class RemoteBibles {
   private translations: RemoteTranslation[];
   private cache = new Map<string, CacheEntry>();
+  private cacheOpened = false;
   private inflight = new Map<string, Promise<RemoteText>>();
   /** A new id every time the app starts, as FUMS asks. */
   readonly sessionId = randomUUID();
 
   constructor(private readonly d: Deps) {
-    this.translations = d.getKey() ? d.loadTranslations() : [];
+    this.translations = d.loadTranslations();
+  }
+
+  /**
+   * Reads the saved verses and drops expired ones. Not done in the constructor: decrypting can make
+   * macOS ask for a password, and that must wait until the app's window is up.
+   */
+  openCache(): void {
+    if (this.cacheOpened) return;
+    this.cacheOpened = true;
     this.loadCache();
   }
 
@@ -127,6 +137,7 @@ export class RemoteBibles {
 
   /** Clears every saved verse (key removed or changed, licence ended). */
   clearCache(bibleId?: string): void {
+    this.openCache();
     if (bibleId) {
       for (const k of [...this.cache.keys()]) if (k.startsWith(`${bibleId}|`)) this.cache.delete(k);
     } else this.cache.clear();
@@ -135,6 +146,7 @@ export class RemoteBibles {
 
   /** Cached text if fresh and complete, else null. Synchronous, for building a card at once. */
   cached(code: string, ref: VerseRef): RemoteText | null {
+    this.openCache();
     const t = this.find(code);
     if (!t) return null;
     const k = `${t.bibleId}|${passageId(ref)}`;
@@ -160,7 +172,7 @@ export class RemoteBibles {
   }
 
   /**
-   * Asks API.Bible which Bibles the key can use, and keeps the ones in WANTED.
+   * Asks API.Bible which Bibles the key can use, and keeps the English and Korean ones.
    * Clears saved verses of any translation the key no longer has.
    */
   async refresh(): Promise<{ found: string[]; missing: string[] }> {
@@ -172,7 +184,7 @@ export class RemoteBibles {
     }
     let list: { data: BibleSummary[] };
     try {
-      list = await this.get<{ data: BibleSummary[] }>('/bibles?language=eng');
+      list = await this.get<{ data: BibleSummary[] }>('/bibles?language=eng&include-full-details=true');
     } catch (e) {
       if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
         this.translations = [];
@@ -181,27 +193,27 @@ export class RemoteBibles {
       }
       throw e;
     }
-    const picked = pickWanted([...(list.data ?? []), ...(await this.koreanBibles())]);
+    const picked = pickBibles([...(list.data ?? []), ...(await this.koreanBibles())]);
     const next: RemoteTranslation[] = [];
-    for (const { code, bible } of picked) {
-      let copyright = '';
-      let info = '';
-      try {
+    for (const { code, lang, publisherSite, bible } of picked) {
+      let copyright = htmlToText(bible.copyright ?? '');
+      let info = htmlToText(bible.info ?? '');
+      // One request each, so only for the well-known ones. Any verse shown brings its own copyright line too.
+      if (!copyright && publisherSite) try {
         const full = await this.get<{ data: { copyright?: string; info?: string; name?: string } }>(`/bibles/${encodeURIComponent(bible.id)}`);
         copyright = htmlToText(full.data.copyright ?? '');
         info = htmlToText(full.data.info ?? '');
       } catch (e) {
         this.d.log?.(`API.Bible details for ${code}: ${String(e)}`);
       }
-      const wanted = WANTED.find((w) => w.code === code)!;
       next.push({
         code,
-        lang: wanted.lang,
+        lang,
         bibleId: bible.id,
         name: bible.name ?? code,
         copyright,
         info,
-        publisherSite: wanted.publisherSite,
+        publisherSite,
       });
     }
     const keep = new Set(next.map((t) => t.bibleId));
@@ -217,7 +229,7 @@ export class RemoteBibles {
    */
   private async koreanBibles(): Promise<BibleSummary[]> {
     try {
-      return (await this.get<{ data: BibleSummary[] }>('/bibles?language=kor')).data ?? [];
+      return (await this.get<{ data: BibleSummary[] }>('/bibles?language=kor&include-full-details=true')).data ?? [];
     } catch (e) {
       if (e instanceof ApiError && [400, 403, 404].includes(e.status)) return [];
       throw e;
@@ -255,6 +267,7 @@ export class RemoteBibles {
           fumsToken: res.meta?.fumsToken ?? '',
           fetchedAt: this.d.now(),
         };
+        this.openCache();
         this.cache.set(k, entry);
         this.saveCache();
         return entry;
