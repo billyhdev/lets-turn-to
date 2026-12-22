@@ -1,7 +1,7 @@
 // Edit these links in one place. Every page reads them.
 window.SITE = {
   // Version, date and download links come from releases.js (the newest published release).
-  donate: '', // e.g. https://ko-fi.com/yourname. Leave empty to show "coming soon".
+  donate: 'https://ko-fi.com/letsturnto', // e.g. https://ko-fi.com/yourname. Leave empty to show "coming soon".
   contact: '', // e.g. mailto:hello@example.com
   repo: 'https://github.com/billyhdev/lets-turn-to', // shown in the footer for developers
 };
