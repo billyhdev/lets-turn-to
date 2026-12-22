@@ -1,6 +1,6 @@
 # Let's Turn To
 
-The pastor says a Bible reference aloud and the verse appears on the projector, in English (and in Korean, with an API.Bible key licensed for it), drawn over the Canva or PowerPoint slides the team already presents. A Mac menu-bar app for one church. No accounts, no backend.
+The pastor says a Bible reference aloud and the verse appears on the projector, in English, Korean or both, drawn over the Canva or PowerPoint slides the team already presents. A Mac menu-bar app for one church. No accounts, no backend.
 
 Website and downloads: https://letsturnto.com
 
@@ -11,7 +11,7 @@ Built from the original build plan (6 December 2026).
 | Milestone | State | Notes |
 |---|---|---|
 | M0 Scaffold | **Built, spike not yet run** | Electron + TypeScript (strict) + React/Vite + Vitest + ESLint. Control window, transparent click-through overlay, state broadcast over IPC. The overlay spike must be run on the church Mac (checklist below). |
-| M1 Bible and manual lookup | **Done** | Import script, `bible.sqlite`, store, bilingual card with auto-fit and paging, Blank and Clear. WEB and KJV source texts are committed in `data/raw/`. |
+| M1 Bible and manual lookup | **Done** | Import script, `bible.sqlite`, store, bilingual card with auto-fit and paging, Blank and Clear. WEB, KJV and 개역한글 source texts are committed in `data/raw/`. |
 | M2 Parser | **Done** | All accepted forms, navigation, corrections. 362 fixture rows (every book), generated round-trip suite (all 66 books, every form), negative suite. |
 | M3 Live speech | **Built, untested against Deepgram** | Audio worklet, device picker, level meter, Deepgram client with keep-alive and reconnect, transcript panel, capture-to-JSON script. Needs a key and a microphone. |
 | M4 Controller | **Built and unit-tested** | Settle, consume, repeat guard, range extension, Auto/Ask, pending card, history, read-along, hide timer, spoken dismissal, schedule, silence gate and auto-stop. |
@@ -113,7 +113,7 @@ scripts/             capture-transcript.ts, replay-report.ts
 
 ## Decisions made while building
 
-- **No built-in Korean Bible.** 개역한글 was built in up to 0.2.0 and then removed, because its copyright status was never confirmed. Korean now comes from API.Bible with the user's own key. The only Korean version API.Bible lists is the Korean Living Bible (KLB, 현대인의 성경), which needs a license agreement with its publisher, Biblica. When it can't be fetched it is left off the screen; the app doesn't put a second English text in its place.
+- **개역한글 is built in, with its credit.** It was built in up to 0.2.0, left out of 0.3.0 while its copyright was unclear, and then restored. The Korean Bible Society [lists its economic rights in Korea as ended](https://www.bskorea.or.kr/bbs/content.php?co_id=subpage2_3_4_1) on 31 December 2011, but the text must be credited and not altered, so the Society's credit line goes under every verse. US copyright probably still applies; the maintainer decided to include it knowing that. The first copy of the text had 185 verses that differ from the Society's edition, corrected in `data/raw/KorRV-corrections.tsv`. A second Korean version, the Korean Living Bible (KLB, 현대인의 성경), comes from API.Bible with a key that its publisher, Biblica, has approved. When KLB can't be fetched, 개역한글 takes its place; the app doesn't put a second English text there.
 - **WEB comes from the open-bibles copy of eBible.org's text**, converted to verse-per-line (eBible.org itself was unreachable from the build environment). See `data/raw/README.md`.
 - **Mishearings are low confidence.** Entries in `mishearings.json` go to the operator unless marked `"confidence": "high"`. This makes the plan's alias list ("habakuk") agree with its fixture ("habakuk two four" → low).
 - **Ambiguous book words** (job, mark, john, …) accept "chapter", "verse" or a colon straight after them, as well as a number, so "john chapter three verse sixteen" works while "mark my words" does not.
@@ -155,6 +155,6 @@ Read `AGENTS.md` first, whether you write the code yourself or use a coding agen
 
 The code is under the [MIT License](LICENSE). It does not cover these, which keep their own terms:
 
-- **Bible texts in `data/raw/`.** The World English Bible is public domain ("World English Bible" is a trademark of eBible.org). The King James Version is public domain in most countries, but the Crown holds rights in the United Kingdom.
+- **Bible texts in `data/raw/`.** The World English Bible is public domain ("World English Bible" is a trademark of eBible.org). The King James Version is public domain in most countries, but the Crown holds rights in the United Kingdom. 개역한글 is © Korean Bible Society (대한성서공회) 1961: the Society lists its economic rights in Korea as ended on 31 December 2011, and requires credit and no alteration. It is probably still under copyright in the United States.
 - **NIV, NLT, The Message, the Korean Living Bible and any other API.Bible version.** They are not in this repository. The app fetches them with the user's own API.Bible key, under that license.
 - **Fonts.** Instrument Sans (`website/fonts/`) and the Noto fonts are under the SIL Open Font License.

@@ -12,8 +12,7 @@ import { BibleStore } from './bible/store';
 import { Controller } from './controller';
 import { HideKeys } from './hideKeys';
 import { en } from '../parser/en';
-import { RETIRED_NOTICE, withoutRetired } from './retiredTranslations';
-import { backgroundsDir, defaultSettings, displayTranslationsFrom, getApiBibleKey, getApiKey, hasApiBibleKey, hasApiKey, hideTimingFrom, loadSettings, saveSettings, type Settings, voiceCommandsFrom } from './settings';
+import { backgroundsDir, displayTranslationsFrom, getApiBibleKey, getApiKey, hasApiBibleKey, hasApiKey, hideTimingFrom, loadSettings, saveSettings, type Settings, voiceCommandsFrom } from './settings';
 import { wireIpc, type Session } from './ipc';
 import { UPDATE_CHECK_EVERY_MS, findUpdate } from './updates';
 import { UsageMeter } from './usage';
@@ -225,12 +224,6 @@ function main(): void {
     log: (m) => console.warn(m),
   });
   const bible = new CompositeBible(local, remote);
-  let onScreen = displayTranslationsFrom(settings);
-  const kept = withoutRetired(onScreen);
-  if (kept) {
-    onScreen = kept.length ? kept : [defaultSettings().translation];
-    saveSettings({ displayTranslations: onScreen });
-  }
   app.setLoginItemSettings({ openAtLogin: settings.openAtLogin });
 
   // FUMS: report each display of API.Bible text once, when it is actually on the projector.
@@ -272,9 +265,8 @@ function main(): void {
         (e: unknown) => controller.fillRemote(code, ref, { error: describeError(e) }),
       );
     },
-    initial: { mode: settings.mode, translations: onScreen },
+    initial: { mode: settings.mode, translations: displayTranslationsFrom(settings) },
   });
-  if (kept) controller.notice(RETIRED_NOTICE);
   // Check the key's translations at startup; the last known list is used until then.
   // Skipped when the list is less than a week old: each check costs several API.Bible requests.
   const checkedRecently = settings.apiBibleListVersion === API_BIBLE_LIST_VERSION && Date.now() - settings.apiBibleCheckedAt < 7 * 24 * 3600 * 1000 && remote.list().length > 0;

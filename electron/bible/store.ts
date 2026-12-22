@@ -3,7 +3,7 @@
 import Database from 'better-sqlite3';
 import type { Counts, VerseRef } from '../../parser/shared/types';
 
-export type TranslationInfo = { code: string; name: string; lang: 'en' | 'ko'; licence: string };
+export type TranslationInfo = { code: string; name: string; lang: 'en' | 'ko'; licence: string; notice: string | null };
 export type VerseText = { verse: number; text: string };
 
 export class BibleStore implements Counts {
@@ -42,7 +42,7 @@ export class BibleStore implements Counts {
   }
 
   translations(): TranslationInfo[] {
-    return this.db.prepare('SELECT code, name, lang, licence FROM translation ORDER BY id').all() as TranslationInfo[];
+    return this.db.prepare('SELECT code, name, lang, licence, notice FROM translation ORDER BY id').all() as TranslationInfo[];
   }
 
   /** Verses of ref in one translation. Missing verses are simply absent from the result. */

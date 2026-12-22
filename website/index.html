@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Let’s Turn To: the verse your pastor names, on the projector</title>
-<meta name="description" content="A free Mac and Windows app for churches. When the pastor names a Bible reference, the verse appears on the projector, over your Canva, PowerPoint or Keynote slides. Public domain English Bibles are included; add other versions with your own API.Bible key. Voice commands are customizable.">
+<meta name="description" content="A free Mac and Windows app for churches. When the pastor names a Bible reference, the verse appears on the projector, over your Canva, PowerPoint or Keynote slides. English and Korean Bibles are included; add other versions with your own API.Bible key. Voice commands are customizable.">
 <link rel="canonical" href="https://letsturnto.com/">
 <meta property="og:title" content="Let’s Turn To">
 <meta property="og:description" content="When the pastor names a Bible reference, the verse appears on the projector, over the slides you already use.">
@@ -119,12 +119,11 @@
               <p>For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</p>
               <div class="reference">John 3:16<span>World English Bible</span></div>
             </div>
-            <!-- Korean Bibles are licensed, so their text can't be on this site: a stand-in line marks its place. -->
             <div class="slide-lines two-lang" data-in="0.91 0.93">
               <p>For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</p>
               <hr>
-              <p class="ko" lang="ko">한국어 본문이 여기에 나옵니다</p>
-              <div class="reference">John 3:16 · <span class="ko-ref" lang="ko">요한복음 3:16</span><span>World English Bible · Korean Living Bible</span></div>
+              <p class="ko" lang="ko">하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라</p>
+              <div class="reference">John 3:16 · <span class="ko-ref" lang="ko">요한복음 3:16</span><span>World English Bible · 개역한글</span><span class="credit" lang="ko">성경전서 개역한글판 © 대한성서공회 1961</span></div>
             </div>
           </div>
         </div></div>
@@ -220,10 +219,11 @@
         <p class="faq-note">Deepgram and API.Bible set their own prices, which can change. Check <a href="https://deepgram.com/pricing" rel="noopener">deepgram.com/pricing</a> and <a href="https://api.bible" rel="noopener">api.bible</a> for the latest.</p>
       </details>
       <details><summary>Which Bible versions and languages can it show?</summary>
-        <p><strong>Included with the app.</strong> These are in the public domain, need no key and work offline:</p>
+        <p><strong>Included with the app.</strong> These need no key and work offline:</p>
         <ul>
-          <li>World English Bible (WEB), the default</li>
-          <li>King James Version (KJV). In the United Kingdom, the Crown holds rights to it.</li>
+          <li>World English Bible (WEB), in the public domain</li>
+          <li>King James Version (KJV), in the public domain except in the United Kingdom, where the Crown holds rights to it</li>
+          <li>Korean: 개역한글 (Korean Revised Version, 1961), from version 0.4.0. © Korean Bible Society (대한성서공회). The Society lists its copyright in Korea as ended, but it may still apply in other countries, including the United States. See the <a href="/terms#scripture">Terms</a>.</li>
         </ul>
         <p><strong>Added with your own API.Bible key.</strong> These are copyrighted, so they don’t come with the app. Your church makes its own account at <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a> and gets access to the versions it wants. They need the internet:</p>
         <ul>
@@ -237,7 +237,7 @@
       </details>
       <details><summary>Does it work with Canva, PowerPoint and Keynote?</summary><p>Yes. The verse is drawn in its own see-through window on top of whatever is on the projector, so it works with any presentation app. Test it with your own setup before your first service.</p></details>
       <details><summary>What if it shows the wrong verse?</summary><p>Press <kbd>Esc</kbd>, <kbd>C</kbd> or <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> to hide it, or use “Wrong verse? Pick it…” to choose the right one. In Ask mode nothing reaches the screen until the operator presses <kbd>Enter</kbd>.</p></details>
-      <details><summary>Can it understand Korean sermons?</summary><p>Yes, though Korean listening is still in development. It listens for references in English and Korean, like “요한복음 3장 16절”, and shows the verse in the versions you have turned on. The Bibles that come with the app are in English. To show Korean verses, you need your own API.Bible key. See “Which Bible versions and languages can it show?”. English listening is the most reliable for now.</p></details>
+      <details><summary>Can it understand Korean sermons?</summary><p>Yes, though Korean listening is still in development. It listens for references in English and Korean, like “요한복음 3장 16절”, and shows the verse in the versions you have turned on. From version 0.4.0, the Korean 개역한글 comes with the app, so you can show Korean verses without a key. You can also add the Korean Living Bible with your own API.Bible key. See “Which Bible versions and languages can it show?”. English listening is the most reliable for now.</p></details>
       <details><summary>Does it need the internet?</summary><p>Yes, for listening, and for versions you add with an API.Bible key. Typing or picking a reference by hand works offline with the Bibles that come with the app.</p></details>
       <details><summary>Why does my computer warn me when I open it?</summary><p>The installers aren’t signed with a paid developer certificate yet. That is one of the things donations will pay for. <a href="/install">Step 1 of How to Install</a> shows how to open it.</p></details>
       <details><summary>Why does my Mac ask for my password after an update?</summary><p>The app keeps your Deepgram and API.Bible keys encrypted, and the Mac’s keychain holds what unlocks them. Until the app is signed with a paid developer certificate, your Mac treats each new version as a different app, so it asks before letting it in. The entry is called “speech-to-verse Safe Storage”, after the app’s old name. Enter your Mac login password and choose <b>Always Allow</b>. The app never sees that password. It shouldn’t ask on a first install.</p></details>

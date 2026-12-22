@@ -264,8 +264,8 @@ function VersionsTab({
       <section>
         <h3>Add other translations</h3>
         <p className="hint">
-          The World English Bible and King James Version come with the app. Others, such as NIV, NLT, The Message and Korean, come from
-          API.Bible with your own key, and need the internet.
+          The World English Bible, King James Version and 개역한글 (Korean) come with the app. Others, such as NIV, NLT and The Message,
+          come from API.Bible with your own key, and need the internet.
         </p>
         <ol className="hint steps">
           <li>
@@ -284,7 +284,7 @@ function VersionsTab({
           <li>Copy your API key from the account and paste it here. Your English and Korean versions then appear in the list above.</li>
         </ol>
         <p className="hint">
-          For Korean, look for the Korean Living Bible (KLB, 현대인의 성경). Its publisher has to approve your account first. Then press
+          For another Korean version, look for the Korean Living Bible (KLB, 현대인의 성경). Its publisher has to approve your account first. Then press
           Check.
         </p>
         <KeyField

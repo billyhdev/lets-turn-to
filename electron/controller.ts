@@ -29,9 +29,12 @@ const HISTORY_MAX = 20;
 const NOTICES_MAX = 5;
 const TAIL_CHARS = 200;
 
+type ListedBible = { code: string; name: string; lang: 'en' | 'ko'; notice?: string | null };
+
 export interface BibleSource extends Counts {
   getVerses(translation: string, ref: VerseRef): { verse: number; text: string }[];
-  translations(): { code: string; name: string; lang: 'en' | 'ko' }[];
+  /** notice: the credit a built-in text must carry on screen. API.Bible texts bring their own. */
+  translations(): ListedBible[];
   /** True for API.Bible translations, which are fetched when shown. */
   isRemote?(translation: string): boolean;
   /** Cached API.Bible text for ref, or null if it must be fetched. */
@@ -529,7 +532,7 @@ export class Controller {
         if (i === 0) return null;
         continue;
       }
-      texts.push({ lang: info?.lang ?? 'en', translation: code, translationName: name, verses });
+      texts.push({ lang: info?.lang ?? 'en', translation: code, translationName: name, verses, notice: info?.notice ?? undefined });
     }
     if (!texts.length) return null;
     for (const code of requests) this.onNeedRemote(code, ref);
@@ -565,7 +568,7 @@ export class Controller {
       const lang = st.pack.code;
       if (this.readAlongs.has(lang)) continue;
       const verses = readingText(live, lang) ?? this.builtInText(lang, live.ref);
-      // No text in that language (Korean without API.Bible): nothing to follow, and nothing to wait for.
+      // No text in that language (no Korean Bible was imported): nothing to follow, and nothing to wait for.
       if (verses.length) this.readAlongs.set(lang, new ReadAlong(verses));
     }
   }
@@ -587,8 +590,8 @@ export class Controller {
 
   /**
    * API.Bible text arrived (or failed) for cards waiting on it. On failure, or if verses are missing,
-   * an English text is replaced by a built-in English translation not already on the card, or left off.
-   * A Korean text is left off, or replaced by English if it was the only one.
+   * the text is replaced by a built-in translation in its language that is not already on the card.
+   * With none, it is left off, though a Korean text that was alone on the card is replaced by English.
    */
   fillRemote(translation: string, ref: VerseRef, result: RemoteCardText | { error: string }): void {
     const want = ref.verseEnd - ref.verseStart + 1;
@@ -602,13 +605,15 @@ export class Controller {
     const lang = this.bible.translations().find((t) => t.code === translation)?.lang ?? 'en';
     const replacement = (card: Card): CardText | null => {
       if (ok) return remoteText(translation, lang, result as RemoteCardText);
-      // No built-in Korean: leave it off rather than add a second English text, unless nothing else is on the card.
-      if (lang === 'ko' && card.texts.length > 1) return null;
-      const fallback = this.bible
-        .translations()
-        .find((t) => t.lang === 'en' && !this.bible.isRemote?.(t.code) && !card.texts.some((x) => x.translation === t.code));
-      const verses = fallback ? this.bible.getVerses(fallback.code, ref) : [];
-      return fallback && verses.length === want ? { lang: 'en', translation: fallback.code, translationName: fallback.name, verses } : null;
+      const builtIn = (l: 'en' | 'ko'): CardText | null => {
+        const t = this.bible
+          .translations()
+          .find((x) => x.lang === l && !this.bible.isRemote?.(x.code) && !card.texts.some((y) => y.translation === x.code));
+        const verses = t ? this.bible.getVerses(t.code, ref) : [];
+        return t && verses.length === want ? { lang: l, translation: t.code, translationName: t.name, verses, notice: t.notice ?? undefined } : null;
+      };
+      // No Korean to use instead: leave it off rather than add a second English text, unless nothing else is on the card.
+      return builtIn(lang) ?? (lang === 'ko' && card.texts.length === 1 ? builtIn('en') : null);
     };
     const apply = (card: Card, at: number): boolean => {
       const t = replacement(card);

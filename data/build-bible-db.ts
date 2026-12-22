@@ -4,7 +4,7 @@
 import Database from 'better-sqlite3';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Source, createSchema, importTranslation, readCsv, readVpl } from './bible-db';
+import { type Source, correctCsv, createSchema, importTranslation, readCsv, readVpl } from './bible-db';
 
 const RAW = join(import.meta.dirname, 'raw');
 const OUT = join(import.meta.dirname, 'bible.sqlite');
@@ -41,6 +41,19 @@ const SOURCES: Source[] = [
     format: 'csv',
     stripBrackets: true,
   },
+  {
+    code: 'KRV',
+    name: '개역한글',
+    lang: 'ko',
+    licence:
+      'Korean Revised Version, 1961. The Korean Bible Society lists its economic rights in Korea as ended on 31 December 2011, and asks that the text is credited and not altered. It may still be under copyright in other countries, including the United States.',
+    // The Korean Bible Society's own credit line, word for word. It goes under every verse.
+    notice: '성경전서 개역한글판 © 대한성서공회 1961',
+    source: 'https://github.com/scrollmapper/bible_databases formats/csv/KorRV.csv',
+    file: 'KorRV.csv',
+    format: 'csv',
+    corrections: 'KorRV-corrections.tsv',
+  },
 ];
 
 function main(): void {
@@ -56,7 +69,8 @@ function main(): void {
       console.warn(`skip ${src.code}: ${src.file} not found in data/raw/`);
       continue;
     }
-    const text = readFileSync(path, 'utf8');
+    const raw = readFileSync(path, 'utf8');
+    const text = src.corrections ? correctCsv(raw, readFileSync(join(RAW, src.corrections), 'utf8')) : raw;
     const rows = src.format === 'vpl' ? readVpl(text) : readCsv(text);
     const report = importTranslation(db, src, rows);
     done.add(src.code);

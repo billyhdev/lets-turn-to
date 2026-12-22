@@ -180,3 +180,53 @@ describe('Korean from API.Bible, with none built in', () => {
     expect(codes()).toEqual(['WEB']);
   });
 });
+
+describe('built-in Korean', () => {
+  const NOTICE = '성경전서 개역한글판 © 대한성서공회 1961';
+  let missing = false; // the built-in Korean has no text for the verse
+  const both: BibleSource = {
+    ...bible,
+    translations: () => [
+      { code: 'WEB', name: 'World English Bible', lang: 'en' },
+      { code: 'KRV', name: '개역한글', lang: 'ko', notice: NOTICE },
+      { code: 'KLB', name: 'KLB (Korean Living Bible)', lang: 'ko' },
+    ],
+    getVerses: (tr, ref) => (tr === 'KLB' || (tr === 'KRV' && missing) ? [] : bible.getVerses(tr, ref)),
+    isRemote: (tr) => tr === 'KLB',
+  };
+  const start = (translations: string[]) =>
+    (c = new Controller({ bible: both, pack: en, clock, onNeedRemote: (code, ref) => asked.push({ code, ref }), initial: { translations } }));
+  const failKlb = () => c.fillRemote('KLB', asked[0]!.ref, { error: 'API.Bible could not be reached' });
+
+  beforeEach(() => (missing = false));
+
+  it('carries its credit on every card, and English has none', () => {
+    start(['WEB', 'KRV']);
+    c.lookup('john 3:16');
+    expect(live()!.texts.map((t) => t.notice)).toEqual([undefined, NOTICE]);
+  });
+
+  it('stands in for a Korean API.Bible text that fails, with its credit', () => {
+    start(['WEB', 'KLB']);
+    c.lookup('john 3:16');
+    failKlb();
+    expect(codes()).toEqual(['WEB', 'KRV']);
+    expect(live()!.texts[1]!.notice).toBe(NOTICE);
+    expect(c.state.notices.at(-1)).toMatch(/Could not show KLB.*Showing 개역한글 instead/);
+  });
+
+  it('is not shown twice when it is already on the card', () => {
+    start(['KRV', 'KLB']);
+    c.lookup('john 3:16');
+    failKlb();
+    expect(codes()).toEqual(['KRV']);
+  });
+
+  it('gives way to English when it lacks the verse and nothing else is on the card', () => {
+    missing = true;
+    start(['KLB']);
+    c.lookup('john 3:16');
+    failKlb();
+    expect(codes()).toEqual(['WEB']);
+  });
+});

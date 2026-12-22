@@ -69,7 +69,7 @@
         <p>It listens to everyone on the microphone, so it catches the reference from whoever says it, the pastor or the interpreter, in English or Korean.</p>
         <ul>
           <li>When both say the reference, the verse still appears only once.</li>
-          <li>Add a Korean Bible with your own API.Bible key, and English and Korean show together.</li>
+          <li>English and Korean verses can show together. The Korean 개역한글 comes with the app from version 0.4.0.</li>
           <li>Feed the pastor and interpreter mics through the sound desk to one input.</li>
         </ul>
         <p class="fine">Korean listening is still in development, so for now it is most reliable when the reference is also said in English.</p>
@@ -158,7 +158,7 @@
 <section class="section on-surface" id="languages" aria-labelledby="lang-title">
   <div class="content">
     <h2 id="lang-title" class="center">Languages and Bible versions</h2>
-    <p class="sub center">The app comes with public domain English Bibles. To add more versions or Korean, use your own API.Bible key.</p>
+    <p class="sub center">The app comes with two English Bibles and, from version 0.4.0, a Korean one. To add more versions, use your own API.Bible key.</p>
     <div class="lang-grid">
       <div class="lang-card">
         <div class="lang-head"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><h3>It listens to</h3></div>
@@ -173,6 +173,7 @@
         <ul class="lang-list">
           <li><span class="code">EN</span><span><b>World English Bible</b>Included · public domain</span></li>
           <li><span class="code">EN</span><span><b>King James Version</b>Included · public domain in most countries</span></li>
+          <li><span class="code">KO</span><span><b>개역한글 (Korean Revised Version)</b>Included from version 0.4.0 · © Korean Bible Society 1961</span></li>
           <li><span class="code">EN</span><span><b>NIV, NLT, The Message and others</b>Not included · add with your own API.Bible key</span></li>
           <li><span class="code">KO</span><span><b>Korean Living Bible</b>Not included · add with your own API.Bible key, licensed for it</span></li>
         </ul>
@@ -199,7 +200,7 @@
       <div class="set-card">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4 12 6c2.5-2 5-2 8-.5V19c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5z"/><path d="M12 6v13.5"/></svg>
         <h3>Bibles</h3>
-        <ul><li>Which translations are on screen</li><li>Their order, top to bottom</li><li>Your own API.Bible key, to add NIV, NLT, The Message, Korean and others</li></ul>
+        <ul><li>Which translations are on screen</li><li>Their order, top to bottom</li><li>Your own API.Bible key, to add NIV, NLT, The Message and others</li></ul>
       </div>
       <div class="set-card">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>
@@ -229,7 +230,7 @@
   <div class="content">
     <h2 id="privacy-title" class="center">What leaves your computer</h2>
     <p class="sub center">No accounts, no analytics, no server of ours.</p>
-    <div class="dataflow" role="img" aria-label="Diagram. Microphone audio goes to Deepgram only while listening and is not used for training unless you opt in. NIV, NLT, MSG and Korean verse requests go to API.Bible only if you use them. Settings, keys and the included Bibles stay on your computer.">
+    <div class="dataflow" role="img" aria-label="Diagram. Microphone audio goes to Deepgram only while listening and is not used for training unless you opt in. NIV, NLT, MSG and Korean Living Bible verse requests go to API.Bible only if you use them. Settings, keys and the included Bibles stay on your computer.">
       <div class="df-out">
         <div class="df-dest"><b>Deepgram</b><span>Your church’s account</span></div>
         <div class="df-line"><span class="pill">Audio · only while listening</span></div>
@@ -238,10 +239,10 @@
       <div class="df-pc">
         <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="16" y="6" width="88" height="58" rx="5" class="frame"/><rect x="22" y="12" width="76" height="46" rx="2" class="glass"/><path d="M4 66h112l-6 8H10z" class="frame"/><rect x="52" y="26" width="16" height="13" rx="2" class="lock"/><path d="M55 26v-4a5 5 0 0 1 10 0v4" class="lock-s"/></svg>
         <b>Your computer</b>
-        <span>Settings, encrypted keys, WEB · KJV</span>
+        <span>Settings, encrypted keys, WEB · KJV · 개역한글</span>
       </div>
       <div class="df-out right">
-        <div class="df-dest"><b>API.Bible</b><span>Only for NIV · NLT · MSG · Korean</span></div>
+        <div class="df-dest"><b>API.Bible</b><span>Only for NIV · NLT · MSG · KLB</span></div>
         <div class="df-line"><span class="pill">Verse requests</span></div>
         <p>A usage report per verse shown, as the licence requires.</p>
       </div>
@@ -259,7 +260,8 @@
         <h3>Bible licences</h3>
         <ul>
           <li>WEB and KJV come with the app and are public domain in most countries.</li>
-          <li>NIV, NLT, MSG, Korean and others: your own API.Bible key and licence, 25 verses at a time.</li>
+          <li>개역한글 comes with the app from version 0.4.0, credited to the Korean Bible Society. It may still be under copyright outside Korea. See the <a href="/terms#scripture">Terms</a>.</li>
+          <li>NIV, NLT, MSG, KLB and others: your own API.Bible key and licence, 25 verses at a time.</li>
         </ul>
       </div>
     </div>

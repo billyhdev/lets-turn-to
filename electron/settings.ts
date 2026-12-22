@@ -83,7 +83,7 @@ export const defaultSettings = (): Settings => ({
   inputDeviceId: null,
   outputDisplay: null,
   translation: 'WEB',
-  secondary: null,
+  secondary: 'KRV',
   displayTranslations: null,
   mode: 'auto',
   fontSize: 56,
