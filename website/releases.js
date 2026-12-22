@@ -4,6 +4,24 @@
 // without making it the latest, or `retired: true` to stop offering its downloads.
 window.RELEASES = [
   {
+    version: '0.3.0',
+    date: '22 December 2026',
+    downloads: {
+      macArm: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/Speech-to-Verse-0.3.0-mac-arm64.dmg', // 145 MB (145,354,040 bytes)
+      macIntel: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/Speech-to-Verse-0.3.0-mac-x64.dmg', // 151 MB (151,334,318 bytes)
+      windows: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/Speech-to-Verse-0.3.0-win-x64.exe', // 144 MB (143,594,388 bytes)
+    },
+    changes: [
+      { type: 'new', text: 'A guided tutorial opens the first time you install the app. Press Tutorial at the bottom of the window to see it again.' },
+      { type: 'new', text: 'The app warns you when it can’t hear the sermon and says why: the sound stopped, Deepgram refused the key, or the Deepgram account is out of credit.' },
+      { type: 'new', text: 'The app tells you when a newer version is out. It asks GitHub once a day, and you can turn this off in Settings.' },
+      { type: 'new', text: 'Show Korean verses from the Korean Living Bible (KLB) with your own API.Bible key, if the key is licensed for it.' },
+      { type: 'change', text: 'The built-in Korean Bible (개역한글) has been removed, because its copyright status was never confirmed. If you had it on screen, the app takes it off and tells you.' },
+      { type: 'change', text: 'Your Deepgram key is checked when you save it, so a wrong key shows up before the service.' },
+      { type: 'fix', text: 'Closing the control window no longer stops the microphone without warning. The app asks whether to keep listening.' },
+    ],
+  },
+  {
     version: '0.2.0',
     date: '22 December 2026',
     downloads: {
