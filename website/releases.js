@@ -12,11 +12,10 @@ window.RELEASES = [
       windows: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.4.0/letsturnto-0.4.0-win-x64.exe', // 145 MB (144,750,250 bytes)
     },
     changes: [
-      { type: 'new', text: 'The Korean Bible 개역한글 comes with the app again, and needs no API.Bible key. New installs show it under the English verse. If you are updating from 0.3.0, open Settings, choose Bible versions and tick 개역한글.' },
-      { type: 'change', text: 'The Korean Bible Society’s credit appears under every 개역한글 verse. The text may still be under copyright outside Korea: see the Terms of Use.' },
-      { type: 'fix', text: 'Known copying mistakes in 185 verses of the Korean text that came with 0.2.0 and earlier are corrected. If you find another, please tell us from the Contact page.' },
-      { type: 'change', text: 'If the Korean Living Bible can’t be fetched from API.Bible, 개역한글 takes its place on the screen.' },
-      { type: 'change', text: 'On a Mac, you may be asked for your login password once after updating, so the new version can read your saved keys. Enter it and choose Always Allow.' },
+      { type: 'new', text: 'Korean Bible translation (개역한글) added. Turn it on in Settings, under Bible versions.' },
+      { type: 'new', text: 'The Korean Bible Society’s credit shows under Korean verses.' },
+      { type: 'change', text: '개역한글 shows if the Korean Living Bible can’t load.' },
+      { type: 'change', text: 'Your Mac may ask for your password once after updating. Choose Always Allow.' },
     ],
   },
 ];
