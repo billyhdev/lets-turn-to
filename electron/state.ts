@@ -5,12 +5,12 @@ import type { Confidence, VerseRef } from '../parser/shared/types';
 export type CardText = {
   lang: 'en' | 'ko';
   translation: string; // code, e.g. 'WEB'
-  translationName: string; // display name, e.g. 'World English Bible'
+  translationName: string; // display name, e.g. '개역한글'
   /** label: shown instead of the number when verses are joined, e.g. "16–18" (The Message). */
   verses: { verse: number; text: string; label?: string }[];
   /** API.Bible text only: still being fetched. The projector shows nothing until it arrives. */
   loading?: boolean;
-  /** API.Bible text only: the copyright notice shown under the verse. */
+  /** The credit or copyright notice shown under the verse: every API.Bible text, and 개역한글. */
   notice?: string;
   /** API.Bible text only: footnotes, for the control window. */
   footnotes?: { verse: number; text: string }[];
@@ -33,7 +33,7 @@ export type AppState = {
   listening: boolean;
   engineStatus: EngineStatus;
   mode: 'auto' | 'ask';
-  translations: string[]; // codes shown on screen, top to bottom, e.g. ['WEB', 'KLB']
+  translations: string[]; // codes shown on screen, top to bottom, e.g. ['WEB', 'KRV']
   transcriptTail: string; // last ~200 characters
   context: { book: number; chapter: number } | null;
   pending: Card | null;
@@ -53,7 +53,7 @@ export const initialState = (): AppState => ({
   listening: false,
   engineStatus: 'off',
   mode: 'auto',
-  translations: ['WEB'],
+  translations: ['WEB', 'KRV'],
   transcriptTail: '',
   context: null,
   pending: null,

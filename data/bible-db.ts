@@ -7,10 +7,11 @@ import { BOOKS, CHAPTER_COUNTS } from '../parser/shared/books';
 export const SCHEMA = `
 CREATE TABLE IF NOT EXISTS translation (
   id        INTEGER PRIMARY KEY,
-  code      TEXT NOT NULL UNIQUE,     -- 'WEB', 'KJV'
+  code      TEXT NOT NULL UNIQUE,     -- 'WEB', 'KJV', 'KRV'
   name      TEXT NOT NULL,
   lang      TEXT NOT NULL,            -- 'en' | 'ko'
   licence   TEXT NOT NULL,
+  notice    TEXT,                     -- credit shown under every verse, if the text needs one
   source    TEXT NOT NULL             -- where the text file came from
 );
 
@@ -54,11 +55,15 @@ export type Source = {
   name: string;
   lang: 'en' | 'ko';
   licence: string;
+  /** Credit shown under every verse on the projector, for a text that needs one. */
+  notice?: string;
   source: string;
   file: string;
   format: 'vpl' | 'csv';
   /** Remove [brackets] but keep their contents (KJV marks supplied words this way). */
   stripBrackets?: boolean;
+  /** File of verses to replace because the source file has them wrong (CSV only). */
+  corrections?: string;
 };
 
 /**
@@ -134,6 +139,29 @@ export function readCsv(text: string): Row[] {
   return rows;
 }
 
+/**
+ * Replaces verses that were copied wrongly in a source file. Lines are "Book<tab>chapter<tab>verse<tab>whole verse",
+ * with the book named as in the CSV; lines starting with # are comments. Throws if a line matches no verse.
+ */
+export function correctCsv(csv: string, corrections: string): string {
+  const fixes = new Map<string, string>();
+  for (const line of corrections.split(/\r?\n/)) {
+    if (!line || line.startsWith('#')) continue;
+    const [book, chapter, verse, text] = line.split('\t');
+    if (!book || !chapter || !verse || !text) throw new Error(`Bad correction line: ${line}`);
+    fixes.set(`${book},${chapter},${verse}`, text);
+  }
+  const lines = csv.split(/\r?\n/).map((line) => {
+    const key = splitCsvLine(line).slice(0, 3).join(',');
+    const text = fixes.get(key);
+    if (text === undefined) return line;
+    fixes.delete(key);
+    return `${key},"${text.replaceAll('"', '""')}"`;
+  });
+  if (fixes.size) throw new Error(`Corrections for verses that are not in the file: ${[...fixes.keys()].join('; ')}`);
+  return lines.join('\n');
+}
+
 export function createSchema(db: Database.Database): void {
   db.exec(SCHEMA);
   const insert = db.prepare('INSERT OR REPLACE INTO book (id, name, short, ko, chapters) VALUES (?, ?, ?, ?, ?)');
@@ -152,6 +180,12 @@ export function checkChapterCounts(code: string, rows: Row[]): void {
   if (errors.length) throw new Error(`${code} chapter counts do not match:\n  ${errors.join('\n  ')}`);
 }
 
+/**
+ * Notes that stand where a verse would be in 개역한글, such as "(없음)" (none) or "12절과 상동" (same as
+ * verse 12, where two verses are joined). They are not Bible text, so the verse counts as missing.
+ */
+const NOTE_NOT_VERSE = /^\(?((\d+|앞)절과 )?(상동|같음|동일|없음)\)?$/;
+
 export type ImportReport = { verses: number; countDisagreements: string[] };
 
 /**
@@ -161,16 +195,16 @@ export type ImportReport = { verses: number; countDisagreements: string[] };
 export function importTranslation(db: Database.Database, src: Source, rawRows: Row[]): ImportReport {
   const rows = rawRows
     .map((r) => ({ ...r, text: cleanText(r.text, src.stripBrackets) }))
-    .filter((r) => r.text.length > 0);
+    .filter((r) => r.text.length > 0 && !NOTE_NOT_VERSE.test(r.text));
   checkChapterCounts(src.code, rows);
 
   const report: ImportReport = { verses: rows.length, countDisagreements: [] };
   const tx = db.transaction(() => {
     db.prepare('DELETE FROM verse WHERE translation_id IN (SELECT id FROM translation WHERE code = ?)').run(src.code);
     db.prepare(
-      `INSERT INTO translation (code, name, lang, licence, source) VALUES (@code, @name, @lang, @licence, @source)
-       ON CONFLICT(code) DO UPDATE SET name = excluded.name, lang = excluded.lang, licence = excluded.licence, source = excluded.source`,
-    ).run(src);
+      `INSERT INTO translation (code, name, lang, licence, notice, source) VALUES (@code, @name, @lang, @licence, @notice, @source)
+       ON CONFLICT(code) DO UPDATE SET name = excluded.name, lang = excluded.lang, licence = excluded.licence, notice = excluded.notice, source = excluded.source`,
+    ).run({ ...src, notice: src.notice ?? null });
     const { id } = db.prepare('SELECT id FROM translation WHERE code = ?').get(src.code) as { id: number };
     const ins = db.prepare('INSERT OR REPLACE INTO verse (translation_id, book_id, chapter, verse, text) VALUES (?, ?, ?, ?, ?)');
     const counts = new Map<string, number>();

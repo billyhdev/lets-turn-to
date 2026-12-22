@@ -6,7 +6,7 @@ import type { RemoteBibles } from '../apibible/remote';
 import type { BibleSource, RemoteCardText } from '../controller';
 import type { BibleStore } from './store';
 
-export type ListedTranslation = { code: string; name: string; lang: 'en' | 'ko'; remote: boolean };
+export type ListedTranslation = { code: string; name: string; lang: 'en' | 'ko'; remote: boolean; notice?: string | null };
 
 export class CompositeBible implements BibleSource {
   constructor(
@@ -23,7 +23,7 @@ export class CompositeBible implements BibleSource {
   }
 
   translations(): ListedTranslation[] {
-    const local = this.local.translations().map(({ code, name, lang }) => ({ code, name, lang, remote: false }));
+    const local = this.local.translations().map(({ code, name, lang, notice }) => ({ code, name, lang, remote: false, notice }));
     const taken = new Set(local.map((t) => t.code));
     const remote = this.remote
       .list()

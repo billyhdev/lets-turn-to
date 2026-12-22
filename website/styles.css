@@ -367,7 +367,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .toc b { font-weight: 600; }
 .toc ul { margin: 8px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; }
 .toc li { margin-bottom: 4px; }
-@media (max-width: 600px) { .toc ul { columns: 1; } .doc table { font-size: 14px; } .doc td, .doc th { overflow-wrap: anywhere; padding-right: 8px; } }
+@media (max-width: 600px) { .toc ul { columns: 1; } .doc table { font-size: 14px; } .doc td, .doc th { overflow-wrap: anywhere; padding-right: 8px; } .doc td:nth-child(2) { min-width: 84px; } }
 
 /* Hero: the speaking part */
 .hero-icon { display: block; width: 72px; height: 72px; margin: 0 0 22px; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
@@ -539,6 +539,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 /* The verse on the hero photo uses the app's own projector layout (ui/output/styles.css),
    drawn at 600 px tall, so every size is the app's 1080p size × 0.5556. */
 @font-face { font-family: "STV Verse Serif"; src: url(/fonts/noto-serif-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "STV Verse Serif KR"; src: url(/fonts/noto-serif-kr-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "STV Verse Sans KR"; src: url(/fonts/noto-sans-kr-ref.woff2) format("woff2"); font-weight: 500; font-display: swap; }
 /* Projected light: warm, a little see-through and soft at the edges (shadows, not a blur filter; see @keyframes word). */
 .app-out { position: absolute; inset: 0; opacity: 0; animation: screen-in .25s linear 1.15s forwards; }
@@ -655,11 +656,12 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .one-lang { opacity: 0; } /* the still page shows the last step, two languages together */
 .two-lang { font-size: .78em; text-wrap: balance; }
 .two-lang hr { width: 30%; margin: .7em auto; border: 0; border-top: 2px solid rgba(255,255,255,.35); }
-.room-verse .ko { font-family: "Noto Serif KR", "Apple SD Gothic Neo", "Malgun Gothic", serif; word-break: keep-all; }
+.room-verse .ko { font-family: "STV Verse Serif KR", "Noto Serif KR", "Apple SD Gothic Neo", "Malgun Gothic", serif; word-break: keep-all; }
 .room-verse p:not(.ko) { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
 .room-verse .reference { margin-top: .8em; font-weight: 500; font-size: .58em; }
 .room-verse .ko { margin: 0; }
 .room-verse .reference span:not(.ko-ref) { display: block; margin-top: .2em; font-weight: 400; font-size: .78em; opacity: .85; }
+.room-verse .reference .credit:not(.ko-ref) { font-size: .62em; opacity: .75; }
 .room h3 { position: absolute; z-index: 1; left: 28px; right: 28px; top: 78%; color: var(--night-ink); text-align: center; font-size: clamp(22px, 3.6vw, 52px); line-height: 1.04; }
 /* on a short window the photo fills the height, so the caption stays above the bottom edge */
 .scenes-on .room { --caption-top: min(var(--screen-bottom) + 24px, 100% - 120px); }

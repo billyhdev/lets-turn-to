@@ -116,7 +116,7 @@ export const TUTORIAL: TutorialStep[] = [
     tab: 'versions',
     text: [
       'Tick the versions to show, in English, Korean or both. Drag them into the order you want on screen.',
-      'Other versions, such as NIV, NLT and Korean, need your own key from API.Bible. The steps to get one are lower on this page.',
+      'The World English Bible, the King James Version and the Korean 개역한글 come with the app. Others, such as NIV and NLT, need your own key from API.Bible. The steps to get one are lower on this page.',
     ],
   },
   {

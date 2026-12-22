@@ -80,8 +80,9 @@ Keep these true:
 - Keep `contextIsolation` on, and keep the list of allowed sites in the `openExternal` handler short.
 - `shareAudioForTraining` stays off by default, and Deepgram connections send the opt-out unless the user turns it on.
 - Don't add analytics, or send data anywhere new, without agreement in an issue first. Any change to what leaves the computer must also update `website/privacy.html`.
-- NIV, NLT, The Message and every Korean translation are licensed. They come only from API.Bible, with the user's own key. Never commit their text, including in tests. Keep the 25-verse limit, the copyright notice, the 30-day cache limit and the usage reporting.
-- Never edit, paraphrase or generate Bible text.
+- NIV, NLT, The Message and the Korean Living Bible are licensed. They come only from API.Bible, with the user's own key. Never commit their text, including in tests. Keep the 25-verse limit, the copyright notice, the 30-day cache limit and the usage reporting.
+- 개역한글 is the only Korean text built in. Keep its credit under every verse. Don't add another Korean text (개역개정 is under copyright).
+- Never edit, paraphrase or generate Bible text. A copying mistake in `KorRV.csv` may be corrected only to what the Korean Bible Society prints, in `KorRV-corrections.tsv`.
 
 ## Pull requests
 
