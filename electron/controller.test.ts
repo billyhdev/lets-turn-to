@@ -95,6 +95,26 @@ describe('auto mode', () => {
     expect(c.state.live!.label.ko).toBe('요한복음 3:16');
   });
 
+  it('shows a whole chapter for "all of"', () => {
+    say('all of psalm ninety eight');
+    expect(live()).toBe('Psalms 98:1-9');
+    expect(c.state.live!.texts[0]!.verses).toHaveLength(9);
+  });
+
+  it('shows a long whole chapter straight away; it is paged on the projector', () => {
+    say('let us read all of romans chapter eight');
+    expect(live()).toBe('Romans 8:1-39');
+  });
+
+  it('shows whole psalms of any length, and with changed voice commands', () => {
+    say('all of psalm twenty three');
+    expect(live()).toBe('Psalms 23:1-6');
+    c.setCommands({ nextVerse: ['onward'], correction: ['oops'] });
+    say('all of psalm one nineteen');
+    expect(live()).toBe('Psalms 119:1-176');
+    expect(pending()).toBeNull();
+  });
+
   it('sends low confidence to pending', () => {
     say('habakuk two four');
     expect(live()).toBeNull();
@@ -329,6 +349,10 @@ describe('manual lookup', () => {
   it('runs typed text through the parser and goes straight to live', () => {
     expect(c.lookup('ephesians 2:8-10')).toBe(true);
     expect(live()).toBe('Ephesians 2:8-10');
+  });
+  it('looks up a whole chapter', () => {
+    expect(c.lookup('all of Psalm 98')).toBe(true);
+    expect(live()).toBe('Psalms 98:1-9');
   });
   it('reports text with no verse', () => {
     expect(c.lookup('hello there')).toBe(false);
@@ -582,6 +606,12 @@ describe('Korean sermon with an English interpreter', () => {
   it('the interpreter can show a verse the pastor said that was missed', () => {
     say('john three sixteen', { stream: 'en' });
     expect(live()).toBe('John 3:16');
+  });
+
+  it('the interpreter can ask for a whole chapter', () => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    say('all of psalm ninety eight', { stream: 'en' });
+    expect(live()).toBe('Psalms 98:1-9');
   });
 
   it('moves one verse when "next verse" is said in both languages', () => {

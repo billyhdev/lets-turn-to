@@ -10,6 +10,7 @@
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preload" href="/fonts/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/styles.css">
+<script src="/releases.js" defer></script>
 <script src="/config.js" defer></script>
 <script src="/site.js" defer></script>
 </head>
@@ -24,6 +25,7 @@
       <a class="more" href="#setup">Setup</a>
       <a class="more" href="#privacy">Privacy</a>
       <a href="#give">Donate</a>
+      <a class="more" href="/releases">Releases</a>
       <a href="#download">Download</a>
     </nav>
   </div>
@@ -33,13 +35,14 @@
 
 <section class="opening" aria-labelledby="title">
   <div class="wide">
+    <img class="hero-icon" src="/icon.svg" alt="" width="72" height="72">
     <h1 id="title">Your pastor says the reference. The verse appears on the screen.</h1>
     <p class="lede">In English and Korean, over the Canva, PowerPoint or Keynote slides you already use. Free for churches.</p>
     <div class="actions">
       <a class="button light" href="#download">Download the app</a>
       <a class="button outline-light" href="#how">See how it works</a>
     </div>
-    <p class="meta">Version <span data-version></span> for Mac and Windows. No account needed.</p>
+    <p class="meta"><a href="/releases">Version <span data-version></span></a> for Mac and Windows. No account needed.</p>
 
     <div class="stage">
       <div class="projector" role="img" aria-label="A projected slide titled Sunday Worship, dimmed, with John 3:16 shown on top in English and Korean.">
@@ -50,7 +53,38 @@
           <p class="en">For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</p>
           <p class="ko">하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니 이는 저를 믿는 자마다 멸망치 않고 영생을 얻게 하려 하심이니라</p>
         </div>
-        <p class="heard" aria-hidden="true">“…so open your Bibles to <mark>John chapter three, verse sixteen</mark>…”</p>
+      </div>
+      <div class="listen" aria-hidden="true">
+        <svg class="speaker" viewBox="0 0 140 170">
+          <g class="sound"><path d="M98 46q6 6 0 12"/><path d="M104 40q11 12 0 24"/></g>
+          <g class="person">
+            <path class="suit" d="M34 168V112q0-22 24-26h24q24 4 24 26v56z"/>
+            <path class="shirt" d="M60 86h20l-10 22z"/>
+            <path class="tie" d="M68 90h4l2 18-4 6-4-6z"/>
+            <rect class="neck" x="64" y="72" width="12" height="16" rx="5"/>
+            <g class="head">
+              <ellipse class="skin" cx="70" cy="56" rx="17" ry="20"/>
+              <path class="hair" d="M53 54q-2-24 17-25 19 1 17 25-3-12-17-13-14 1-17 13z"/>
+              <circle class="eye" cx="64" cy="55" r="1.8"/><circle class="eye" cx="76" cy="55" r="1.8"/>
+              <path class="brow" d="M60 50l7-1M73 49l7 1"/>
+              <ellipse class="mouth" cx="70" cy="67" rx="5" ry="3"/>
+            </g>
+            <g class="arm">
+              <path class="suit" d="M100 100q14-10 20-30l8 3q-4 26-22 38z"/>
+              <path class="skin" d="M118 72q-2-10 3-13l2 7 3-9 3 1-1 9 4-6 2 2-4 11z"/>
+            </g>
+          </g>
+          <g class="pulpit">
+            <path class="book" d="M40 128l30 4 30-4v6l-30 4-30-4z"/>
+            <path class="wood" d="M28 134h84l-8 36H36z"/>
+            <path class="wood-top" d="M24 130h92v8H24z"/>
+            <path class="cross" d="M70 146v16M64 152h12"/>
+          </g>
+        </svg>
+        <div class="say-bubble">
+          <p class="words"><span>“…so open</span> <span>your Bibles</span> <span>to</span> <mark><span>John chapter three,</span> <span>verse sixteen</span></mark><span>…”</span></p>
+          <div class="detected"><svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7"/></svg>Found John 3:16</div>
+        </div>
       </div>
       <p class="stage-note">Illustration of the projector. English from the World English Bible, Korean from 개역한글.</p>
     </div>
@@ -149,6 +183,39 @@
       <div class="said"><p class="ctx">After John 3:16</p><p class="q">“I mean verse fourteen”</p><span class="chip">John 3:14</span></div>
       <div class="said muted"><p class="q">“I told Mark three times”</p><span class="chip none">Nothing shown</span></div>
     </div>
+
+    <h3 class="voice-title" id="voice">Voice commands</h3>
+    <p class="sub-lede">After a verse is up, the pastor can keep going without anyone touching a key.</p>
+    <div class="cmd-grid">
+      <div class="cmd"><p class="say">“Verse eighteen”</p><p class="does">Jumps to that verse in the same chapter.</p></div>
+      <div class="cmd"><p class="say">“Chapter five, verse three”</p><p class="does">Moves within the same book.</p></div>
+      <div class="cmd"><p class="say">“Verses three through twelve”</p><p class="does">Shows the whole range and pages through it.</p></div>
+      <div class="cmd"><p class="say">“Next verse” · “The following verse”</p><p class="does">Steps forward one verse.</p></div>
+      <div class="cmd"><p class="say">“Previous verse” · “Back a verse”</p><p class="does">Steps back one verse.</p></div>
+      <div class="cmd"><p class="say">“No, I mean…” · “Sorry” · “Make that…”</p><p class="does">Swaps in the corrected verse.</p></div>
+      <div class="cmd"><p class="say">Your own hide phrase, like “Let’s pray”</p><p class="does">Takes the verse off the screen. You choose the phrases in Settings.</p></div>
+      <div class="cmd"><p class="say">Reading the verse aloud</p><p class="does">With auto-hide on, it follows along and hides the verse when the reading ends.</p></div>
+      <div class="cmd"><p class="say">Saying the same reference twice</p><p class="does">Shows it once. Repeats within 20 seconds are ignored.</p></div>
+    </div>
+
+    <div class="interp">
+      <div class="interp-art" aria-hidden="true">
+        <div class="person p1"><span class="head"></span><span class="body"></span><span class="tag">Pastor</span></div>
+        <div class="bub b1">“요한복음 3장 16절…”</div>
+        <div class="person p2"><span class="head"></span><span class="body"></span><span class="tag">Interpreter</span></div>
+        <div class="bub b2">“John chapter three, verse sixteen…”</div>
+      </div>
+      <div class="interp-copy">
+        <h3>Preaching with an interpreter</h3>
+        <p>It listens to everyone on the microphone, so it catches the reference from whoever says it, the pastor or the interpreter, in English or Korean.</p>
+        <ul>
+          <li>When both say the reference, the verse still appears only once.</li>
+          <li>English and Korean show together, so both congregations read along.</li>
+          <li>Feed the pastor and interpreter mics through the sound desk to one input.</li>
+        </ul>
+        <p class="fine">Korean listening is still in development, so for now it is most reliable when the reference is also said in English.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -176,10 +243,74 @@
   </div>
 </section>
 
+<section class="section on-surface" id="languages" aria-labelledby="lang-title">
+  <div class="content">
+    <h2 id="lang-title" class="center">Languages so far</h2>
+    <div class="lang-grid">
+      <div class="lang-card">
+        <div class="lang-head"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><h3>It listens to</h3></div>
+        <ul class="lang-list">
+          <li><span class="code">EN</span><span><b>English</b>“John three sixteen”</span></li>
+          <li><span class="code">KO</span><span><b>Korean <em class="beta">In development</em></b>“요한복음 3장 16절”</span></li>
+        </ul>
+        <p class="lang-more"><b>More to come.</b> Korean listening is still being improved, and more languages and Bible translations will follow.</p>
+      </div>
+      <div class="lang-card">
+        <div class="lang-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4 12 6c2.5-2 5-2 8-.5V19c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5z"/><path d="M12 6v13.5"/></svg><h3>It shows</h3></div>
+        <ul class="lang-list">
+          <li><span class="code">EN</span><span><b>World English Bible</b>Built in</span></li>
+          <li><span class="code">EN</span><span><b>King James Version</b>Built in</span></li>
+          <li><span class="code">EN</span><span><b>NIV, NLT, The Message</b>With a free API.Bible key</span></li>
+          <li><span class="code">KO</span><span><b>개역한글</b>Korean Revised Version, built in</span></li>
+        </ul>
+        <p class="lang-note">Show one translation or several, stacked. References appear in both languages: John 3:16 · 요한복음 3:16.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="settings" aria-labelledby="settings-title">
+  <div class="content">
+    <h2 id="settings-title" class="center">Everything you can set</h2>
+    <div class="set-grid">
+      <div class="set-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg>
+        <h3>Listening</h3>
+        <ul><li>Your Deepgram key</li><li>Microphone or sound-desk input, with a level meter</li><li>Let Deepgram train on your audio (off unless you turn it on)</li><li>Start the app at login</li></ul>
+      </div>
+      <div class="set-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+        <h3>Projector</h3>
+        <ul><li>Which display shows the verse</li><li>Test button that shows John 3:16</li><li>Font size</li><li>Background colour, or a picture from your computer</li></ul>
+      </div>
+      <div class="set-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4 12 6c2.5-2 5-2 8-.5V19c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5z"/><path d="M12 6v13.5"/></svg>
+        <h3>Bibles</h3>
+        <ul><li>Which translations are on screen</li><li>Their order, top to bottom</li><li>Your API.Bible key for NIV, NLT and The Message</li></ul>
+      </div>
+      <div class="set-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>
+        <h3>Going on screen</h3>
+        <ul><li>Auto: verses appear right away</li><li>Ask: verses wait for your <kbd>Enter</kbd></li></ul>
+      </div>
+      <div class="set-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="5"/><path d="M12 7v3M12 14v3"/></svg>
+        <h3>Hiding the verse</h3>
+        <ul><li>Clicker keys: Page Up and Down, also the arrows, or none</li><li>Emergency shortcut, <kbd>⌘⇧H</kbd> by default</li><li>Spoken phrases that hide it</li></ul>
+      </div>
+      <div class="set-card">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>
+        <h3>Hiding on its own</h3>
+        <ul><li>Off by default</li><li>Hide after the pastor reads it, plus a few seconds</li><li>Backup timer: starting time, time per word, shortest and longest</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="section on-surface" id="download" aria-labelledby="download-title">
   <div class="content">
     <h2 id="download-title" class="center">Download Speech to Verse</h2>
-    <p class="sub center">Version <span data-version></span>, released <span data-released></span>.</p>
+    <p class="sub center">Version <span data-version></span>, released <span data-released></span>. <a href="/releases">What’s new</a></p>
     <div class="dl-grid">
       <div class="dl" data-card="macArm">
         <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="16" y="6" width="88" height="58" rx="5" class="frame"/><rect x="22" y="12" width="76" height="46" rx="2" class="glass"/><path d="M4 66h112l-6 8H10z" class="frame"/></svg>
@@ -292,8 +423,9 @@
   <div class="content">
     <div>
       <h2 id="give-title">Help more churches put the verse on the screen</h2>
-      <p>It’s free. Gifts pay for code signing, Korean speech recognition and more translations.</p>
-      <p class="fine">Donations are voluntary gifts to the developers. They don’t buy support, features or a licence, and unless we say otherwise they aren’t tax-deductible. The payment provider handles your payment. See the <a href="/terms#donations">Terms</a>.</p>
+      <p>It’s free. Gifts pay for code signing, better Korean listening and more translations.</p>
+      <p class="church">A share of every gift goes to <b>All Nations Church Vancouver</b>.</p>
+      <p class="fine">Donations are voluntary gifts to the developers, who pass on the church’s share. They don’t buy support, features or a licence, and unless we say otherwise they aren’t tax-deductible. The payment provider handles your payment. See the <a href="/terms#donations">Terms</a>.</p>
     </div>
     <div class="give">
       <a class="button light" data-donate>Donate</a>
@@ -308,7 +440,7 @@
       <details><summary>Does it cost anything?</summary><p>The app is free. Deepgram bills your church’s account by the minute while the app is listening. Settings shows the minutes used this month, and listening stops on its own after a long silence.</p></details>
       <details><summary>Does it work with Canva, PowerPoint and Keynote?</summary><p>Yes. The verse is drawn in its own see-through window on top of whatever is on the projector, so it works with any presentation app. Test it with your own setup before your first service.</p></details>
       <details><summary>What if it shows the wrong verse?</summary><p>Press <kbd>Esc</kbd>, <kbd>C</kbd> or <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> to hide it, or use “Wrong verse? Pick it…” to choose the right one. In Ask mode nothing reaches the screen until the operator presses <kbd>Enter</kbd>.</p></details>
-      <details><summary>Can it understand Korean sermons?</summary><p>Not yet. It listens for references spoken in English and shows the verse in English and Korean. Korean speech is planned.</p></details>
+      <details><summary>Can it understand Korean sermons?</summary><p>Yes, though Korean listening is still in development. It listens for references in English and Korean, like “요한복음 3장 16절”, and shows the verse in both languages. English is the most reliable for now.</p></details>
       <details><summary>Does it need the internet?</summary><p>Yes, for listening, and for NIV, NLT and The Message. Typing or picking a reference by hand works offline with the built-in Bibles.</p></details>
       <details><summary>Why does my computer warn me when I open it?</summary><p>The installers aren’t signed with a paid developer certificate yet. That is one of the things donations will pay for. Step 1 of the setup shows how to open it.</p></details>
     </div>
@@ -337,7 +469,7 @@
       </div>
       <div>
         <h4>Get started</h4>
-        <ul><li><a href="/#download">Download</a></li><li><a href="/#setup">Setup</a></li><li><a href="/#how">How it works</a></li></ul>
+        <ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#setup">Setup</a></li><li><a href="/#how">How it works</a></li></ul>
       </div>
       <div>
         <h4>Policies</h4>
@@ -346,6 +478,11 @@
       <div>
         <h4>Support the project</h4>
         <ul><li><a href="/#give">Donate</a></li><li><span data-contact>Contact</span></li></ul>
+      </div>
+      <div>
+        <h4>Developers</h4>
+        <p class="dev-note">The code is open to contributions. Pull requests are welcome.</p>
+        <ul><li><a data-repo href="https://github.com/billyhdev/lets-turn-to">GitHub repository</a></li><li><a data-repo-path="/pulls" href="https://github.com/billyhdev/lets-turn-to/pulls">Open a pull request</a></li></ul>
       </div>
     </div>
     <p class="legal">© <span id="year"></span> Speech to Verse. Not affiliated with Deepgram, API.Bible, Canva, Microsoft or Apple. Instrument Sans is used under the SIL Open Font License.</p>
