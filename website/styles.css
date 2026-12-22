@@ -719,7 +719,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
   .scene.photo { box-shadow: none; background: var(--night); }
   .scene.photo .say-bubble { transform-origin: 36px 0; }
   .scene.photo .say-bubble::before { left: 36px; top: -34px; width: 24px; height: 35px; }
-  .opening .stage > .stage-note { top: calc(100vw * 9 / 16 - 4px); right: 7px; left: auto; font-size: 8px; color: rgba(255,255,255,.5); }
+  .opening .stage > .stage-note { top: calc(100vw * 9 / 16 - 4px); right: 6px; left: auto; font-size: 6px; color: rgba(255,255,255,.5); }
   .note-long { display: none; }
   .note-short { display: inline; }
   .section[aria-labelledby="download-title"] { padding-top: 56px; }
