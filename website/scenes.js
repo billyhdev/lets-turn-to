@@ -77,6 +77,7 @@
     room.classList.toggle('upright', upright);
     room.style.setProperty('--screen-bottom', (SCREEN.y + SCREEN.h) * z + y + 'px');
     room.style.setProperty('--photo-top', y + 'px');
+    room.style.setProperty('--photo-bottom', y + PHOTO.h * z + 'px');
   }
   function drawListen(whole) {
     drawRoom(whole);
