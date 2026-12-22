@@ -398,7 +398,8 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 @keyframes nod { 0%,100% { transform: rotate(0) } 30% { transform: rotate(-3deg) } 65% { transform: rotate(2deg) } }
 @keyframes gesture { 0%,100% { transform: rotate(0) } 40% { transform: rotate(-8deg) } 70% { transform: rotate(4deg) } }
 @keyframes sound { 0% { opacity: 0 } 30% { opacity: .9 } 100% { opacity: 0 } }
-@keyframes word { from { opacity: 0; filter: blur(3px) } to { opacity: 1; filter: none } }
+/* No blur filters in the hero: Safari on iPhone can leave the words blurred, or draw a coloured line along the edge of a tilted box. */
+@keyframes word { from { opacity: 0 } to { opacity: 1 } }
 @keyframes pop { to { opacity: 1; transform: none } }
 @keyframes verse-in { from { opacity: 0; transform: translateY(-42%) } to { opacity: 1; transform: translateY(-46%) } }
 @media (prefers-reduced-motion: reduce) {
@@ -540,7 +541,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 @font-face { font-family: "STV Verse Serif"; src: url(/fonts/noto-serif-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "STV Verse Sans KR"; src: url(/fonts/noto-sans-kr-ref.woff2) format("woff2"); font-weight: 500; font-display: swap; }
 .app-out { position: absolute; inset: 0; opacity: 0; animation: screen-in .25s linear 1.15s forwards; }
-.app-out .out-card { position: absolute; inset: 36px 88px; display: flex; flex-direction: column; justify-content: center; color: #fff; text-align: center; line-height: 1.35; font-size: 31px; filter: blur(.6px); text-shadow: 0 0 12px rgba(255,244,225,.3); }
+.app-out .out-card { position: absolute; inset: 36px 88px; display: flex; flex-direction: column; justify-content: center; color: #fff; text-align: center; line-height: 1.35; font-size: 31px; text-shadow: 0 0 12px rgba(255,244,225,.3); }
 .app-out .text { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
 .app-out .reference { margin-top: .8em; font-family: "STV Verse Sans KR", "Noto Sans KR", sans-serif; font-weight: 500; font-size: .55em; opacity: .9; }
 .app-out .reference .translations { display: block; font-size: .6em; font-weight: 400; opacity: .7; margin-top: .2em; }
@@ -709,4 +710,17 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 @media (max-width: 560px) {
   .dl-rows .dl { grid-template-columns: 54px minmax(0, 1fr); }
   .dl-rows .dl .button { grid-column: 1 / -1; grid-row: 3; margin-top: 12px; }
+}
+.note-short { display: none; }
+/* Section heights can end on part of a pixel, which let the light page show through as a thin line. */
+.listen-scene { margin-top: -1px; }
+/* Phones: the bubble's pointer reaches up onto the photo, and a short AI note sits on the wall at the top right. */
+@media (max-width: 760px) {
+  .scene.photo { box-shadow: none; background: var(--night); }
+  .scene.photo .say-bubble { transform-origin: 36px 0; }
+  .scene.photo .say-bubble::before { left: 36px; top: -34px; width: 24px; height: 35px; }
+  .opening .stage > .stage-note { top: 6px; right: 8px; left: auto; transform: none; font-size: 10px; font-weight: 600; color: #3a3226; text-shadow: none; }
+  .note-long { display: none; }
+  .note-short { display: inline; }
+  .section[aria-labelledby="download-title"] { padding-top: 56px; }
 }
