@@ -1,5 +1,5 @@
 // The guided tour: dims the window, highlights one part at a time and explains it on a card.
-// Runs by itself on a new install, and again from the Tutorial button. The words are in tutorialSteps.ts.
+// Runs by itself until it is finished or skipped once, and again from the Tutorial button. The words are in tutorialSteps.ts.
 
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';

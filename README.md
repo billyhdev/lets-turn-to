@@ -34,10 +34,11 @@ Download the installer for that computer. You don't need Node, the source code, 
 1. Open the .dmg and drag **Let's Turn To** into **Applications**.
 2. Open it from Applications. The app isn't from an identified developer yet, so macOS blocks the first launch. Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to Let's Turn To, and confirm. You only do this once.
 3. When asked, allow the microphone.
+4. After an update, macOS may ask for your login password to open the keychain entry `speech-to-verse Safe Storage`, which unlocks the saved keys. Choose **Always Allow**. The entry belongs to the exact build that made it, and without an Apple Developer ID every build counts as a different app. A first install doesn't ask.
 
 **Windows**: run the .exe. SmartScreen may warn that the publisher is unknown. Click **More info → Run anyway**.
 
-**First run**: a short tutorial opens by itself. It explains the control window, then walks through the settings so you can set them up as you go. Skip it at any time, and run it again with the **Tutorial** button at the bottom of the window. Until a Deepgram key is saved, Settings also opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT, MSG or Korean (KLB), add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
+**First run**: a short tutorial opens by itself, once, also after an update from a version without it. It explains the control window, then walks through the settings so you can set them up as you go. Skip it at any time, and run it again with the **Tutorial** button at the bottom of the window. Until a Deepgram key is saved, Settings also opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT, MSG or Korean (KLB), add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
 
 **Building the installers** (on a Mac, from this repo): `npm run dist:mac` makes both Mac .dmg files and `npm run dist:win` makes the Windows .exe. They go in `release/`. The Mac apps are ad-hoc signed but not notarized, because that needs a paid Apple Developer ID. The Windows installer is unsigned and hasn't been tested on Windows yet.
 

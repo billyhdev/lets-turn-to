@@ -32,17 +32,17 @@ export function App() {
   const [replacesPending, setReplacesPending] = useState(false);
   const lookupRef = useRef<HTMLInputElement>(null);
 
-  // A new install starts with the tutorial. After that, with no speech key yet, open Settings at Setup.
+  // The first launch with a tutorial starts with it. After that, with no speech key yet, open Settings at Setup.
   useEffect(() => {
     void window.stv.getSettings().then((x) => {
-      if (x.tutorialPending) setTutorialStep(0);
+      if (!x.tutorialDone) setTutorialStep(0);
       else if (!x.hasKey) setSettingsOpen(true);
     });
   }, []);
 
   const closeTutorial = useCallback(() => {
     setTutorialStep(null);
-    void window.stv.setSettings({ tutorialPending: false });
+    void window.stv.setSettings({ tutorialDone: true });
     void window.stv.getSettings().then((x) => {
       if (!x.hasKey) setSettingsOpen(true);
     });

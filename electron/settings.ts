@@ -71,8 +71,8 @@ export type Settings = {
   apiBibleTranslations: RemoteTranslation[];
   /** Anonymous id for API.Bible usage reporting (FUMS). Random, not tied to any person. */
   fumsDeviceId: string | null;
-  /** The tutorial opens by itself until it is finished or skipped. Set on a new install only, never on an update. */
-  tutorialPending: boolean;
+  /** The tutorial opens by itself until it is finished or skipped, on a new install and on an update from before it existed. */
+  tutorialDone: boolean;
 };
 
 export const defaultSettings = (): Settings => ({
@@ -116,7 +116,7 @@ export const defaultSettings = (): Settings => ({
   serviceLanguage: 'en',
   apiBibleTranslations: [],
   fumsDeviceId: null,
-  tutorialPending: false,
+  tutorialDone: false,
 });
 
 type Stored = Settings & { deepgramKeyEnc?: string; apiBibleKeyEnc?: string };

@@ -12,8 +12,8 @@ window.RELEASES = [
       windows: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/letsturnto-0.3.0-win-x64.exe', // 144 MB (143,594,388 bytes)
     },
     changes: [
-      { type: 'change', text: 'The app is now called Let’s Turn To. It was Speech to Verse. Your settings and keys carry over. On a Mac, delete the old Speech to Verse app after you install this one, or both can open when you log in.' },
-      { type: 'new', text: 'A guided tutorial opens the first time you install the app. Press Tutorial at the bottom of the window to see it again.' },
+      { type: 'change', text: 'The app is now called Let’s Turn To. It was Speech to Verse. Your settings and keys carry over. On a Mac, delete the old Speech to Verse app after you install this one, or both can open when you log in. Your Mac may also ask for your login password so the new version can read your saved keys: enter it and choose Always Allow.' },
+      { type: 'new', text: 'A guided tutorial opens the first time you open this version, also if you are updating. Press Tutorial at the bottom of the window to see it again.' },
       { type: 'new', text: 'The app warns you when it can’t hear the sermon and says why: the sound stopped, Deepgram refused the key, or the Deepgram account is out of credit.' },
       { type: 'new', text: 'The app tells you when a newer version is out. It asks GitHub once a day, and you can turn this off in Settings.' },
       { type: 'new', text: 'Show Korean verses from the Korean Living Bible (KLB) with your own API.Bible key, if the key is licensed for it.' },
