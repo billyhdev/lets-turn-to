@@ -227,7 +227,7 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 .dl svg { width: 120px; height: 80px; margin-bottom: 14px; }
 .dl .frame, .df-pc .frame { fill: #2a2722; }
 .dl .glass, .df-pc .glass { fill: #4a4438; }
-.dl h2 { font-size: 20px; line-height: 1.2; margin-bottom: 0; }
+.dl h2, .dl h3 { font-size: 20px; line-height: 1.2; margin-bottom: 0; }
 .dl p { margin: 0 0 16px; color: var(--ink-3); }
 .dl .button { margin-top: auto; }
 .dl.suggested { border-color: var(--amber); }
@@ -702,24 +702,6 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
   .way { padding: 11px 0; gap: 8px; }
   .way p { font-size: 20px; }
   .way small { margin-bottom: 2px; }
-}
-
-/* Home page: the install steps in short. The full steps are on /install */
-.quick-install { list-style: none; margin: 0; padding: 0; counter-reset: q; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; }
-.quick-install li { counter-increment: q; }
-.quick-install .pic { height: 140px; padding: 14px; display: grid; place-items: center; overflow: hidden; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); }
-.quick-install h3 { margin: 18px 0 8px; font-size: 19px; line-height: 1.2; }
-.quick-install h3::before { content: counter(q); display: block; margin-bottom: 6px; color: var(--amber-ink); }
-.quick-install p { margin: 0; color: var(--ink-2); font-size: 16px; }
-.quick-install .need { margin-top: 8px; font-size: 15px; font-weight: 600; color: var(--amber-ink); }
-.quick-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin: 48px 0 0; }
-.quick-install .dmg { zoom: .8; }
-@media (max-width: 1200px) { .quick-install { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .quick-install { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) {
-  .quick-install { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-  .quick-install .pic { display: none; } /* keeps the page short; /install has the pictures */
-  .quick-install h3 { margin-top: 0; }
 }
 
 /* How to Install, step 1: the same three downloads, as rows */

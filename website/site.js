@@ -1,8 +1,7 @@
 (function () {
   var S = window.SITE || {};
-  // Downloads and setup used to be sections of the home page. Links shared before then still work.
-  var moved = { '#download': '/download', '#setup': '/install' }[location.hash];
-  if (moved && location.pathname === '/') { location.replace(moved); return; }
+  // Setup used to be a section of the home page. Links shared before then still work.
+  if (location.hash === '#setup' && location.pathname === '/') { location.replace('/install'); return; }
   document.querySelectorAll('[data-dl]').forEach(function (a) {
     var url = S.downloads && S.downloads[a.getAttribute('data-dl')];
     if (url && url.charAt(0) !== '#') a.href = url;
