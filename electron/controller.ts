@@ -7,7 +7,7 @@ import type { Counts, Intent, LanguagePack, ParserContext, Token, VerseRef } fro
 import { formatRef, isValidRef, sameRef } from '../parser/shared/books';
 import { tokensFromText } from '../parser/en/normalise';
 import { ko, tokensFromText as koTokensFromText } from '../parser/ko';
-import { type VoiceCommands, normaliseCommands, saidPhrase } from '../parser/shared/commands';
+import { type VoiceCommands, compactKorean, normaliseCommands, saidPhrase } from '../parser/shared/commands';
 import type { TranscriptEvent } from './speech/engine';
 import { type AppState, type Card, type CardText, initialState } from './state';
 import { MAX_REMOTE_VERSES } from './apibible/content';
@@ -101,6 +101,8 @@ const newStream = (id: string, pack: LanguagePack): Stream => ({
 const HANGUL = /[\uac00-\ud7a3]/;
 
 const RANGE_WORDS = new Set(['through', 'to', 'thru', 'and']);
+/** "부터 18절까지" or "18절까지" after a pause: the end of a range whose first verse has already fired. */
+const KO_RANGE_END = /^(에서부터|부터|에서)?([\d영일이삼사오육륙칠팔구십백]+)절(말씀)?까지/;
 const TENS_WORDS = new Set(['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred']);
 
 export class Controller {
@@ -336,12 +338,18 @@ export class Controller {
     if (!lf || !lf.single || lf.stream !== st.id || this.clock.now() - lf.at > EXTENSION_MS) return;
     const toks = this.window(st);
     const first = toks[0];
-    if (!first || !RANGE_WORDS.has(first.text.toLowerCase())) return;
+    if (!first) return;
     // Re-parse the real tokens behind a synthetic "verse N", so timings stay true.
-    const lead: Token[] = [
-      { text: 'verse', startMs: first.startMs - 2, endMs: first.startMs - 2, final: true },
-      { text: String(lf.ref.verseStart), startMs: first.startMs - 1, endMs: first.startMs - 1, final: true },
-    ];
+    const before = (text: string, ms: number): Token => ({ text, startMs: first.startMs - ms, endMs: first.startMs - ms, final: true });
+    let lead: Token[];
+    if (st.pack.code === 'ko') {
+      const end = KO_RANGE_END.exec(compactKorean(toks.map((t) => t.text).join('')));
+      if (!end) return;
+      lead = [before(`${lf.ref.verseStart}절${end[1] ? '' : '부터'}`, 1)];
+    } else {
+      if (!RANGE_WORDS.has(first.text.toLowerCase())) return;
+      lead = [before('verse', 2), before(String(lf.ref.verseStart), 1)];
+    }
     const rest = st.pack.parse([...lead, ...toks], { book: lf.ref.book, chapter: lf.ref.chapter, lastVerse: lf.ref.verseStart }, this.bible)[0];
     if (!rest || rest.kind !== 'verseInContext' || rest.verseStart !== lf.ref.verseStart || rest.verseEnd <= rest.verseStart) return;
     // Only once every word of the range is final.

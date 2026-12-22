@@ -1,11 +1,14 @@
 // Streams a 16 kHz mono 16-bit WAV through Deepgram at real-time speed and saves the
 // transcript events, so they can be replayed for free as often as needed.
 //   DEEPGRAM_API_KEY=... npm run capture -- recordings/sermon1.wav
+//   DEEPGRAM_API_KEY=... npm run capture -- recordings/sermon1.ko.wav   (a Korean sermon: the name ends in .ko)
+// KEYTERMS=false leaves out the book-name hints, to compare with and without them.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { DeepgramEngine } from '../electron/speech/deepgram';
 import type { TranscriptEvent } from '../electron/speech/engine';
-import { EN_KEYTERMS } from '../parser/en';
+import { en } from '../parser/en';
+import { ko } from '../parser/ko';
 
 const FRAME_MS = 100;
 
@@ -34,13 +37,15 @@ async function main(): Promise<void> {
   if (!file || !key) throw new Error('Usage: DEEPGRAM_API_KEY=... npm run capture -- recordings/NAME.wav');
   const pcm = pcmFromWav(readFileSync(file));
   const events: TranscriptEvent[] = [];
-  const engine = new DeepgramEngine({ apiKey: key, numerals: process.env.NUMERALS === 'true' });
+  const korean = /\.ko\.wav$/i.test(file);
+  const pack = korean ? ko : en;
+  const engine = new DeepgramEngine({ apiKey: key, language: korean ? 'ko' : 'en-US', numerals: process.env.NUMERALS === 'true' });
   engine.on('transcript', (e) => {
     events.push(e);
     if (e.isFinal && e.text) process.stdout.write(`${(e.endMs / 1000).toFixed(1)}s ${e.text}\n`);
   });
   engine.on('status', (s) => console.error(`[${s}]`));
-  await engine.start({ sampleRate: 16000, keyterms: EN_KEYTERMS });
+  await engine.start({ sampleRate: 16000, keyterms: process.env.KEYTERMS === 'false' ? [] : pack.keyterms });
   await new Promise((r) => setTimeout(r, 1500)); // wait for the socket
   const step = (16000 * FRAME_MS) / 1000;
   for (let i = 0; i < pcm.length; i += step) {

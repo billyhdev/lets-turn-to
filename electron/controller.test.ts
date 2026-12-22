@@ -550,6 +550,27 @@ describe('Korean speech', () => {
     expect(live()).toBe('John 3:16');
   });
 
+  it('extends the verse when the end of the range comes after a pause', () => {
+    say('로마서 8장 28절부터', { stream: 'ko' });
+    expect(live()).toBe('Romans 8:28');
+    clock.advance(1000);
+    say('30절까지 읽겠습니다', { stream: 'ko' });
+    expect(live()).toBe('Romans 8:28-30');
+  });
+
+  it('extends the verse when the engine cuts the sentence before 부터', () => {
+    say('로마서 8장 28절', { stream: 'ko', pause: false });
+    say('부터 삼십 절까지', { stream: 'ko' });
+    expect(live()).toBe('Romans 8:28-30');
+  });
+
+  it('does not show a misheard book as the book read before', () => {
+    say('로마서 8장 28절', { stream: 'ko' });
+    say('하바꾹 3장 2절', { stream: 'ko' });
+    expect(live()).toBe('Romans 8:28');
+    expect(c.state.pending && formatRef(c.state.pending.ref)).toBe('Habakkuk 3:2');
+  });
+
   it('follows the pastor reading the Korean text and hides after', () => {
     say('요한복음 3장 16절', { stream: 'ko' });
     expect(live()).toBe('John 3:16');

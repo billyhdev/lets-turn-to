@@ -10,7 +10,8 @@ import { type Clock, Controller } from '../electron/controller';
 import type { TranscriptEvent } from '../electron/speech/engine';
 import { BOOKS, formatRef } from '../parser/shared/books';
 import { en } from '../parser/en';
-import type { VerseRef } from '../parser/shared/types';
+import { ko } from '../parser/ko';
+import type { LanguagePack, VerseRef } from '../parser/shared/types';
 
 const DIR = join(import.meta.dirname, '..', 'recordings');
 const MATCH_WINDOW_MS = 10_000; // a detection counts for a label if it fires within 10 s after it
@@ -49,14 +50,14 @@ function parseLabel(s: string): VerseRef {
 
 type Detection = { ref: VerseRef; atMs: number; where: 'live' | 'pending' };
 
-export function replay(events: TranscriptEvent[], bible: BibleStore): Detection[] {
+export function replay(events: TranscriptEvent[], bible: BibleStore, pack: LanguagePack = en): Detection[] {
   const clock = new SimClock();
   const found: Detection[] = [];
   let lastLive = '';
   let lastPending = '';
   const c = new Controller({
     bible,
-    pack: en,
+    pack,
     clock,
     onState: (s) => {
       const l = s.live ? formatRef(s.live.ref) : '';
@@ -100,7 +101,7 @@ function main(): void {
         const [t = '0', ref = ''] = l.split('\t');
         return { atMs: Number(t) * 1000, ref: parseLabel(ref.trim()) };
       });
-    const found = replay(events, bible);
+    const found = replay(events, bible, name.endsWith('.ko') ? ko : en);
     const used = new Set<number>();
     let correct = 0;
     let wrong = 0;

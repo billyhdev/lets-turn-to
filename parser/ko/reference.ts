@@ -4,33 +4,13 @@
 // Korean speech engines space words unpredictably ("요한 복음", "3 장"), so the window is joined into one string
 // without spaces and scanned; every character keeps a link to its token for timings.
 // A spoken reference needs 장/편 and 절 (or a colon when typed), which keeps ordinary sentences out.
+// Book names, and what to do with misheard ones, are in names.ts.
 
-import { BOOKS } from '../shared/books';
 import { DEFAULT_COMMANDS, compactKorean, isKorean } from '../shared/commands';
-import type { Counts, Intent, ParserContext, Token, TranscriptWindow, VerseRef } from '../shared/types';
+import type { Confidence, Counts, Intent, ParserContext, Token, TranscriptWindow, VerseRef } from '../shared/types';
+import { type Name, bookHeardBefore, foldVowels, isOnlyABook, nameAt } from './names';
 
-/** Extra names: spoken variants and the standard abbreviations (abbreviations only with digits, as typed). */
-const SPOKEN_ALIASES: [string, number][] = [
-  ['요한1서', 62], ['요한2서', 63], ['요한3서', 64], ['계시록', 66], ['애가', 25], ['아가서', 22], ['룻', 8], ['욥', 18],
-  ['시편', 19], ['사무엘상서', 9], ['사무엘하서', 10], ['열왕기상서', 11], ['열왕기하서', 12], ['역대상서', 13], ['역대하서', 14],
-];
-const ABBREVIATIONS: [string, number][] = [
-  ['창', 1], ['출', 2], ['레', 3], ['민', 4], ['신', 5], ['수', 6], ['삿', 7], ['룻', 8], ['삼상', 9], ['삼하', 10], ['왕상', 11],
-  ['왕하', 12], ['대상', 13], ['대하', 14], ['스', 15], ['느', 16], ['에', 17], ['욥', 18], ['시', 19], ['잠', 20], ['전', 21],
-  ['아', 22], ['사', 23], ['렘', 24], ['애', 25], ['겔', 26], ['단', 27], ['호', 28], ['욜', 29], ['암', 30], ['옵', 31], ['욘', 32],
-  ['미', 33], ['나', 34], ['합', 35], ['습', 36], ['학', 37], ['슥', 38], ['말', 39], ['마', 40], ['막', 41], ['눅', 42], ['요', 43],
-  ['행', 44], ['롬', 45], ['고전', 46], ['고후', 47], ['갈', 48], ['엡', 49], ['빌', 50], ['골', 51], ['살전', 52], ['살후', 53],
-  ['딤전', 54], ['딤후', 55], ['딛', 56], ['몬', 57], ['히', 58], ['약', 59], ['벧전', 60], ['벧후', 61], ['요일', 62], ['요이', 63],
-  ['요삼', 64], ['유', 65], ['계', 66],
-];
-
-type Name = { text: string; book: number; abbrev: boolean };
-const NAMES: Name[] = [
-  ...BOOKS.map((b) => ({ text: b.ko, book: b.id, abbrev: false })),
-  ...SPOKEN_ALIASES.map(([text, book]) => ({ text, book, abbrev: false })),
-  ...ABBREVIATIONS.map(([text, book]) => ({ text, book, abbrev: true })),
-].sort((a, b) => b.text.length - a.text.length); // longest first: 요한일서 before 요한, 요한복음 before 요
-
+const PSALMS = 19;
 const SINO = '영일이삼사오육륙칠팔구십백';
 const DIGIT: Record<string, number> = { 영: 0, 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 륙: 6, 칠: 7, 팔: 8, 구: 9 };
 
@@ -54,13 +34,41 @@ export function sinoKorean(s: string): number | null {
   return total + (cur === -1 ? 0 : cur);
 }
 
+type Scan = { s: string; folded: string; at: Token[]; closed: boolean[]; first: boolean[] };
+
+function compact(window: TranscriptWindow): Scan {
+  let s = '';
+  const at: Token[] = [];
+  const closed: boolean[] = [];
+  const first: boolean[] = [];
+  for (const t of window) {
+    // "3,4절" is two numbers, so the part after the comma counts as a new word.
+    for (const part of t.text.split(',')) {
+      const text = part.replace(/[\s.!?·'"“”‘’()]/g, '');
+      for (let k = 0; k < text.length; k++) {
+        s += text[k];
+        at.push(t);
+        closed.push(!!t.segmentClosed);
+        first.push(k === 0);
+      }
+    }
+  }
+  return { s, folded: foldVowels(s), at, closed, first };
+}
+
 type Num = { value: number; end: number; digits: boolean };
 
-/** A number at i: ASCII digits, or a Sino-Korean run that the caller requires to be followed by a unit. */
-function readNum(s: string, i: number): Num | null {
-  const d = /^\d+/.exec(s.slice(i));
-  if (d) return { value: parseInt(d[0], 10), end: i + d[0].length, digits: true };
+/** One written number at i: digits within a word, or the longest Sino-Korean run that makes a number. */
+function readPart(sc: Scan, i: number): Num | null {
+  const { s, first } = sc;
+  const isDigit = (k: number) => /\d/.test(s[k] ?? '');
   let j = i;
+  if (isDigit(i)) {
+    // "3 4절" is verses 3 and 4, not 34.
+    do j++;
+    while (isDigit(j) && !first[j]);
+    return { value: parseInt(s.slice(i, j), 10), end: j, digits: true };
+  }
   while (j < s.length && SINO.includes(s[j]!)) j++;
   // Try the longest run first, then shorter ones ("삼장" = 3 + 장; "이사야" never gets here as a number).
   for (let k = j; k > i; k--) {
@@ -70,47 +78,110 @@ function readNum(s: string, i: number): Num | null {
   return null;
 }
 
-const startsWith = (s: string, i: number, words: string[]) => words.find((w) => s.startsWith(w, i));
-const RANGE = ['에서부터', '부터', '에서', '내지', '~', '-', '–', '—'];
-
-type Scan = { s: string; at: Token[]; closed: boolean[]; first: boolean[] };
-
-function compact(window: TranscriptWindow): Scan {
-  let s = '';
-  const at: Token[] = [];
-  const closed: boolean[] = [];
-  const first: boolean[] = [];
-  for (const t of window) {
-    const text = t.text.replace(/[\s.,!?·'"“”‘’()]/g, '');
-    let k = 0;
-    for (const ch of text) {
-      s += ch;
-      at.push(t);
-      closed.push(!!t.segmentClosed);
-      first.push(k++ === 0);
-    }
+/** A number at i, joining one the engine wrote in pieces: "20 3" is 23, "백 이십 1" is 121. */
+function readNum(sc: Scan, i: number): Num | null {
+  let n = readPart(sc, i);
+  while (n && n.value > 0 && n.value % 10 === 0) {
+    const next = readPart(sc, n.end);
+    if (!next || next.value === 0 || next.value >= (n.value % 100 === 0 ? 100 : 10)) break;
+    n = { value: n.value + next.value, end: next.end, digits: n.digits };
   }
-  return { s, at, closed, first };
+  return n;
 }
+
+/** Words such as 절기 (festival) and 절반 (half) that start like the word for verse. */
+const NOT_A_VERSE = '기반망벽차실제약묘정';
+/** True if the word for verse is at i. */
+const isVerseUnit = (sc: Scan, i: number): boolean =>
+  sc.s[i] === '절' && (i + 1 >= sc.s.length || sc.first[i + 1]! || !NOT_A_VERSE.includes(sc.s[i + 1]!));
+
+const startsWith = (s: string, i: number, words: string[]) => words.find((w) => s.startsWith(w, i));
+/** Where the words matched by a sticky pattern at i end. */
+function skip(s: string, i: number, pattern: RegExp): number {
+  pattern.lastIndex = i;
+  return pattern.test(s) ? pattern.lastIndex : i;
+}
+/** What pastors say between the book and the chapter: "로마서 말씀입니다 8장", "시편 제 23편". */
+const AFTER_BOOK =
+  /(?:에서|에는|에|의|은|는|을|를|제(?!사장)|말씀|본문|성경|입니다|이고요|오늘|우리|다같이|함께|같이|먼저|보시면|보면|펴시고|펴서|(?:펴|찾아)주(?:시고|시기바랍니다|시길바랍니다|세요|십시오)|(?:보|읽|봉독하)겠습니다|보시겠습니다)*/y;
+/** And between the chapter and the verse: "8장 말씀 28절", "8장에 보시면 28절". */
+const AFTER_CHAPTER = /(?:에서|에는|에|의|제|말씀|중에|가운데|보시면|보면|나오는|있는)*/y;
+
+const RANGE_SYMBOLS = ['~', '-', '–', '—'];
+const RANGE = ['에서부터', '부터', '에서', '내지', ...RANGE_SYMBOLS];
+const LIST = ['그리고', '하고', '과', '와'];
 
 const span = (sc: Scan, a: number, b: number) => ({ startMs: sc.at[a]!.startMs, endMs: sc.at[b - 1]!.endMs, heardAs: sc.s.slice(a, b) });
 
+type VerseTail = { verseEnd: number | null; end: number; wait: boolean };
+
 /**
- * After "N절" (or N:M): an optional range "부터 18절 까지" / "-18". Returns the end verse and where the match ends,
- * or wait=true when the range connector is the last thing heard and the speaker has not paused yet.
+ * After "N절" (or N:M): an optional range "부터 18절 까지" / "-18", or the next verse "과 17절". Returns the end
+ * verse and where the match ends, or wait=true when the speaker has started a range and not finished it yet.
  */
-function readRange(sc: Scan, i: number): { verseEnd: number | null; end: number; wait: boolean } {
-  const conn = startsWith(sc.s, i, RANGE);
-  if (!conn) return { verseEnd: null, end: i, wait: false };
-  const j = i + conn.length;
-  const n = readNum(sc.s, j);
-  if (!n) return { verseEnd: null, end: i, wait: j >= sc.s.length && !sc.closed[j - 1] };
+function readRange(sc: Scan, i: number, start: number): VerseTail {
+  const { s } = sc;
+  const none = { verseEnd: null, end: i, wait: false };
+  const stillTalking = (k: number) => k >= s.length && !sc.closed[k - 1];
+  const from = s.startsWith('말씀', i) ? i + 2 : i;
+  const conn = startsWith(s, from, RANGE);
+  if (!conn) return readNextVerses(sc, i, start);
+  const j = from + conn.length;
+  const n = readNum(sc, j);
+  if (!n) return { ...none, wait: stillTalking(j) };
   let k = n.end;
-  const hasJeol = sc.s.startsWith('절', k);
+  if (s[k] === '장' || s[k] === '편') {
+    // "3장 16절부터 4장 2절까지" runs into another chapter: show where it starts, and don't read 4 as a verse.
+    const v = readNum(sc, k + 1);
+    if (!v) return { ...none, end: k + 1, wait: stillTalking(k + 1) };
+    k = v.end;
+    if (s[k] === '절') k += 1;
+    if (s.startsWith('까지', k)) k += 2;
+    return { ...none, end: k };
+  }
+  const hasJeol = isVerseUnit(sc, k);
   if (hasJeol) k += 1;
-  if (!n.digits && !hasJeol) return { verseEnd: null, end: i, wait: false };
-  if (sc.s.startsWith('까지', k)) k += 2;
+  if (s.startsWith('말씀까지', k)) k += 2;
+  const hasUntil = s.startsWith('까지', k);
+  if (hasUntil) k += 2;
+  if (!hasJeol && !hasUntil && !(n.digits && RANGE_SYMBOLS.includes(conn))) {
+    // "1절에서 3가지를" is not a range. "16절부터 18" is one, once the speaker has stopped there.
+    if (stillTalking(k)) return { ...none, wait: true };
+    if (!n.digits || k < s.length) return none;
+  }
   return { verseEnd: n.value, end: k, wait: false };
+}
+
+/** "16절 17절", "16절과 17절": each following verse, as long as they run on by one. */
+function readNextVerses(sc: Scan, i: number, start: number): VerseTail {
+  let last = start;
+  let end = i;
+  for (;;) {
+    const conn = startsWith(sc.s, end, LIST) ?? '';
+    const j = end + conn.length;
+    if (conn && j >= sc.s.length && !sc.closed[j - 1]) return { verseEnd: null, end: i, wait: true };
+    const n = readNum(sc, j);
+    if (!n || n.value !== last + 1 || !isVerseUnit(sc, n.end)) break;
+    last = n.value;
+    end = n.end + 1;
+  }
+  return { verseEnd: last > start ? last : null, end, wait: false };
+}
+
+type Verses = { start: number; end: number | null; stop: number; wait: boolean };
+
+/** "16절", "3 4절" (verses 3 and 4), and any range after it. */
+function readVerses(sc: Scan, i: number): Verses | null {
+  const n = readNum(sc, i);
+  if (!n) return null;
+  let last = n;
+  if (!isVerseUnit(sc, n.end)) {
+    const next = readNum(sc, n.end);
+    if (!next || next.value !== n.value + 1 || !isVerseUnit(sc, next.end)) return null;
+    last = next;
+  }
+  const r = readRange(sc, last.end + 1, last.value);
+  return { start: n.value, end: r.verseEnd ?? (last === n ? null : last.value), stop: r.end, wait: r.wait };
 }
 
 const valid = (ref: VerseRef, bible: Counts) =>
@@ -120,51 +191,64 @@ const valid = (ref: VerseRef, bible: Counts) =>
   ref.verseEnd >= ref.verseStart &&
   ref.verseEnd <= bible.verses(ref.book, ref.chapter);
 
+type ChapterVerse = { chapter: number; psalm: boolean; verse: Verses | null; stop: number };
+
 /** Chapter and verse after a book name (or alone, in context). */
-function readChapterVerse(
-  sc: Scan,
-  i: number,
-  typedOnly: boolean,
-): { chapter: number; verse: { start: number; end: number | null; stop: number; wait: boolean } | null; stop: number } | null {
-  const ch = readNum(sc.s, i);
+function readChapterVerse(sc: Scan, i: number, typedOnly: boolean): ChapterVerse | null {
+  const ch = readNum(sc, i);
   if (!ch) return null;
   if (typedOnly && !ch.digits) return null;
   let j = ch.end;
   if (sc.s[j] === ':') {
     if (!ch.digits) return null;
-    const v = readNum(sc.s, j + 1);
+    const v = readNum(sc, j + 1);
     if (!v || !v.digits) return null;
     let k = v.end;
     if (sc.s.startsWith('절', k)) k += 1;
-    const r = readRange(sc, k);
-    return { chapter: ch.value, verse: { start: v.value, end: r.verseEnd, stop: r.end, wait: r.wait }, stop: r.end };
+    const r = readRange(sc, k, v.value);
+    return { chapter: ch.value, psalm: false, verse: { start: v.value, end: r.verseEnd, stop: r.end, wait: r.wait }, stop: r.end };
   }
   if (typedOnly) return null;
   const unit = startsWith(sc.s, j, ['장', '편']);
   if (!unit) return null;
   j += unit.length;
-  const v = readNum(sc.s, j);
-  if (!v || !sc.s.startsWith('절', v.end)) {
-    // "3장" alone, or "3장 16" still being spoken (no 절 yet): chapter only.
-    return { chapter: ch.value, verse: null, stop: j };
-  }
-  const r = readRange(sc, v.end + 1);
-  return { chapter: ch.value, verse: { start: v.value, end: r.verseEnd, stop: r.end, wait: r.wait }, stop: r.end };
+  const verse = readVerses(sc, skip(sc.s, j, AFTER_CHAPTER));
+  // No verse: "3장" alone, or "3장 16" still being spoken (no 절 yet).
+  return { chapter: ch.value, psalm: unit === '편', verse, stop: verse?.stop ?? j };
 }
 
 /**
  * Without a book name, a number must stand on its own: digits not inside a longer number, or a spelled-out
- * number that is a separate word, so "이 구절" (this passage) is not read as verse 9 and "사장" not as chapter 4.
+ * number that starts a word. After 제 it needs two syllables: 제사장 is a priest, not chapter 4.
  */
 function numberStartsHere(sc: Scan, i: number): boolean {
   const c = sc.s[i]!;
-  if (/\d/.test(c)) return i === 0 || !/\d/.test(sc.s[i - 1]!);
-  if (!SINO.includes(c) || !sc.first[i]) return false;
-  const n = readNum(sc.s, i);
-  return !!n && (n.end >= sc.s.length || sc.at[n.end] !== sc.at[n.end - 1]);
+  if (/\d/.test(c)) return i === 0 || !/[\d십백]/.test(sc.s[i - 1]!);
+  if (!SINO.includes(c)) return false;
+  return sc.first[i]! || (sc.s[i - 1] === '제' && sc.first[i - 1]! && SINO.includes(sc.s[i + 1] ?? ' '));
 }
 
-const ENDINGS = '(로|요|입니다|이요)?';
+/** "이 장" and "이 절" nearly always mean "this chapter" and "this verse", not 2; "이 편" is "this side". */
+const meansThis = (sc: Scan, i: number) => sc.s[i] === '이' && /[장편절]/.test(sc.s[i + 1] ?? '');
+
+/**
+ * One-syllable numbers that make an everyday word when written together with 절: 구절 (passage), 일절 (at all),
+ * 사절 (refusal). "십육절" and "삼절" are safe, and so is "구 절" written apart.
+ */
+function isEverydayWord(sc: Scan, i: number): boolean {
+  return '일사구백'.includes(sc.s[i]!) && sc.s[i + 1] === '절' && !sc.first[i + 1];
+}
+
+/** "사장" (company president) and "이편" (this side): one syllable written together with 장 or 편. */
+const isChapterLikeWord = (sc: Scan, i: number) => SINO.includes(sc.s[i]!) && /[장편]/.test(sc.s[i + 1] ?? '') && !sc.first[i + 1];
+
+/** Things counted with 장 (sheets): "사진 3장". */
+const SHEETS = /(종이|사진|그림|카드|슬라이드|티켓|수건|지폐)$/;
+/** What follows a chapter that the pastor turns to: "9장을 보면", "9장입니다". */
+const TURNS_TO_CHAPTER = /(?:에|을|를|은|말씀|입니다|으로|보|펴|읽)/y;
+const HYMN = /찬송가?제?$/;
+
+const ENDINGS = '(로|요|입니다|이요|말씀입니다|(을|를|도|은)?(같이|함께)?(보|읽|보시|읽으시)겠습니다|(을|를|도|은)?(같이|함께)?(봅시다|읽읍시다))?';
 const escape = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A whole-segment pattern for the Korean phrases of a command, allowing a polite ending ("다음 절이요"). */
 function navPattern(list: string[]): RegExp | null {
@@ -197,6 +281,30 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
     if (action) navAt.set(a, { kind: 'navigate', action, ...span(sc, a, b) });
   }
 
+  // The chapter being read, kept up to date within the window: "로마서 8장 … 28절" in one breath.
+  let cur: { book: number | null; chapter: number | null; low: boolean } = { book: ctx.book, chapter: ctx.chapter, low: !!ctx.low };
+  /** A book named without a chapter yet: "로마서를 펴겠습니다 … 8장 28절". */
+  let mentioned: Name | null = null;
+  /** After 찬송가 (hymnal), 장 and 절 are a hymn number and its verses. */
+  let hymn = false;
+
+  const refOf = (book: number, chapter: number, v: Verses): VerseRef => ({ book, chapter, verseStart: v.start, verseEnd: v.end ?? v.start });
+  const toChapter = (book: number, chapter: number, confidence: Confidence, a: number, b: number) => {
+    if (chapter < 1 || chapter > bible.chapters(book)) return;
+    out.push({ kind: 'context', book, chapter, confidence, ...span(sc, a, b) });
+    cur = { book, chapter, low: confidence === 'low' };
+  };
+  const toReference = (ref: VerseRef, confidence: Confidence, a: number, b: number) => {
+    if (!valid(ref, bible)) return;
+    out.push({ kind: 'reference', ref, confidence, ...span(sc, a, b) });
+    cur = { book: ref.book, chapter: ref.chapter, low: confidence === 'low' };
+  };
+  const toVerse = (ref: VerseRef, a: number, b: number) => {
+    if (!valid(ref, bible)) return;
+    out.push({ kind: 'verseInContext', ...ref, confidence: cur.low ? 'low' : 'high', ...span(sc, a, b) });
+    cur = { ...cur, chapter: ref.chapter };
+  };
+
   let i = 0;
   while (i < s.length) {
     const nav = navAt.get(i);
@@ -205,49 +313,88 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
       i += (nav as { heardAs?: string }).heardAs?.length ?? 1;
       continue;
     }
+    if (s.startsWith('찬송가', i)) {
+      hymn = true;
+      i += 3;
+      continue;
+    }
+
     // Book name followed by chapter (and verse).
-    const name = NAMES.find((n) => s.startsWith(n.text, i));
+    const name = nameAt(s, sc.folded, i, sc.first[i]!);
     if (name) {
-      const cv = readChapterVerse(sc, i + name.text.length, name.abbrev);
+      const after = i + name.text.length;
+      const cv = readChapterVerse(sc, name.abbrev ? after : skip(s, after, AFTER_BOOK), name.abbrev);
       if (cv) {
-        if (cv.verse) {
-          if (cv.verse.wait) break; // "16절부터" and still talking: wait for the end of the range
-          const ref = { book: name.book, chapter: cv.chapter, verseStart: cv.verse.start, verseEnd: cv.verse.end ?? cv.verse.start };
-          if (valid(ref, bible)) out.push({ kind: 'reference', ref, confidence: 'high', ...span(sc, i, cv.stop) });
-        } else if (!name.abbrev && cv.chapter <= bible.chapters(name.book)) {
-          out.push({ kind: 'context', book: name.book, chapter: cv.chapter, confidence: 'high', ...span(sc, i, cv.stop) });
-        }
+        if (cv.verse?.wait) break; // "16절부터" and still talking: wait for the end of the range
+        if (cv.verse) toReference(refOf(name.book, cv.chapter, cv.verse), 'high', i, cv.stop);
+        else if (!name.abbrev) toChapter(name.book, cv.chapter, 'high', i, cv.stop);
+        mentioned = null;
+        hymn = false;
         i = cv.stop;
         continue;
       }
       if (!name.abbrev) {
-        i += name.text.length;
+        if (isOnlyABook(name)) {
+          mentioned = name;
+          hymn = false;
+        }
+        i = after;
         continue;
       }
     }
-    // No book: "3장 16절" or "16절" in the book or chapter last spoken.
-    if (ctx.book !== null && numberStartsHere(sc, i)) {
-      const withChapter = readChapterVerse(sc, i, false);
-      if (withChapter?.verse) {
-        if (withChapter.verse.wait) break;
-        const ref = { book: ctx.book, chapter: withChapter.chapter, verseStart: withChapter.verse.start, verseEnd: withChapter.verse.end ?? withChapter.verse.start };
-        if (valid(ref, bible)) {
-          out.push({ kind: 'verseInContext', ...ref, confidence: ctx.low ? 'low' : 'high', ...span(sc, i, withChapter.stop) });
-        }
-        i = withChapter.stop;
+
+    if (!numberStartsHere(sc, i)) {
+      i++;
+      continue;
+    }
+
+    // No book: "3장 16절" in the book last spoken, unless the words before it say otherwise.
+    const cv = readChapterVerse(sc, i, false);
+    if (cv) {
+      if (hymn || HYMN.test(s.slice(0, i))) {
+        hymn = true;
+        i = cv.stop;
         continue;
       }
-      if (ctx.chapter !== null && !withChapter) {
-        const v = readNum(s, i);
-        if (v && s.startsWith('절', v.end)) {
-          const r = readRange(sc, v.end + 1);
-          if (r.wait) break;
-          const ref = { book: ctx.book, chapter: ctx.chapter, verseStart: v.value, verseEnd: r.verseEnd ?? v.value };
-          if (valid(ref, bible)) out.push({ kind: 'verseInContext', ...ref, confidence: ctx.low ? 'low' : 'high', ...span(sc, i, r.end) });
-          i = r.end;
-          continue;
+      if (cv.verse?.wait) break;
+      if (!cv.verse && (meansThis(sc, i) || isChapterLikeWord(sc, i))) {
+        i = cv.stop;
+        continue;
+      }
+      const heard = bookHeardBefore(s, sc.first, i);
+      const other = heard ?? mentioned?.book ?? (cv.psalm && cur.book !== PSALMS ? PSALMS : null);
+      if (other === 'unclear') {
+        // A book was named, but not one we can tell: its verses must not be looked up in the last book.
+        cur = { book: null, chapter: null, low: true };
+      } else if (other !== null && other !== cur.book) {
+        if (cv.verse) toReference(refOf(other, cv.chapter, cv.verse), 'low', i, cv.stop);
+        else toChapter(other, cv.chapter, 'low', i, cv.stop);
+      } else if (cur.book !== null && !meansThis(sc, i)) {
+        if (cv.verse) toVerse(refOf(cur.book, cv.chapter, cv.verse), i, cv.stop);
+        else if (cv.chapter !== cur.chapter && !SHEETS.test(s.slice(0, i))) {
+          // "9장을 보면 … 3절": 3 is no longer in chapter 8, but 장 alone is too weak to be sure it is in 9.
+          const ended = cv.stop >= s.length && sc.closed[cv.stop - 1]!;
+          if (ended || skip(s, cv.stop, TURNS_TO_CHAPTER) > cv.stop) toChapter(cur.book, cv.chapter, 'low', i, cv.stop);
         }
       }
+      i = cv.stop;
+      continue;
+    }
+
+    // "16절" in the chapter last spoken.
+    const v = readVerses(sc, i);
+    if (v) {
+      if (hymn || cur.book === null || cur.chapter === null) {
+        i = v.stop;
+        continue;
+      }
+      if (v.wait) break;
+      const single = v.end === null;
+      // "18절까지" alone is the end of a range whose start is already on screen (see the controller).
+      const onlyAnEnd = single && /^(말씀)?까지/.test(s.slice(v.stop));
+      if (!onlyAnEnd && !(single && (meansThis(sc, i) || isEverydayWord(sc, i)))) toVerse(refOf(cur.book, cur.chapter, v), i, v.stop);
+      i = v.stop;
+      continue;
     }
     i++;
   }

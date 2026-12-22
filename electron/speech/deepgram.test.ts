@@ -67,7 +67,9 @@ async function serve(statuses: number[]) {
   const http = createServer();
   const wss = new WebSocketServer({ noServer: true });
   let n = 0;
+  const urls: string[] = [];
   http.on('upgrade', (req, socket, head) => {
+    urls.push(req.url ?? '');
     const status = statuses[Math.min(n++, statuses.length - 1)]!;
     if (status === 101) wss.handleUpgrade(req, socket, head, (ws) => ws.close());
     else socket.end(`HTTP/1.1 ${status} Refused\r\nContent-Length: 0\r\nConnection: close\r\n\r\n`);
@@ -78,7 +80,7 @@ async function serve(statuses: number[]) {
   const statusesSeen: EngineStatus[] = [];
   engine.on('status', (s) => statusesSeen.push(s));
   const problem = new Promise<EngineProblem>((r) => engine.on('problem', r));
-  return { engine, problem, statusesSeen, attempts: () => n, close: () => http.close() };
+  return { engine, problem, statusesSeen, attempts: () => n, urls, close: () => http.close() };
 }
 
 describe('refused connections', () => {
@@ -110,6 +112,14 @@ describe('refused connections', () => {
     await s.problem;
     expect(s.statusesSeen).toContain('reconnecting');
     expect(s.attempts()).toBe(2);
+    s.close();
+  });
+
+  it('goes on without book-name hints if Deepgram rejects the request', async () => {
+    const s = await serve([400, 401]);
+    await s.engine.start({ sampleRate: 16000, keyterms: ['하박국'] });
+    await s.problem;
+    expect(s.urls.map((u) => new URL(u, 'ws://x').searchParams.getAll('keyterm'))).toEqual([['하박국'], []]);
     s.close();
   });
 
