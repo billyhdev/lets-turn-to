@@ -16,8 +16,14 @@ describe('deepgram', () => {
       punctuate: 'false',
       smart_format: 'false',
       numerals: 'false',
+      mip_opt_out: 'true',
     });
     expect(u.searchParams.getAll('keyterm')).toEqual(['Habakkuk', 'Haggai']);
+  });
+
+  it('opts out of model training unless the user chose to share audio', () => {
+    expect(new URL(buildUrl({ apiKey: 'k', shareAudioForTraining: false }, [])).searchParams.get('mip_opt_out')).toBe('true');
+    expect(new URL(buildUrl({ apiKey: 'k', shareAudioForTraining: true }, [])).searchParams.has('mip_opt_out')).toBe(false);
   });
 
   it('maps a Results message to a transcript event with word timings', () => {

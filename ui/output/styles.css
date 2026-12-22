@@ -16,6 +16,7 @@ html, body, #root { margin: 0; height: 100%; background: transparent; overflow: 
   text-align: center;
   line-height: 1.35;
 }
+.on-picture .card { text-shadow: 0 0.04em 0.3em rgba(0, 0, 0, 0.7); } /* keeps text readable over bright spots */
 .card.in { animation: fade-in var(--fade, 250ms) linear both; }
 .card.out { animation: fade-out var(--fade, 250ms) linear both; }
 .card.measure { visibility: hidden; justify-content: flex-start; overflow: hidden; pointer-events: none; }

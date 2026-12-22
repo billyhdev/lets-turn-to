@@ -1,8 +1,9 @@
 // IPC between the windows and the main process, plus the listening session:
 // speech engine lifecycle, silence gate, silence auto-stop and the schedule.
 
-import { BrowserWindow, ipcMain, screen, shell } from 'electron';
+import { BrowserWindow, dialog, ipcMain, screen, shell } from 'electron';
 import { type RemoteBibles, describeError } from './apibible/remote';
+import { BACKGROUND_EXTENSIONS, importBackground, isBackgroundName, pruneBackgrounds } from './background';
 import type { CompositeBible } from './bible/composite';
 import type { Controller } from './controller';
 import { DeepgramEngine } from './speech/deepgram';
@@ -13,6 +14,7 @@ import type { LanguagePack } from '../parser/shared/types';
 import {
   HIDE_TIMING_KEYS,
   activeSchedule,
+  backgroundsDir,
   displayTranslationsFrom,
   getApiBibleKey,
   getApiKey,
@@ -81,7 +83,7 @@ export function wireIpc(s: Session): void {
     controller.setStreams(streams.map(({ id, pack }) => ({ id, pack })));
     const statuses = new Map<string, EngineStatus>();
     const list = streams.map(({ id, pack, deepgram }) => {
-      const e = new DeepgramEngine({ apiKey: key, numerals: st.numerals, endpointingMs: st.endpointingMs, language: deepgram });
+      const e = new DeepgramEngine({ apiKey: key, numerals: st.numerals, endpointingMs: st.endpointingMs, language: deepgram, shareAudioForTraining: st.shareAudioForTraining });
       // With two recognisers, show the worse of the two states.
       e.on('status', (status) => {
         statuses.set(id, status);
@@ -200,8 +202,10 @@ export function wireIpc(s: Session): void {
 
   ipcMain.handle('settings:get', () => ({ ...loadSettings(), voiceCommands: voiceCommandsFrom(loadSettings()), hasKey: hasApiKey(), hasApiBibleKey: hasApiBibleKey() }));
   ipcMain.handle('settings:set', (_ev, patch: Partial<Settings>) => {
+    if (patch.backgroundImage && !isBackgroundName(patch.backgroundImage)) patch.backgroundImage = null;
     const next = saveSettings(patch);
     cached = null;
+    if ('backgroundImage' in patch) pruneBackgrounds(backgroundsDir(), next.backgroundImage);
     if ('outputDisplay' in patch || 'overlayWindowType' in patch) s.rebuildOverlay();
     if ('autoHide' in patch || HIDE_TIMING_KEYS.some((k) => k in patch)) s.controller.setHideTiming(hideTimingFrom(next));
     if ('voiceCommands' in patch) s.controller.setCommands(voiceCommandsFrom(next));
@@ -213,6 +217,24 @@ export function wireIpc(s: Session): void {
     if ('hideWith' in patch || 'emergencyShortcut' in patch) s.hideKeys.configure(next.hideWith, next.emergencyShortcut);
     s.overlay()?.webContents.send('settings', next);
     return { ...next, voiceCommands: voiceCommandsFrom(next) };
+  });
+  // Copies the chosen picture in; it is used once Settings saves its name as backgroundImage.
+  ipcMain.handle('background:choose', async (): Promise<{ name: string | null; error: string | null }> => {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Choose a background picture',
+      buttonLabel: 'Use picture',
+      properties: ['openFile'],
+      filters: [{ name: 'Pictures', extensions: BACKGROUND_EXTENSIONS }],
+    };
+    const win = s.operator();
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    const path = r.filePaths[0];
+    if (r.canceled || !path) return { name: null, error: null };
+    try {
+      return { name: importBackground(path, backgroundsDir()), error: null };
+    } catch (e) {
+      return { name: null, error: e instanceof Error ? e.message : String(e) };
+    }
   });
   ipcMain.handle('settings:key', (_ev, key: string) => setApiKey(key));
   // Only the Settings window asks, to show saved keys masked with a Show button.

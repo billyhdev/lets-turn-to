@@ -3,6 +3,7 @@
 
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react';
 import type { AppState, Card, Settings } from '../shared/api';
+import { backgroundDim, useBackgroundImage } from '../shared/background';
 import { useAppState } from '../shared/useAppState';
 
 type LiveCard = NonNullable<AppState['live']>;
@@ -39,13 +40,19 @@ export function Output() {
   const fadeMs = settings && Number.isFinite(settings.fadeMs) && settings.fadeMs >= 0 ? settings.fadeMs : DEFAULT_FADE_MS;
   const fading = useFadeOut(visible, shownKey, fadeMs);
 
+  const { url: picture } = useBackgroundImage(settings?.backgroundImage);
+
   if (!state || !settings) return null;
-  const scrim = hexToRgba(settings.background, settings.scrimOpacity);
+  // A picture covers the slides completely, darkened for the white text; without one, a see-through colour.
+  const dim = `rgba(0, 0, 0, ${backgroundDim(settings.backgroundDim)})`;
+  const scrim: CSSProperties = picture
+    ? { background: `linear-gradient(${dim}, ${dim}), url("${picture}") center / cover no-repeat ${settings.background}` }
+    : { background: hexToRgba(settings.background, settings.scrimOpacity) };
 
   return (
-    <div className="stage" style={{ '--fade': `${fadeMs}ms` } as CSSProperties}>
+    <div className={picture ? 'stage on-picture' : 'stage'} style={{ '--fade': `${fadeMs}ms` } as CSSProperties}>
       {state.blanked && <div className="blank" />}
-      {!state.blanked && (visible || fading) && <div className={`scrim ${visible ? 'in' : 'out'}`} style={{ background: scrim }} />}
+      {!state.blanked && (visible || fading) && <div className={`scrim ${visible ? 'in' : 'out'}`} style={scrim} />}
       {!state.blanked && fading && <CardFace key={`out-${fading.key}`} {...fading.v} className="out" />}
       {!state.blanked && visible && <CardFace key={shownKey} {...visible} className="in" />}
     </div>

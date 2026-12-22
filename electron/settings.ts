@@ -24,6 +24,9 @@ export type Settings = {
   minFontSize: number;
   background: string; // CSS colour for the scrim
   scrimOpacity: number;
+  /** The operator's own picture behind the verse: a file name in userData/backgrounds, or null for the colour. */
+  backgroundImage: string | null;
+  backgroundDim: number; // how much the picture is darkened, 0..1
   /** Old "hide" phrases; voiceCommands.hide replaces them once Voice commands are saved. */
   dismissPhrases: string[];
   /** Spoken commands, editable in Settings > Voice commands. Null until first changed: the defaults. */
@@ -54,6 +57,8 @@ export type Settings = {
   openAtLogin: boolean;
   overlayWindowType: 'default' | 'panel'; // spike variant for full-screen layering
   numerals: boolean;
+  /** Let Deepgram use the audio to improve its models. Off by default: every connection sends mip_opt_out=true. */
+  shareAudioForTraining: boolean;
   endpointingMs: number;
   /**
    * What the speech service listens for: English, Korean, or a Korean sermon with a live English
@@ -77,6 +82,8 @@ export const defaultSettings = (): Settings => ({
   minFontSize: 32,
   background: '#000000',
   scrimOpacity: 0.8,
+  backgroundImage: null,
+  backgroundDim: 0.5,
   dismissPhrases: [],
   voiceCommands: null,
   autoHide: false,
@@ -99,6 +106,7 @@ export const defaultSettings = (): Settings => ({
   openAtLogin: true,
   overlayWindowType: 'default',
   numerals: false,
+  shareAudioForTraining: false,
   endpointingMs: 300,
   serviceLanguage: 'en',
   apiBibleTranslations: [],
@@ -108,6 +116,7 @@ export const defaultSettings = (): Settings => ({
 type Stored = Settings & { deepgramKeyEnc?: string; apiBibleKeyEnc?: string };
 
 const file = () => join(app.getPath('userData'), 'settings.json');
+export const backgroundsDir = () => join(app.getPath('userData'), 'backgrounds');
 
 function readStored(): Stored {
   try {

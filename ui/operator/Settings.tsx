@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState, Settings } from '../shared/api';
 import { acceleratorFromKey, showAccelerator } from './accelerator';
 import { listInputs } from './audio';
+import { BackgroundPicture } from './BackgroundPicture';
 import { audioCost, type UsageSnapshot } from '../../electron/usage';
 import { DEFAULT_COMMANDS, type VoiceCommands } from '../../parser/shared/commands';
 
@@ -195,6 +196,18 @@ function SetupTab({
             return 'Saved.';
           }}
         />
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={s.shareAudioForTraining}
+            onChange={(e) => void save({ shareAudioForTraining: e.target.checked })}
+          />
+          Let Deepgram use our audio to improve its speech models
+        </label>
+        <p className="hint">
+          Off by default. When off, Deepgram keeps the audio only as long as it takes to turn it into text. When on, Deepgram
+          may keep sermon audio, including prayers and announcements, to train its models. Applies from the next Start.
+        </p>
       </section>
     </div>
   );
@@ -439,6 +452,7 @@ function DisplayTab({ s, save }: { s: Loaded; save: Save }) {
             <input type="color" value={s.background} onChange={(e) => void save({ background: e.target.value })} />
           </label>
         </div>
+        <BackgroundPicture s={s} save={save} />
         <p className="hint">Long passages shrink to fit, then split into pages.</p>
       </section>
 
