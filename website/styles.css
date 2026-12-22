@@ -488,7 +488,7 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 /* Hero photo: AI-generated chapel, the verse drawn on its screen */
 .scene.photo { aspect-ratio: 3 / 2; background: #d9cdb8; }
 .scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.scene.photo .screen { left: 0; top: 0; width: 1100px; height: 600px; overflow: visible; background: none; box-shadow: none; border-radius: 0; transform-origin: 0 0; transform: scale(var(--k, .77)) matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); mix-blend-mode: screen; }
+.scene.photo .screen { left: 0; top: 0; width: 1100px; height: 600px; overflow: visible; background: none; box-shadow: none; border-radius: 0; transform-origin: 0 0; transform: scale(var(--k, .77)) matrix3d(0.76716062,0.0091540617,0,1.8265383e-05,0.0063301265,0.76275281,0,1.9676428e-06,0,0,1,0,673,95,0,1); mix-blend-mode: screen; }
 .scene.photo .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 45%, rgba(255,246,230,.07), rgba(255,246,230,.02) 70%, transparent); opacity: 0; animation: screen-in .3s ease-out 1.15s forwards; }
 .scene.photo .say-bubble { left: 1.5%; top: 63%; width: min(30%, 340px); transform-origin: 0 100%; animation: bubble-in .35s cubic-bezier(.2,.8,.2,1) both; }
 /* Hero animations wait until the photo is on screen (site.js adds .wait, then removes it). */
@@ -520,3 +520,21 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .opening .stage .stage-note { padding-left: 24px; padding-right: 24px; max-width: 1232px; margin: 0 auto; }
 .scene.photo .say-bubble { left: max(1.5%, calc(50vw - 592px)); }
 @media (max-width: 760px) { .opening .stage .scene.photo .say-bubble { left: 16px; right: 16px; } }
+
+/* Wide screens: the headline sits on the empty wall at the photo's upper left. */
+@media (min-width: 1100px) {
+  .opening { padding-top: 68px; }
+  .opening > .wide { position: relative; }
+  .opening .stage { margin-top: 0; }
+  .hero-copy { position: absolute; z-index: 3; top: 3.6vw; left: calc(50% - 50vw + 4.5vw); width: 35vw; color: #1b1813; }
+  .hero-copy .hero-icon { display: none; }
+  .opening .hero-copy h1 { font-size: clamp(40px, 3.9vw, 76px); max-width: none; }
+  .opening .hero-copy .lede { color: #4d463b; font-size: clamp(16px, 1.3vw, 22px); margin: 1.1vw 0 1.6vw; }
+  .hero-copy .button.light { background: #1b1813; color: #f3efe6; }
+  .hero-copy .button.light:hover { background: #000; }
+  .hero-copy .button.outline-light { color: #1b1813; border-color: rgba(27,24,19,.45); }
+  .hero-copy .button.outline-light:hover { border-color: #1b1813; background: rgba(27,24,19,.06); }
+  .opening .hero-copy .meta { color: #5b5446; font-size: clamp(13px, 1vw, 16px); }
+  .opening .hero-copy .meta a { color: #1b1813; }
+  .scene.photo .say-bubble { left: max(1.5%, calc(50vw - 592px)); top: 60%; }
+}
