@@ -67,7 +67,7 @@
         <p>It listens to everyone on the microphone, so it catches the reference from whoever says it, the pastor or the interpreter, in English or Korean.</p>
         <ul>
           <li>When both say the reference, the verse still appears only once.</li>
-          <li>English and Korean show together, so both congregations read along.</li>
+          <li>Add a Korean Bible with your own API.Bible key, and English and Korean show together.</li>
           <li>Feed the pastor and interpreter mics through the sound desk to one input.</li>
         </ul>
         <p class="fine">Korean listening is still in development, so for now it is most reliable when the reference is also said in English.</p>
@@ -96,9 +96,8 @@
         <div class="w-panel pending">
           <h3>Waiting for you</h3>
           <div class="w-card">
-            <div class="r">Romans 8:28 · 로마서 8:28</div>
+            <div class="r">Romans 8:28</div>
             <p class="e">We know that all things work together for good for those who love God, to those who are called according to his purpose.</p>
-            <p class="k">우리가 알거니와 하나님을 사랑하는 자 곧 그 뜻대로 부르심을 입은 자들에게는 모든 것이 합력하여 선을 이루느니라</p>
           </div>
           <p class="w-heard">Heard as “romans eight twenty eight”</p>
           <div class="w-row">
@@ -110,7 +109,7 @@
         <div class="w-panel">
           <h3>On the projector</h3>
           <div class="w-card">
-            <div class="r">John 3:16 · 요한복음 3:16</div>
+            <div class="r">John 3:16</div>
             <p class="e">For God so loved the world, that he gave his one and only Son…</p>
           </div>
           <div class="w-row" style="margin-top:10px"><span class="w-btn">← Previous</span><span class="w-btn">Next →</span></div>
@@ -156,7 +155,8 @@
 
 <section class="section on-surface" id="languages" aria-labelledby="lang-title">
   <div class="content">
-    <h2 id="lang-title" class="center">Languages so far</h2>
+    <h2 id="lang-title" class="center">Languages and Bible versions</h2>
+    <p class="sub center">The app comes with public domain English Bibles. To add more versions or Korean, use your own API.Bible key.</p>
     <div class="lang-grid">
       <div class="lang-card">
         <div class="lang-head"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/></svg><h3>It listens to</h3></div>
@@ -164,17 +164,17 @@
           <li><span class="code">EN</span><span><b>English</b>“John three sixteen”</span></li>
           <li><span class="code">KO</span><span><b>Korean <em class="beta">In development</em></b>“요한복음 3장 16절”</span></li>
         </ul>
-        <p class="lang-more"><b>More to come.</b> Korean listening is still being improved, and more languages and Bible translations will follow.</p>
+        <p class="lang-more"><b>More to come.</b> Korean listening is still being improved, and we hope to add more languages and Bible translations.</p>
       </div>
       <div class="lang-card">
         <div class="lang-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4 12 6c2.5-2 5-2 8-.5V19c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5z"/><path d="M12 6v13.5"/></svg><h3>It shows</h3></div>
         <ul class="lang-list">
-          <li><span class="code">EN</span><span><b>World English Bible</b>Built in</span></li>
-          <li><span class="code">EN</span><span><b>King James Version</b>Built in</span></li>
-          <li><span class="code">EN</span><span><b>NIV, NLT, The Message</b>With a free API.Bible key</span></li>
-          <li><span class="code">KO</span><span><b>Korean Living Bible</b>From version 0.3.0, with an API.Bible key licensed for it</span></li>
+          <li><span class="code">EN</span><span><b>World English Bible</b>Included · public domain</span></li>
+          <li><span class="code">EN</span><span><b>King James Version</b>Included · public domain in most countries</span></li>
+          <li><span class="code">EN</span><span><b>NIV, NLT, The Message</b>Not included · add with your own API.Bible key</span></li>
+          <li><span class="code">KO</span><span><b>Korean Living Bible</b>Not included · from version 0.3.0, add with your own API.Bible key, licensed for it</span></li>
         </ul>
-        <p class="lang-note">Show one translation or several, stacked. References appear in both languages: John 3:16 · 요한복음 3:16.</p>
+        <p class="lang-note">Show one version or several, stacked. With a Korean version on screen, the reference shows in both languages: John 3:16 · 요한복음 3:16.</p>
       </div>
     </div>
   </div>
@@ -197,7 +197,7 @@
       <div class="set-card">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C7 4 9.5 4 12 6c2.5-2 5-2 8-.5V19c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5z"/><path d="M12 6v13.5"/></svg>
         <h3>Bibles</h3>
-        <ul><li>Which translations are on screen</li><li>Their order, top to bottom</li><li>Your API.Bible key for NIV, NLT, The Message and Korean</li></ul>
+        <ul><li>Which translations are on screen</li><li>Their order, top to bottom</li><li>Your own API.Bible key, to add NIV, NLT, The Message or Korean</li></ul>
       </div>
       <div class="set-card">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>
@@ -222,7 +222,7 @@
   <div class="content">
     <h2 id="privacy-title" class="center">What leaves your computer</h2>
     <p class="sub center">No accounts, no analytics, no server of ours.</p>
-    <div class="dataflow" role="img" aria-label="Diagram. Microphone audio goes to Deepgram only while listening and is not used for training unless you opt in. NIV, NLT, MSG and Korean verse requests go to API.Bible only if you use them. Settings, keys and the built-in Bibles stay on your computer.">
+    <div class="dataflow" role="img" aria-label="Diagram. Microphone audio goes to Deepgram only while listening and is not used for training unless you opt in. NIV, NLT, MSG and Korean verse requests go to API.Bible only if you use them. Settings, keys and the included Bibles stay on your computer.">
       <div class="df-out">
         <div class="df-dest"><b>Deepgram</b><span>Your church’s account</span></div>
         <div class="df-line"><span class="pill">Audio · only while listening</span></div>
@@ -251,8 +251,8 @@
       <div>
         <h3>Bible licences</h3>
         <ul>
-          <li>WEB and KJV are public domain.</li>
-          <li>NIV, NLT, MSG, Korean: your API.Bible licence, 25 verses at a time.</li>
+          <li>WEB and KJV come with the app and are public domain in most countries.</li>
+          <li>NIV, NLT, MSG, Korean: your own API.Bible key and licence, 25 verses at a time.</li>
           <li>Version 0.2.0 only: confirm 개역한글 with the Korean Bible Society.</li>
         </ul>
       </div>
@@ -274,7 +274,7 @@
     <div class="cols">
       <div>
         <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">Speech to Verse</a>
-        <p>Shows the verse your pastor names, in English and Korean.</p>
+        <p>Shows the verse your pastor names, over your slides.</p>
       </div>
       <div>
         <h4>Get started</h4>

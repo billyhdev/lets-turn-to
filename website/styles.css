@@ -141,7 +141,6 @@ code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: rg
 .w-card { background: #111; color: #fff; border-radius: 6px; padding: 14px 16px; }
 .w-card .r { font-family: var(--verse); font-size: 12px; color: #e9c98f; margin-bottom: 6px; }
 .w-card .e { font-family: var(--verse); font-size: 14px; line-height: 1.45; margin: 0 0 6px; }
-.w-card .k { font-family: var(--verse-ko); font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.85); margin: 0; word-break: keep-all; }
 .w-heard { color: #6b6b70; font-size: 12.5px; margin: 8px 0; }
 .w-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .w-row kbd { font-size: 10.5px; padding: 1px 4px; margin-left: 4px; border-color: currentColor; background: none; opacity: .75; }
@@ -517,15 +516,11 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 /* The verse on the hero photo uses the app's own projector layout (ui/output/styles.css),
    drawn at 600 px tall, so every size is the app's 1080p size × 0.5556. */
 @font-face { font-family: "STV Verse Serif"; src: url(/fonts/noto-serif-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "STV Verse Serif KR"; src: url(/fonts/noto-serif-kr-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "STV Verse Sans KR"; src: url(/fonts/noto-sans-kr-ref.woff2) format("woff2"); font-weight: 500; font-display: swap; }
 .app-out { position: absolute; inset: 0; opacity: 0; animation: screen-in .25s linear 1.15s forwards; }
 .app-out .out-card { position: absolute; inset: 36px 88px; display: flex; flex-direction: column; justify-content: center; color: #fff; text-align: center; line-height: 1.35; font-size: 31px; filter: blur(.6px); text-shadow: 0 0 12px rgba(255,244,225,.3); }
 .app-out .text { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
-.app-out .text.ko { font-family: "STV Verse Serif KR", "Noto Serif KR", "AppleMyungjo", serif; word-break: keep-all; line-height: 1.5; }
-.app-out hr { border: 0; border-top: 1px solid rgba(255,255,255,.35); width: 30%; margin: .6em auto; }
 .app-out .reference { margin-top: .8em; font-family: "STV Verse Sans KR", "Noto Sans KR", sans-serif; font-weight: 500; font-size: .55em; opacity: .9; }
-.app-out .reference .ko { word-break: keep-all; }
 .app-out .reference .translations { display: block; font-size: .6em; font-weight: 400; opacity: .7; margin-top: .2em; }
 @media (prefers-reduced-motion: reduce) { .app-out { animation: none; opacity: 1; } }
 /* The hero photo runs edge to edge; its caption stays in the column. */
