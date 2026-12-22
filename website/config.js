@@ -3,7 +3,7 @@ window.SITE = {
   // Version, date and download links come from releases.js (the newest published release).
   donate: '', // e.g. https://ko-fi.com/yourname. Leave empty to show "coming soon".
   contact: '', // e.g. mailto:hello@example.com
-  repo: 'https://github.com/billyhdev/speech-to-verse', // shown in the footer for developers
+  repo: 'https://github.com/billyhdev/lets-turn-to', // shown in the footer for developers
 };
 
 (function () {
