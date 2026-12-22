@@ -201,7 +201,7 @@
     </ol>
     <details class="more-setup">
       <summary>Bible versions and keyboard shortcuts</summary>
-      <p>WEB, KJV and 개역한글 are built in and work offline. For NIV, NLT or The Message, paste a free <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a> key under Bible versions.</p>
+      <p>WEB and KJV are built in and work offline. For NIV, NLT, The Message or, from version 0.3.0, Korean, paste a free <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a> key under Bible versions.</p>
       <p><kbd>Enter</kbd> show · <kbd>Esc</kbd> dismiss · <kbd>B</kbd> blank · <kbd>C</kbd> clear · <kbd>←</kbd> <kbd>→</kbd> step verses · <kbd>⌘</kbd> <kbd>K</kbd> type a reference · <kbd>P</kbd> pick a verse · <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> hide from anywhere.</p>
     </details>
   </div>
@@ -212,7 +212,7 @@
 <section class="section on-surface" id="privacy" aria-labelledby="privacy-title">
   <div class="content">
     <h2 id="privacy-title" class="center">What leaves your computer</h2>
-    <p class="sub center">No accounts, no analytics, no server of ours. Audio goes to your church’s Deepgram account only while listening. NIV, NLT and The Message come from API.Bible. Everything else stays on your computer.</p>
+    <p class="sub center">No accounts, no analytics, no server of ours. Audio goes to your church’s Deepgram account only while listening. NIV, NLT, The Message and, from version 0.3.0, Korean verses come from API.Bible. Everything else stays on your computer.</p>
     <p class="legal-links center"><a href="/features#privacy">See the diagram</a> · <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Use</a></p>
   </div>
 </section>
@@ -229,7 +229,7 @@
           <li><strong>Example, a 90-minute service:</strong> in English only, about $0.55, or $0.81 at usual prices. That’s roughly $2.20 to $3.25 for four Sundays. In English and Korean together, about $0.98, or $1.50 at usual prices. That’s roughly $3.90 to $6.00 for four Sundays. Your Deepgram account’s usage page shows the exact figure after a real service.</li>
           <li><strong>New Deepgram accounts get $200 of free credit</strong>, which covers hundreds of hours of listening, often a few years of Sundays.</li>
           <li>Listening stops on its own after a long silence, and Settings shows the minutes used this month, so there are no surprises.</li>
-          <li>API.Bible is only needed for NIV, NLT and The Message, and its free Starter plan is enough for most churches. See the next question.</li>
+          <li>API.Bible is only needed for NIV, NLT, The Message and, from version 0.3.0, Korean verses, and its free Starter plan is enough for most churches. See the next question.</li>
         </ul>
         <p class="faq-note">Deepgram and API.Bible set their own prices, which can change. Check <a href="https://deepgram.com/pricing" rel="noopener">deepgram.com/pricing</a> and <a href="https://api.bible" rel="noopener">api.bible</a> for the latest.</p>
       </details>
@@ -238,20 +238,21 @@
         <ul>
           <li>World English Bible (WEB), the default English version (public domain)</li>
           <li>King James Version (KJV) (public domain)</li>
-          <li>개역한글, the Korean Revised Version (1961)</li>
         </ul>
         <p><strong>With an API.Bible key. These need the internet:</strong></p>
         <ul>
           <li>New International Version (NIV)</li>
           <li>New Living Translation (NLT)</li>
           <li>The Message (MSG)</li>
+          <li>Korean Living Bible (KLB, 현대인의 성경), from version 0.3.0. Its publisher, Biblica, has to approve its use on your API.Bible account.</li>
         </ul>
+        <p>Version 0.2.0 has 개역한글, the Korean Revised Version, built in. It is removed from version 0.3.0 on, because its copyright status has not been confirmed.</p>
         <p>Which of these you can show depends on your API.Bible key and the licence that comes with it. API.Bible’s free Starter plan is for non-commercial use. It allows 5,000 requests a month, and you can add up to three copyrighted translations to it. Paste your key in Settings, and the app checks which versions it can use. It only fetches the verses it shows and keeps them for up to 30 days, so a month of Sundays uses a small part of the allowance.</p>
       </details>
       <details><summary>Does it work with Canva, PowerPoint and Keynote?</summary><p>Yes. The verse is drawn in its own see-through window on top of whatever is on the projector, so it works with any presentation app. Test it with your own setup before your first service.</p></details>
       <details><summary>What if it shows the wrong verse?</summary><p>Press <kbd>Esc</kbd>, <kbd>C</kbd> or <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> to hide it, or use “Wrong verse? Pick it…” to choose the right one. In Ask mode nothing reaches the screen until the operator presses <kbd>Enter</kbd>.</p></details>
-      <details><summary>Can it understand Korean sermons?</summary><p>Yes, though Korean listening is still in development. It listens for references in English and Korean, like “요한복음 3장 16절”, and shows the verse in both languages. English is the most reliable for now.</p></details>
-      <details><summary>Does it need the internet?</summary><p>Yes, for listening, and for NIV, NLT and The Message. Typing or picking a reference by hand works offline with the built-in Bibles.</p></details>
+      <details><summary>Can it understand Korean sermons?</summary><p>Yes, though Korean listening is still in development. It listens for references in English and Korean, like “요한복음 3장 16절”, and can show the verse in both languages. See “Which Bible versions are supported?” for what Korean verses need. English is the most reliable for now.</p></details>
+      <details><summary>Does it need the internet?</summary><p>Yes, for listening, and for versions that come from API.Bible. Typing or picking a reference by hand works offline with the built-in Bibles.</p></details>
       <details><summary>Why does my computer warn me when I open it?</summary><p>The installers aren’t signed with a paid developer certificate yet. That is one of the things donations will pay for. Step 1 of the setup shows how to open it.</p></details>
     </div>
   </div>

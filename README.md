@@ -37,7 +37,7 @@ Download the installer for that computer. You don't need Node, the source code, 
 
 **Windows**: run the .exe. SmartScreen may warn that the publisher is unknown. Click **More info → Run anyway**.
 
-**First run**: Settings opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT, MSG or Korean (KLB), add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
+**First run**: a short tutorial opens by itself. It explains the control window, then walks through the settings so you can set them up as you go. Skip it at any time, and run it again with the **Tutorial** button at the bottom of the window. Until a Deepgram key is saved, Settings also opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT, MSG or Korean (KLB), add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
 
 **Building the installers** (on a Mac, from this repo): `npm run dist:mac` makes both Mac .dmg files and `npm run dist:win` makes the Windows .exe. They go in `release/`. The Mac apps are ad-hoc signed but not notarized, because that needs a paid Apple Developer ID. The Windows installer is unsigned and hasn't been tested on Windows yet.
 
@@ -55,7 +55,7 @@ npm start            # rebuilds better-sqlite3 for Electron, builds, launches
 
 `better-sqlite3` is a native module built for one runtime at a time: `npm run rebuild:node` before `npm test` or `npm run db:build`, `npm run rebuild:electron` before launching (`npm start` does this for you).
 
-First run: open Settings from the control window → paste the Deepgram key → pick the input and watch the meter → pick the projector display → press **Test: show John 3:16** → close Settings → **Start listening**. macOS will ask for microphone permission once. No other permission is needed.
+First run: follow the tutorial, or skip it and open Settings from the control window → paste the Deepgram key → pick the input and watch the meter → pick the projector display → press **Test: show John 3:16** → close Settings → **Start listening**. macOS will ask for microphone permission once. No other permission is needed.
 
 During a service: nothing to touch. To show a whole chapter, say "all of" (or "the whole of", "the entire chapter of") before it: "all of Psalm 98", "the whole of Romans 8", "all of Jude". It goes up at once and pages with the clicker like any long passage. NIV, NLT, MSG and KLB can show at most 25 verses at a time, so for a longer chapter they are left off the screen (or nothing is shown if one of them is the first translation). While a verse is on the projector, the presentation clicker controls it: forward (Page Down) turns to the next page of a long passage and hides the verse after the last page, back (Page Up) goes back a page. Once hidden, the clicker moves the slides as usual. A spoken hide phrase also hides it. Verses never hide on their own unless Settings → *When the verse disappears* → *Also hide the verse on its own* is turned on (then the read-along and backup timer hide it). Settings → *Background picture* puts a picture from your computer behind the verse (the app keeps its own copy; a slider darkens it so the text stays readable). The always-on hide shortcut is ⌘⇧H. Both can be changed in Settings → *Hide the verse with a clicker or key* (clicker keys, clicker arrow keys, or the shortcut only). In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup, P jumps to the Book box of the picker under the lookup (book dropdown that completes as you type, then Chapter, Verse and an optional "to" verse; "Wrong verse? Pick it…" on a waiting card fills it in).
 
@@ -96,7 +96,7 @@ parser/              pure: no Electron, Node or DOM (enforced by ESLint)
   shared/            types, 66 books with Korean names, canonical verse counts
   en/                numbers, normalise, aliases + mishearings.json, reference parser
   __tests__/         fixtures.tsv and the table, generated and negative suites
-ui/operator/         control window and audio worklet
+ui/operator/         control window and audio worklet; the tutorial's words are in tutorialSteps.ts
 ui/output/           projector overlay: scrim, bilingual card, auto-fit, paging
 data/                import script and schema; bible.sqlite is generated, not committed
 scripts/             capture-transcript.ts, replay-report.ts

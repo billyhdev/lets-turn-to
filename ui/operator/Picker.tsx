@@ -126,6 +126,7 @@ export function VersePicker({
   return (
     <form
       className="picker-row"
+      data-tutorial="find"
       onSubmit={(e) => {
         e.preventDefault();
         submit();

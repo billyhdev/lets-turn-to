@@ -1,11 +1,14 @@
 // Operator (control) window. A volunteer should manage with three controls: Start, Show and Blank.
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppState, Card } from '../shared/api';
 import { useAppState } from '../shared/useAppState';
 import { formatRef } from '../../parser/shared/books';
 import { SettingsPanel } from './Settings';
 import { VersePicker, type PickerFill } from './Picker';
+import { Tutorial } from './Tutorial';
+import { TUTORIAL } from './tutorialSteps';
+import { isTyping } from './typing';
 
 const send = (cmd: Parameters<typeof window.stv.send>[0]) => window.stv.send(cmd);
 
@@ -17,29 +20,36 @@ const STATUS: Record<AppState['engineStatus'], { word: string; cls: string }> = 
   error: { word: 'Error', cls: 'bad' },
 };
 
-function isTyping(): boolean {
-  const el = document.activeElement;
-  return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
-}
-
 export function App() {
   const state = useAppState();
   const [lookup, setLookup] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** The tutorial step showing, or null when it is not running. */
+  const [tutorialStep, setTutorialStep] = useState<number | null>(null);
   const pickBookRef = useRef<HTMLInputElement>(null);
   /** Values put into the picker from outside, and whether picking replaces the card waiting. */
   const [pickFill, setPickFill] = useState<PickerFill | null>(null);
   const [replacesPending, setReplacesPending] = useState(false);
   const lookupRef = useRef<HTMLInputElement>(null);
 
-  // First run on a new computer: no speech key yet, so open Settings at Setup.
+  // A new install starts with the tutorial. After that, with no speech key yet, open Settings at Setup.
   useEffect(() => {
+    void window.stv.getSettings().then((x) => {
+      if (x.tutorialPending) setTutorialStep(0);
+      else if (!x.hasKey) setSettingsOpen(true);
+    });
+  }, []);
+
+  const closeTutorial = useCallback(() => {
+    setTutorialStep(null);
+    void window.stv.setSettings({ tutorialPending: false });
     void window.stv.getSettings().then((x) => {
       if (!x.hasKey) setSettingsOpen(true);
     });
   }, []);
 
   useEffect(() => {
+    if (tutorialStep !== null) return; // the tutorial has its own keys
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return; // already handled, e.g. Enter that picked a verse
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -65,29 +75,31 @@ export function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [settingsOpen]);
+  }, [settingsOpen, tutorialStep]);
 
   if (!state) return <div className="loading">Starting…</div>;
   const status = STATUS[state.engineStatus];
+  const tutorialTab = tutorialStep === null ? undefined : TUTORIAL[tutorialStep]?.tab;
 
   return (
-    <div className="app">
+    <div className="app" inert={tutorialStep !== null && !tutorialTab}>
       <header className="topbar">
         <button
+          data-tutorial="listen"
           className={`primary ${state.listening ? 'stop' : 'start'}`}
           onClick={() => send({ type: state.listening ? 'stop' : 'start' })}
         >
           {state.listening ? 'Stop listening' : 'Start listening'}
         </button>
-        <span className={`status ${status.cls}`} role="status">
+        <span data-tutorial="listen" className={`status ${status.cls}`} role="status">
           <span className="dot" /> {status.word}
         </span>
-        <div className="meter" title="Input level">
+        <div data-tutorial="listen" className="meter" title="Input level">
           <div className="meter-fill" style={{ width: `${Math.round(state.inputLevel * 100)}%` }} />
         </div>
         {state.listening && state.inputLevel < 0.01 && <span className="nosignal">No signal</span>}
         <div className="spacer" />
-        <div className="segmented" role="group" aria-label="Mode">
+        <div data-tutorial="mode" className="segmented" role="group" aria-label="Mode">
           <button className={state.mode === 'auto' ? 'on' : ''} onClick={() => send({ type: 'setMode', mode: 'auto' })}>
             Auto
           </button>
@@ -114,6 +126,7 @@ export function App() {
 
       <form
         className="lookup"
+        data-tutorial="find"
         onSubmit={(e) => {
           e.preventDefault();
           if (lookup.trim()) send({ type: 'lookup', text: lookup });
@@ -140,7 +153,7 @@ export function App() {
       />
 
       <main className="grid">
-        <section className="panel pending">
+        <section className="panel pending" data-tutorial="pending">
           <h2>Waiting for you</h2>
           {state.pending ? (
             <>
@@ -173,7 +186,7 @@ export function App() {
           )}
         </section>
 
-        <section className="panel live">
+        <section className="panel live" data-tutorial="live">
           <h2>On the projector {state.blanked && <span className="tag">BLANK</span>}</h2>
           {state.live ? (
             <>
@@ -193,7 +206,7 @@ export function App() {
           )}
         </section>
 
-        <section className="panel transcript">
+        <section className="panel transcript" data-tutorial="record">
           <h2>Transcript</h2>
           <p className="tail">{state.transcriptTail || <span className="empty">…</span>}</p>
           {state.context && (
@@ -210,7 +223,7 @@ export function App() {
           )}
         </section>
 
-        <section className="panel history">
+        <section className="panel history" data-tutorial="record">
           <h2>History</h2>
           {state.history.length === 0 && <p className="empty">None yet.</p>}
           <ol>
@@ -226,17 +239,21 @@ export function App() {
       </main>
 
       <footer className="footer">
-        <button onClick={() => send({ type: 'blank' })}>
+        <button data-tutorial="hide" onClick={() => send({ type: 'blank' })}>
           Blank <kbd>B</kbd>
         </button>
-        <button onClick={() => send({ type: 'clear' })}>
+        <button data-tutorial="hide" onClick={() => send({ type: 'clear' })}>
           Clear verse <kbd>C</kbd>
         </button>
         <div className="spacer" />
+        <button data-tutorial="help" onClick={() => setTutorialStep(0)}>
+          Tutorial
+        </button>
         <button onClick={() => setSettingsOpen(true)}>Settings</button>
       </footer>
 
-      {settingsOpen && <SettingsPanel state={state} onClose={() => setSettingsOpen(false)} />}
+      {(settingsOpen || tutorialTab) && <SettingsPanel state={state} onClose={() => setSettingsOpen(false)} tutorialTab={tutorialTab} />}
+      {tutorialStep !== null && <Tutorial index={tutorialStep} onMove={setTutorialStep} onClose={closeTutorial} />}
     </div>
   );
 }

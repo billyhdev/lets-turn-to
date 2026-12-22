@@ -53,7 +53,7 @@
     <ul>
       <li>Speech to Verse has <b>no accounts, no analytics, no advertising and no server run by us</b>. We, the developers, never receive your audio, transcripts, keys, settings or usage.</li>
       <li>While the app is listening, microphone audio is streamed to <b>Deepgram</b> under your church’s own Deepgram account so it can be turned into text.</li>
-      <li>If you turn on NIV, NLT, The Message or (after version 0.2.0) the Korean Living Bible, the app fetches those verses from <b>API.Bible</b> under your own API.Bible key and reports each verse shown, as API.Bible’s licence requires.</li>
+      <li>If you turn on NIV, NLT, The Message or (from version 0.3.0) the Korean Living Bible, the app fetches those verses from <b>API.Bible</b> under your own API.Bible key and reports each verse shown, as API.Bible’s licence requires.</li>
       <li>From version 0.3.0, the app asks GitHub once a day whether a newer version is out. You can turn this off.</li>
       <li>Everything else stays on the computer the app is installed on.</li>
     </ul>
@@ -71,7 +71,7 @@
 
     <h2 id="bible">Bible verses (API.Bible)</h2>
     <p>The World English Bible and the King James Version are built into the app and are looked up on your computer, as is 개역한글 in version 0.2.0 and earlier. Nothing is sent when you show them.</p>
-    <p>If you add an API.Bible key and choose NIV, NLT, The Message or, in versions after 0.2.0, the Korean Living Bible:</p>
+    <p>If you add an API.Bible key and choose NIV, NLT, The Message or, from version 0.3.0, the Korean Living Bible:</p>
     <ul>
       <li>The app requests the passage from API.Bible (<code>rest.api.bible</code>) using your key. The request contains the translation and the reference.</li>
       <li>Each time a copyrighted verse is shown, the app sends a usage report to API.Bible’s Fair Use Management System (<code>fums.api.bible</code>), as API.Bible requires. The report contains a token for the passage, a random id created on your computer when the app is first set up, and a random id for each session. It contains nothing else about you or your church.</li>
