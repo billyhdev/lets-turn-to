@@ -1,4 +1,5 @@
-# One grouped pull request a week for app libraries, and one for GitHub Actions.
+# Weekly pull requests: one for app libraries, one for Electron, one for GitHub Actions.
+# Patch and minor library updates merge themselves (workflows/dependabot-auto-merge.yml).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -6,8 +7,15 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # Hijacked releases are usually caught within days. Security fixes skip this wait.
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
+      # Kept apart because it needs trying in the real app. The first matching group wins.
+      electron:
+        patterns: [electron, "electron-*", "@electron/*"]
+        update-types: [minor, patch]
       npm-minor-and-patch:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
