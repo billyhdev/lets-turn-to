@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { canonicalCounts } from '../shared/books';
-import { parse, sinoKorean, tokensFromText } from '../ko';
+import { BOOKS, canonicalCounts, formatRef } from '../shared/books';
+import { ko, parse, sinoKorean, tokensFromText } from '../ko';
+import { NAMES } from '../ko/names';
 
 const ctx = { book: null, chapter: null, lastVerse: null };
 const refs = (text: string, c: Parameters<typeof parse>[1] = ctx) =>
@@ -57,5 +60,141 @@ describe('Korean voice commands', () => {
     const commands = { nextVerse: ['넘어가요'], previousVerse: ['뒤로'], correction: [] };
     expect(refs('넘어 가요', { ...ctx, commands })).toContain('next');
     expect(refs('다음 절', { ...ctx, commands })).not.toContain('next');
+  });
+});
+
+const romans8 = { book: 45, chapter: 8, lastVerse: 28 };
+/** Everything heard, as "John 3:16" with "?" when it waits for the operator, and "John 3" for a chapter alone. */
+const heard = (text: string, c: Parameters<typeof parse>[1] = ctx) =>
+  parse(tokensFromText(text), c, canonicalCounts).map((i) => {
+    if (i.kind === 'reference') return formatRef(i.ref) + (i.confidence === 'low' ? '?' : '');
+    if (i.kind === 'verseInContext') return formatRef(i) + (i.confidence === 'low' ? '?' : '');
+    if (i.kind === 'context') return `${BOOKS[i.book - 1]!.name} ${i.chapter}${i.confidence === 'low' ? '?' : ''}`;
+    return i.kind === 'navigate' ? i.action : i.kind;
+  });
+
+describe('how pastors say a Korean reference', () => {
+  it.each([
+    // 서 after a prophet's name
+    ['이사야서 40장 31절', ['Isaiah 40:31']],
+    ['다니엘서 육 장 십 절', ['Daniel 6:10']],
+    // words between the book, the chapter and the verse
+    ['요한복음 말씀 3장 16절', ['John 3:16']],
+    ['오늘 본문은 로마서 말씀입니다 8장 28절', ['Romans 8:28']],
+    ['시편 제 23편 1절', ['Psalms 23:1']],
+    ['로마서 8장 말씀 28절', ['Romans 8:28']],
+    ['로마서 8장에 보시면 28절에', ['Romans 8:28']],
+    // numbers written in pieces, or half as words
+    ['시편 20 3편 1절', ['Psalms 23:1']],
+    ['시편 백 이십 1편 1절', ['Psalms 121:1']],
+    // same-sounding vowels
+    ['대살로니가전서 5장 16절', ['1 Thessalonians 5:16']],
+    ['애배소서 2장 8절', ['Ephesians 2:8']],
+    // verses one after another
+    ['로마서 8장 3 4절', ['Romans 8:3-4']],
+    ['로마서 8장 3, 4절', ['Romans 8:3-4']],
+    ['로마서 8장 삼사 절', ['Romans 8:3-4']],
+    ['로마서 8장 16절과 17절 18절', ['Romans 8:16-18']],
+    ['로마서 8장 28절 말씀부터 30절 말씀까지', ['Romans 8:28-30']],
+  ])('%s', (text, want) => {
+    expect(heard(text)).toEqual(want);
+  });
+
+  it.each([
+    ['십육절', ['Romans 8:16']],
+    ['삼장 십육절', ['Romans 3:16']],
+    ['그래서 3장 23절을 보면', ['Romans 3:23']],
+    ['계속해서 16절과 17절', ['Romans 8:16-17']],
+  ])('%s, while in Romans 8', (text, want) => {
+    expect(heard(text, romans8)).toEqual(want);
+  });
+
+  it('keeps up with the chapter within one breath', () => {
+    expect(heard('로마서 8장을 다 같이 펴 보시고 거기 28절', { book: 43, chapter: 3, lastVerse: 16 })).toEqual(['Romans 8', 'Romans 8:28']);
+  });
+
+  it('hears a command said in a short sentence', () => {
+    expect(refs('다음 절 읽겠습니다')).toContain('next');
+    expect(refs('이전 절을 같이 보겠습니다')).toContain('previous');
+    expect(refs('다음 절에서 바울은 다르게 말합니다')).toEqual([]);
+  });
+});
+
+describe('Korean speech that must not show the wrong verse', () => {
+  it.each([
+    // an everyday word that ends like a book name
+    ['다시 돌아가서 3장 5절을 보면', ['Romans 3:5']],
+    ['그 의미가 3장 2절에 나옵니다', ['Romans 3:2']],
+    // a misheard book must not turn into the book spoken before
+    ['하바꾹 3장 2절', ['Habakkuk 3:2?']],
+    ['고린도 저서 13장 4절', ['1 Corinthians 13:4?']],
+    ['사무엘 3장 10절', []],
+    ['베드로 1장 3절', []],
+    ['요한 3장 16절', ['John 3:16?']],
+    ['에스겔서를 펴신 분은 거기 3장 5절', ['Ezekiel 3:5?']],
+    ['23편 1절', ['Psalms 23:1?']],
+    // hymns
+    ['찬송가 8장 1절', []],
+    ['찬송 8장을 부르겠습니다 1절', []],
+    // not a verse number
+    ['이 절에서 바울은', []],
+    ['이 구절은 중요합니다', []],
+    ['유대인의 3대 절기 가운데 7절기', []],
+    ['제사장은 성전에서', []],
+    ['사장님이 오셨습니다', []],
+    ['이편과 저편에', []],
+    ['사진 3장을 보시면', []],
+    ['18절까지', []],
+    // a new chapter: the next verse is not in the old one
+    ['9장을 보면 거기 3절', ['Romans 9?', 'Romans 9:3?']],
+  ])('%s, while in Romans 8', (text, want) => {
+    expect(heard(text, romans8)).toEqual(want);
+  });
+
+  it('does not read a number after a range word, or another chapter, as the last verse', () => {
+    expect(heard('로마서 8장 1절에서 3가지를 배웁니다')).toEqual(['Romans 8:1']);
+    expect(heard('요한복음 3장 1절부터 4장 2절까지')).toEqual(['John 3:1']);
+  });
+
+  it('finds no reference in the Bible text itself', () => {
+    const csv = readFileSync(join(import.meta.dirname, '..', '..', 'data', 'raw', 'KorRV.csv'), 'utf8');
+    const fired = csv.split('\n').filter((line) => heard(line.replace(/^[^가-힣]*/, ''), romans8).length > 0);
+    expect(fired).toEqual([]);
+  });
+});
+
+describe('Korean book names', () => {
+  const DIGITS = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+  const spell = (n: number): string => {
+    const [h, t, o] = [Math.floor(n / 100), Math.floor((n % 100) / 10), n % 10];
+    return (h ? (h > 1 ? DIGITS[h] : '') + '백' : '') + (t ? (t > 1 ? DIGITS[t] : '') + '십' : '') + DIGITS[o];
+  };
+
+  it('reads the last verse of every chapter, in digits and in words, whatever was read before', () => {
+    for (const b of BOOKS) {
+      for (let c = 1; c <= b.chapters; c++) {
+        const v = canonicalCounts.verses(b.id, c);
+        const unit = b.id === 19 ? '편' : '장';
+        const want = [`${b.name} ${c}:${v}`];
+        expect(heard(`${b.ko} ${c}${unit} ${v}절`, romans8)).toEqual(want);
+        expect(heard(`${b.ko} ${spell(c)} ${unit} ${spell(v)} 절`, romans8)).toEqual(want);
+        expect(heard(`${b.ko} ${spell(c)}${unit} ${spell(v)}절`, romans8)).toEqual(want);
+      }
+    }
+  });
+
+  it('never gives two books the same sound', () => {
+    const books = new Map<string, number>();
+    for (const n of NAMES) {
+      if (n.folded === null) continue;
+      expect(books.get(n.folded) ?? n.book).toBe(n.book);
+      books.set(n.folded, n.book);
+    }
+  });
+
+  it('boosts names in the speech engine without favouring one of a pair', () => {
+    expect(ko.keyterms.length).toBeLessThanOrEqual(50);
+    expect(ko.keyterms.filter((k) => /(전서|후서|[상하])$/.test(k))).toEqual([]);
+    for (const k of ko.keyterms) expect(BOOKS.some((b) => b.ko.startsWith(k))).toBe(true);
   });
 });

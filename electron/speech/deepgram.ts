@@ -8,7 +8,7 @@ import { Emitter, type EngineProblem, type SpeechEngine, type TranscriptEvent } 
 
 export type DeepgramOptions = {
   apiKey: string;
-  language?: string; // 'en-US' now; 'ko' with the Korean speech phase
+  language?: string; // 'en-US' or 'ko'
   endpointingMs?: number; // 200-500
   numerals?: boolean;
   /** True lets Deepgram use the audio for its Model Improvement Program. Default false (opted out). */
@@ -170,6 +170,8 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
     ws.on('unexpected-response', (req, res) => {
       const reason = refusalReason(res.statusCode);
       req.destroy();
+      // A request Deepgram won't take. Book-name hints are the only part that is not essential: go on without them.
+      if (res.statusCode === 400) this.keyterms = [];
       if (reason && this.ws === ws && !this.stopping) this.onRefused(ws, reason);
       else this.onDrop(ws);
     });

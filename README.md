@@ -16,7 +16,7 @@ Built from the original build plan (6 December 2026).
 | M3 Live speech | **Built, untested against Deepgram** | Audio worklet, device picker, level meter, Deepgram client with keep-alive and reconnect, transcript panel, capture-to-JSON script. Needs a key and a microphone. |
 | M4 Controller | **Built and unit-tested** | Settle, consume, repeat guard, range extension, Auto/Ask, pending card, history, read-along, hide timer, spoken dismissal, schedule, silence gate and auto-stop. |
 | M5 Tuning and rehearsal | Not started | Needs labelled sermons. `npm run replay` is ready. |
-| M2K Korean speech | Not started (deferred by plan) | Parser types are already split into `parser/shared` and `parser/en` for a `parser/ko` pack. |
+| M2K Korean speech | **Built, not yet scored on real sermons** | `parser/ko`: names, misheard names, numbers, ranges, hymns. Book names are boosted in Deepgram. Needs labelled Korean sermons (`recordings/README.md`). |
 
 Tests: `npm test` runs ~1,770 tests (parser fixtures, generated and negative suites, data import, store, controller with a fake clock, Deepgram message mapping).
 
@@ -119,7 +119,8 @@ scripts/             capture-transcript.ts, replay-report.ts
 - **Ambiguous book words** (job, mark, john, …) accept "chapter", "verse" or a colon straight after them, as well as a number, so "john chapter three verse sixteen" works while "mark my words" does not.
 - **A range that goes past the chapter** ("john three sixteen through forty") produces nothing rather than a truncated range. An "and" that does not join consecutive verses just ends the reference.
 - **Corrections need a recently shown or pending verse;** otherwise the replacement is treated as a new reference.
-- The plan's Korean key-term list has "오바댈"; the book is 오바댜. Fix it when the Korean pack is built.
+- **Korean: an unknown book is never the last book.** A misheard name before "3장 16절" used to be ignored, so the verse was looked up in the book read before, and shown. Now a name one or two sounds off goes to the operator, and one that fits two books ("고린도 13장") shows nothing.
+- **Korean keyterms leave out 전서/후서 and 상/하**, because boosting one of a pair could turn the other into it.
 - Read-along and the hide timer are a first version, to be tuned on recorded sermons.
 
 ### Changes from the independent review
