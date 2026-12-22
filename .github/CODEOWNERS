@@ -1,2 +1,8 @@
 # Every change to main needs a review from the owner.
 * @billyhdev
+
+# No owner, so Dependabot's patch and minor updates can merge with the approval from
+# workflows/dependabot-auto-merge.yml. Any other change here still needs one approval
+# from someone with write access.
+/package.json
+/package-lock.json
