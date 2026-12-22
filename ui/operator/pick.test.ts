@@ -25,6 +25,12 @@ describe('book search', () => {
     expect(names('요한계시록')).toEqual(['Revelation']);
     expect(names('시편')).toEqual(['Psalms']);
   });
+  it('matches Khmer names, with Khmer or ordinary digits', () => {
+    expect(names('យ៉ូហាន')[0]).toBe('John');
+    expect(names('១ កូរិនថូស')).toEqual(['1 Corinthians']);
+    expect(names('1 កូរិនថូស')).toEqual(['1 Corinthians']);
+    expect(names('ទំនុក')).toEqual(['Psalms']);
+  });
   it('matches short names and text inside a name', () => {
     expect(names('ps')[0]).toBe('Psalms');
     expect(names('solomon')).toEqual(['Song of Solomon']);

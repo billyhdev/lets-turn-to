@@ -1,20 +1,21 @@
 // Pure helpers for the verse picker: book search and typed verse numbers.
 
+import { normaliseKhmer } from '../../parser/km';
 import { BOOKS, type BookInfo } from '../../parser/shared/books';
 
 const squash = (s: string) =>
-  s
+  normaliseKhmer(s)
     .toLowerCase()
     .replace(/^(first|1st|i)\s+/, '1')
     .replace(/^(second|2nd|ii)\s+/, '2')
     .replace(/^(third|3rd|iii)\s+/, '3')
-    .replace(/[^a-z0-9가-힣]/g, '');
+    .replace(/[^a-z0-9가-힣\u1780-\u17d3]/g, '');
 
-/** Books whose English name, short name or Korean name starts with what was typed, then any that contain it. */
+/** Books whose English name, short name, Korean name or Khmer name starts with what was typed, then any that contain it. */
 export function filterBooks(query: string): BookInfo[] {
   const q = squash(query);
   if (!q) return [...BOOKS];
-  const keys = (b: BookInfo) => [squash(b.name), squash(b.short), squash(b.ko)];
+  const keys = (b: BookInfo) => [squash(b.name), squash(b.short), squash(b.ko), squash(b.km)];
   const starts = BOOKS.filter((b) => keys(b).some((k) => k.startsWith(q)));
   const contains = BOOKS.filter((b) => !starts.includes(b) && keys(b).some((k) => k.includes(q)));
   return [...starts, ...contains];

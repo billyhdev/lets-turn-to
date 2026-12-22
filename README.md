@@ -94,8 +94,10 @@ electron/            main process: all logic
   speech/            SpeechEngine interface, Deepgram client, replay engine
   bible/store.ts     read-only access to bible.sqlite
 parser/              pure: no Electron, Node or DOM (enforced by ESLint)
-  shared/            types, 66 books with Korean names, canonical verse counts
+  shared/            types, 66 books with Korean and Khmer names, canonical verse counts
   en/                numbers, normalise, aliases + mishearings.json, reference parser
+  ko/                Korean reference parser
+  km/                Khmer reference parser: typed lookup only, not yet connected to speech
   __tests__/         fixtures.tsv and the table, generated and negative suites
 ui/operator/         control window and audio worklet; the tutorial's words are in tutorialSteps.ts
 ui/output/           projector overlay: scrim, bilingual card, auto-fit, paging

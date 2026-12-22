@@ -346,6 +346,11 @@ describe('bilingual card', () => {
 });
 
 describe('manual lookup', () => {
+  it('understands a reference typed in Khmer', () => {
+    expect(c.lookup('យ៉ូហាន ៣:១៦')).toBe(true);
+    expect(live()).toBe('John 3:16');
+  });
+
   it('runs typed text through the parser and goes straight to live', () => {
     expect(c.lookup('ephesians 2:8-10')).toBe(true);
     expect(live()).toBe('Ephesians 2:8-10');
