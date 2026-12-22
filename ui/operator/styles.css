@@ -37,6 +37,7 @@ input, select, textarea { font: inherit; padding: 6px 8px; border-radius: 7px; b
 .segmented button.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 .banner { padding: 8px 14px; font-weight: 600; }
 .banner.bad { background: var(--bad); color: #fff; }
+.banner.info { display: flex; align-items: center; gap: 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
 
 .lookup { padding: 10px 14px 0; }
 .lookup input { width: 100%; font-size: 16px; padding: 10px 12px; }
@@ -153,3 +154,16 @@ input.num { width: 64px; padding: 3px 6px; text-align: right; }
 .bg-preview p { position: relative; margin: 0; padding: 0 16px; color: #fff; text-align: center; font-family: 'Noto Serif', serif; font-size: 16px; }
 .bg-preview small { display: block; margin-top: 6px; font-size: 10px; opacity: 0.9; }
 .bg-error { margin: 0; color: var(--bad); font-size: 13px; font-weight: 600; }
+
+/* Tutorial */
+.tutorial { position: fixed; inset: 0; z-index: 100; pointer-events: none; }
+.tutorial-cover { position: absolute; pointer-events: auto; }
+.tutorial-cover.dim { background: rgba(0,0,0,0.55); }
+.tutorial-hole { position: absolute; border-radius: 10px; outline: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(0,0,0,0.55); }
+.tutorial-card { position: absolute; width: 340px; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,0.35); pointer-events: auto; }
+.tutorial-card h2 { margin: 0 0 8px; font-size: 17px; }
+.tutorial-card p { margin: 0 0 10px; line-height: 1.5; }
+/* Settings moves left during the tour, so the card always fits beside it. */
+.modal.touring { justify-content: flex-start; }
+.modal.touring .sheet { width: min(620px, calc(100vw - 410px)); }
+.modal.touring .tabs { flex-wrap: wrap; }

@@ -5,7 +5,7 @@ import type { Confidence, VerseRef } from '../parser/shared/types';
 export type CardText = {
   lang: 'en' | 'ko';
   translation: string; // code, e.g. 'WEB'
-  translationName: string; // display name, e.g. '개역한글'
+  translationName: string; // display name, e.g. 'World English Bible'
   /** label: shown instead of the number when verses are joined, e.g. "16–18" (The Message). */
   verses: { verse: number; text: string; label?: string }[];
   /** API.Bible text only: still being fetched. The projector shows nothing until it arrives. */
@@ -33,7 +33,7 @@ export type AppState = {
   listening: boolean;
   engineStatus: EngineStatus;
   mode: 'auto' | 'ask';
-  translations: string[]; // codes shown on screen, top to bottom, e.g. ['WEB', 'KRV']
+  translations: string[]; // codes shown on screen, top to bottom, e.g. ['WEB', 'KLB']
   transcriptTail: string; // last ~200 characters
   context: { book: number; chapter: number } | null;
   pending: Card | null;
@@ -43,13 +43,17 @@ export type AppState = {
   notices: string[]; // newest last, max 5
   inputLevel: number; // 0..1, for the meter
   outputDisplayMissing: boolean;
+  /** Why the app can't hear the sermon, and what to do. Shown as a banner in the control window. */
+  listenProblem: string | null;
+  /** A newer version that can be downloaded, such as "0.3.0". */
+  updateVersion: string | null;
 };
 
 export const initialState = (): AppState => ({
   listening: false,
   engineStatus: 'off',
   mode: 'auto',
-  translations: ['WEB', 'KRV'],
+  translations: ['WEB'],
   transcriptTail: '',
   context: null,
   pending: null,
@@ -59,6 +63,8 @@ export const initialState = (): AppState => ({
   notices: [],
   inputLevel: 0,
   outputDisplayMissing: false,
+  listenProblem: null,
+  updateVersion: null,
 });
 
 /** Messages from the windows to the main process. */
@@ -78,4 +84,6 @@ export type UiCommand =
   | { type: 'setTranslations'; codes: string[] }
   | { type: 'testOutput' }
   | { type: 'pages'; pages: number; pageStarts: number[] }
-  | { type: 'level'; level: number };
+  | { type: 'level'; level: number }
+  | { type: 'micFailed'; message: string }
+  | { type: 'dismissUpdate' };

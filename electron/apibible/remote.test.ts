@@ -50,8 +50,38 @@ describe('RemoteBibles', () => {
     const r = new RemoteBibles(deps());
     const res = await r.refresh();
     expect(res.found).toEqual(['NIV']);
-    expect(res.missing).toEqual(['NLT', 'MSG']);
+    expect(res.missing).toEqual(['NLT', 'MSG', 'KLB']);
     expect(saved[0]).toMatchObject({ code: 'NIV', bibleId: 'niv-id', info: 'Full notice', publisherSite: 'Biblica.com' });
+  });
+
+  describe('Korean', () => {
+    const klb = { id: 'klb-id', abbreviation: 'KLB', name: 'Korean Living Bible 1985', language: { id: 'kor' } };
+    const korean = (answer: { status: number; body: unknown }) => (url: string) => (url.includes('language=kor') ? answer : api(url));
+
+    it('finds the Korean Living Bible when the key has it', async () => {
+      respond = korean({ status: 200, body: { data: [klb] } });
+      const r = new RemoteBibles(deps());
+      expect((await r.refresh()).found).toEqual(['NIV', 'KLB']);
+      expect(saved.map((t) => [t.code, t.lang])).toEqual([
+        ['NIV', 'en'],
+        ['KLB', 'ko'],
+      ]);
+    });
+
+    it.each([400, 403, 404])('keeps the English versions when Korean is refused with %i', async (status) => {
+      respond = korean({ status, body: {} });
+      const r = new RemoteBibles(deps());
+      expect((await r.refresh()).found).toEqual(['NIV']);
+    });
+
+    it('keeps the last known list when the Korean check fails for another reason', async () => {
+      respond = korean({ status: 200, body: { data: [klb] } });
+      const r = new RemoteBibles(deps());
+      await r.refresh();
+      respond = korean({ status: 429, body: {} });
+      await expect(r.refresh()).rejects.toBeInstanceOf(ApiError);
+      expect(r.has('KLB')).toBe(true);
+    });
   });
 
   it('fetches with notes as JSON, caches encrypted, and serves the cache', async () => {

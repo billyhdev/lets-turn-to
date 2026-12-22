@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contact · Speech to Verse</title>
+<meta name="description" content="Email the people who make Speech to Verse.">
+<link rel="canonical" href="https://letsturnto.com/contact">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script src="/releases.js" defer></script>
+<script src="/config.js" defer></script>
+<script src="/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header solid">
+  <div class="wide">
+    <a class="brand" href="/"><img src="/icon.svg" alt="">Speech to Verse</a>
+    <nav aria-label="Main">
+      <a class="more" href="/#how">How it works</a>
+      <a class="more" href="/features">Features</a>
+      <a class="more" href="/releases">Releases</a>
+      <a href="/#download">Download</a>
+      <a class="nav-give" href="/#give"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Donate</a>
+    </nav>
+  </div>
+</header>
+
+<main class="doc" id="main">
+  <div class="reading">
+    <h1>Contact us</h1>
+    <p class="lede-doc">Questions, problems, ideas or a verse it got wrong: we’d like to hear about it. Email <a href="mailto:support@letsturnto.com">support@letsturnto.com</a>, or write your message here.</p>
+    <form class="contact-form" id="contact-form">
+      <label for="c-topic">What is it about?</label>
+      <select id="c-topic" name="topic">
+        <option>Help setting up</option>
+        <option>Something isn’t working</option>
+        <option>It showed the wrong verse</option>
+        <option>An idea</option>
+        <option>Donations</option>
+        <option>Privacy</option>
+        <option>Something else</option>
+      </select>
+      <label for="c-message">Your message</label>
+      <textarea id="c-message" name="message" rows="8" required aria-describedby="c-tip"></textarea>
+      <p class="note" id="c-tip">If something isn’t working, tell us whether you use a Mac or Windows, and what you saw on the screen. Please never send us your Deepgram or API.Bible key.</p>
+      <button class="button dark" type="submit">Write the email</button>
+      <p class="note">This opens your own email app with the message filled in. Nothing is sent until you press Send there. If no email app opens, copy the address above.</p>
+    </form>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="wide">
+    <div class="cols">
+      <div>
+        <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">Speech to Verse</a>
+        <p>Shows the verse your pastor names, in English and Korean.</p>
+      </div>
+      <div>
+        <h4>Get started</h4>
+        <ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#setup">Setup</a></li><li><a href="/#how">How it works</a></li><li><a href="/features">Features</a></li></ul>
+      </div>
+      <div>
+        <h4>Policies</h4>
+        <ul><li><a href="/privacy">Privacy Policy</a></li><li><a href="/terms">Terms of Use</a></li></ul>
+      </div>
+      <div>
+        <h4>Support the project</h4>
+        <ul><li><a href="/#give">Donate</a></li><li><span data-contact>Contact</span></li></ul>
+      </div>
+      <div>
+        <h4>Developers</h4>
+        <p class="dev-note">The code is open to contributions. Pull requests are welcome.</p>
+        <ul><li><a data-repo href="https://github.com/billyhdev/lets-turn-to">GitHub repository</a></li><li><a data-repo-path="/pulls" href="https://github.com/billyhdev/lets-turn-to/pulls">Open a pull request</a></li></ul>
+      </div>
+    </div>
+    <p class="legal">© <span id="year"></span> Speech to Verse. Not affiliated with Deepgram, API.Bible, Canva, Microsoft or Apple. Instrument Sans is used under the SIL Open Font License.</p>
+  </div>
+</footer>
+</body>
+</html>

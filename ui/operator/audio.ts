@@ -5,10 +5,13 @@ import workletUrl from './audio-worklet.ts?worker&url';
 
 let ctx: AudioContext | null = null;
 let stream: MediaStream | null = null;
+/** Goes up on every start and stop, so a slow start that has been overtaken gives up its microphone. */
+let turn = 0;
 
 async function start(deviceId: string | null): Promise<void> {
   await stop();
-  stream = await navigator.mediaDevices.getUserMedia({
+  const mine = turn;
+  const opened = await navigator.mediaDevices.getUserMedia({
     audio: {
       deviceId: deviceId ? { exact: deviceId } : undefined,
       channelCount: 1,
@@ -18,6 +21,13 @@ async function start(deviceId: string | null): Promise<void> {
       autoGainControl: false,
     },
   });
+  if (mine !== turn) {
+    opened.getTracks().forEach((t) => t.stop());
+    return;
+  }
+  stream = opened;
+  // Unplugged: stop sending silence, so the main process notices and tries again.
+  opened.getAudioTracks()[0]?.addEventListener('ended', () => void stop());
   ctx = new AudioContext();
   await ctx.audioWorklet.addModule(workletUrl);
   const src = ctx.createMediaStreamSource(stream);
@@ -27,10 +37,12 @@ async function start(deviceId: string | null): Promise<void> {
 }
 
 async function stop(): Promise<void> {
+  turn++;
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
-  if (ctx) await ctx.close();
+  const old = ctx;
   ctx = null;
+  await old?.close();
 }
 
 export function startAudioBridge(): void {
@@ -38,8 +50,7 @@ export function startAudioBridge(): void {
     if (c.action === 'start') {
       start(c.deviceId).catch((err: unknown) => {
         console.error(err);
-        window.stv.send({ type: 'stop' });
-        alert(`Could not open the microphone: ${String(err)}`);
+        window.stv.send({ type: 'micFailed', message: err instanceof Error ? err.message : String(err) });
       });
     } else void stop();
   });

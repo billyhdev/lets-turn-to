@@ -4,7 +4,7 @@
 //   close:      {"type":"CloseStream"}; the server flushes final results, sends Metadata, then closes.
 
 import WebSocket from 'ws';
-import { Emitter, type SpeechEngine, type TranscriptEvent } from './engine';
+import { Emitter, type EngineProblem, type SpeechEngine, type TranscriptEvent } from './engine';
 
 export type DeepgramOptions = {
   apiKey: string;
@@ -18,6 +18,43 @@ export type DeepgramOptions = {
 
 const BACKOFF_MS = [1000, 2000, 4000, 8000];
 const KEEPALIVE_MS = 4000;
+/** Failed connections in a row before telling the operator. The engine keeps trying. */
+const UNREACHABLE_AFTER = 3;
+
+const KEY_CHECK_URL = 'https://api.deepgram.com/v1/auth/token';
+const KEY_CHECK_TIMEOUT_MS = 10_000;
+
+type Refusal = Exclude<EngineProblem['reason'], 'unreachable'>;
+
+/** What a refused connection means, from its HTTP status. Null for anything worth retrying. */
+export function refusalReason(status: number | undefined): Refusal | null {
+  if (status === 401) return 'badKey';
+  if (status === 403) return 'noAccess';
+  if (status === 402) return 'noCredit';
+  return null;
+}
+
+/** Plain-language reason and next step for the operator. */
+export function describeProblem(reason: EngineProblem['reason']): string {
+  if (reason === 'badKey') return 'Deepgram refused the key. Copy it again from your Deepgram account and paste it in Settings, under Setup.';
+  if (reason === 'noAccess') return 'This Deepgram key isn’t allowed to use the speech service. Create a new key in your Deepgram account and paste it in Settings, under Setup.';
+  if (reason === 'noCredit') return 'Your Deepgram account is out of credit. Add credit on the Deepgram website, then press Start listening.';
+  return 'Deepgram can’t be reached. Check the internet connection. The app keeps trying.';
+}
+
+/** Asks Deepgram whether it accepts the key. No audio is sent and nothing is charged. */
+export async function checkKey(apiKey: string, fetchFn: typeof fetch): Promise<'ok' | 'refused' | 'unknown'> {
+  try {
+    const res = await fetchFn(KEY_CHECK_URL, {
+      headers: { Authorization: `Token ${apiKey}` },
+      signal: AbortSignal.timeout(KEY_CHECK_TIMEOUT_MS),
+    });
+    if (res.ok) return 'ok';
+    return res.status === 401 ? 'refused' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
 
 type DgWord = { word: string; punctuated_word?: string; start: number; end: number };
 type DgResults = {
@@ -74,6 +111,7 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private attempt = 0;
   private stopping = false;
+  private wasLive = false;
   private keyterms: string[] = [];
   /** Each new connection restarts Deepgram's clock at 0; offset it so time keeps moving forward. */
   private connectionBaseMs = 0;
@@ -87,6 +125,7 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
     this.keyterms = o.keyterms;
     this.stopping = false;
     this.attempt = 0;
+    this.wasLive = false;
     this.connect('connecting');
   }
 
@@ -96,6 +135,7 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
     this.ws = ws;
     ws.on('open', () => {
       this.attempt = 0;
+      this.wasLive = true;
       this.connectionBaseMs = this.lastEndMs;
       this.emitStatus('live');
       this.keepAlive = setInterval(() => {
@@ -126,6 +166,26 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
     });
     ws.on('close', () => this.onDrop(ws));
     ws.on('error', () => this.onDrop(ws));
+    // Handling this event means ws neither raises 'error' nor closes the socket itself.
+    ws.on('unexpected-response', (req, res) => {
+      const reason = refusalReason(res.statusCode);
+      req.destroy();
+      if (reason && this.ws === ws && !this.stopping) this.onRefused(ws, reason);
+      else this.onDrop(ws);
+    });
+  }
+
+  private onRefused(ws: WebSocket, reason: Refusal): void {
+    // A key that worked earlier in this session may be refused by a passing fault, so keep trying mid-service.
+    if (this.wasLive) {
+      this.onDrop(ws);
+      this.emitProblem({ reason, fatal: false });
+      return;
+    }
+    this.stopping = true;
+    this.ws = null;
+    this.emitStatus('error');
+    this.emitProblem({ reason, fatal: true });
   }
 
   private onDrop(ws: WebSocket): void {
@@ -137,6 +197,7 @@ export class DeepgramEngine extends Emitter implements SpeechEngine {
     const delay = BACKOFF_MS[Math.min(this.attempt, BACKOFF_MS.length - 1)]!;
     this.attempt++;
     this.emitStatus('reconnecting');
+    if (this.attempt >= UNREACHABLE_AFTER) this.emitProblem({ reason: 'unreachable', fatal: false });
     this.reconnectTimer = setTimeout(() => this.connect('reconnecting'), delay);
   }
 

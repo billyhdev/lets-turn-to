@@ -135,11 +135,12 @@ export function htmlToText(html: string): string {
   );
 }
 
-/** The translations Billy's key is expected to include, and how to recognise them in /bibles. */
+/** The translations the app offers through API.Bible, and how to recognise them in /bibles. */
 export const WANTED = [
-  { code: 'NIV', abbreviations: ['NIV', 'NIV11', 'NIV2011'], name: /new international version/i, publisherSite: 'Biblica.com' },
-  { code: 'NLT', abbreviations: ['NLT', 'NLT15'], name: /new living translation/i, publisherSite: 'Tyndale.com' },
-  { code: 'MSG', abbreviations: ['MSG', 'TM'], name: /\bmessage\b/i, publisherSite: 'NavPress.com' },
+  { code: 'NIV', lang: 'en', abbreviations: ['NIV', 'NIV11', 'NIV2011'], name: /new international version/i, publisherSite: 'Biblica.com' },
+  { code: 'NLT', lang: 'en', abbreviations: ['NLT', 'NLT15'], name: /new living translation/i, publisherSite: 'Tyndale.com' },
+  { code: 'MSG', lang: 'en', abbreviations: ['MSG', 'TM'], name: /\bmessage\b/i, publisherSite: 'NavPress.com' },
+  { code: 'KLB', lang: 'ko', abbreviations: ['KLB', 'KLB85', 'KLB1985'], name: /korean living bible|현대인의\s*성경/i, publisherSite: 'Biblica.com' },
 ] as const;
 
 export type BibleSummary = {
@@ -156,9 +157,11 @@ export function pickWanted(bibles: BibleSummary[]): { code: string; bible: Bible
   const out: { code: string; bible: BibleSummary }[] = [];
   const abbr = (b: BibleSummary) => [b.abbreviation, b.abbreviationLocal].map((x) => (x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
   const english = bibles.filter((b) => !b.language?.id || b.language.id === 'eng');
+  const korean = bibles.filter((b) => b.language?.id === 'kor');
   for (const w of WANTED) {
-    const byAbbr = english.find((b) => abbr(b).some((a) => (w.abbreviations as readonly string[]).includes(a)));
-    const byName = english.find((b) => w.name.test(b.name ?? '') || w.name.test(b.nameLocal ?? ''));
+    const candidates = w.lang === 'ko' ? korean : english;
+    const byAbbr = candidates.find((b) => abbr(b).some((a) => (w.abbreviations as readonly string[]).includes(a)));
+    const byName = candidates.find((b) => w.name.test(b.name ?? '') || w.name.test(b.nameLocal ?? ''));
     const bible = byAbbr ?? byName;
     if (bible) out.push({ code: w.code, bible });
   }
