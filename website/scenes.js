@@ -1,12 +1,12 @@
-// Plays the home page's two scenes from the scroll position: each section is tall, its content stays
+// Plays the home page's listening scene from the scroll position: the section is tall, its content stays
 // pinned, and scrolling moves the scene forward or back. Without this file, or when the visitor asks for
-// less motion, the sections show their finished state at normal height (see "Scroll scenes" in styles.css).
+// less motion, the section shows its finished state at normal height (see "Scroll scenes" in styles.css).
 (function () {
   var MIN_HEIGHT_PX = 520; // on a shorter window a pinned scene would be cut off
   var SMOOTHING_MS = 70; // evens out the jumps of a mouse wheel
   var scenes = [].map.call(document.querySelectorAll('[data-scene]'), function (el) {
     var cues = [];
-    ['in', 'out', 'slide'].forEach(function (kind) {
+    ['in', 'out'].forEach(function (kind) {
       el.querySelectorAll('[data-' + kind + ']').forEach(function (n) {
         var t = n.getAttribute('data-' + kind).split(' ').map(Number);
         cues.push({ el: n, kind: kind, from: t[0], to: t[1] });
@@ -29,7 +29,6 @@
     var shown = c.kind === 'out' ? 1 - t : t;
     c.el.style.opacity = shown;
     c.el.style.visibility = shown > 0 ? 'visible' : 'hidden';
-    if (c.kind === 'slide') c.el.style.transform = 'translateX(' + (1 - t) * -36 + 'px)';
   }
 
   // The control window: whole window, then the transcript, then what is on the projector.
@@ -129,6 +128,6 @@
   window.addEventListener('resize', setUp);
   if (calm.addEventListener) calm.addEventListener('change', setUp);
   setUp();
-  // The pinned sections change the page's height, so go back to the section the link asked for.
+  // The pinned section changes the page's height, so go back to the section the link asked for.
   if (location.hash.length > 1) { var target = document.getElementById(location.hash.slice(1)); if (target) target.scrollIntoView({ behavior: 'instant' }); }
 })();
