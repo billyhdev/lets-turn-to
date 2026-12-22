@@ -61,10 +61,32 @@
           <div class="pic" aria-hidden="true"><div class="dmg"><span class="app-ico"><img src="/icon.svg" alt=""></span><svg viewBox="0 0 60 20"><path d="M2 10h48M42 3l8 7-8 7"/></svg><span class="folder">Applications</span></div></div>
         </div>
         <div class="step-body">
-          <p>Your computer will warn you the first time, because the app isn’t signed with a paid certificate yet. Only go past the warning if you <a href="/download">downloaded the app from this website</a>.</p>
+          <p>Choose the download for your computer. This is version <span data-version></span>.</p>
+          <p class="notice"><strong>By downloading, you agree to the <a href="/terms">Terms of Use</a>.</strong> The app is free, comes with no warranty and is used at your own risk. The terms <strong>limit our liability, including for negligence</strong>.</p>
+          <div class="dl-grid dl-rows">
+            <div class="dl" data-card="macArm">
+              <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="16" y="6" width="88" height="58" rx="5" class="frame"/><rect x="22" y="12" width="76" height="46" rx="2" class="glass"/><path d="M4 66h112l-6 8H10z" class="frame"/></svg>
+              <h3>Mac with Apple silicon</h3>
+              <p>M1 or later</p>
+              <a class="button dark" data-dl="macArm" download>Download .dmg · 145 MB</a>
+            </div>
+            <div class="dl" data-card="macIntel">
+              <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="16" y="6" width="88" height="58" rx="5" class="frame"/><rect x="22" y="12" width="76" height="46" rx="2" class="glass"/><path d="M4 66h112l-6 8H10z" class="frame"/></svg>
+              <h3>Mac with Intel</h3>
+              <p>Older Macs</p>
+              <a class="button dark" data-dl="macIntel" download>Download .dmg · 151 MB</a>
+            </div>
+            <div class="dl" data-card="windows">
+              <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="4" width="100" height="62" rx="4" class="frame"/><rect x="16" y="10" width="88" height="50" rx="2" class="glass"/><path d="M50 66h20l4 10H46z" class="frame"/></svg>
+              <h3>Windows 10 or 11</h3>
+              <p>Preview</p>
+              <a class="button dark" data-dl="windows" download>Download .exe · 144 MB</a>
+            </div>
+          </div>
+          <p>Your computer will warn you the first time, because the app isn’t signed with a paid certificate yet. Only go past the warning if you downloaded the app from this website.</p>
           <h3>On a Mac</h3>
           <ol>
-            <li>Open the Apple menu, then <b>About This Mac</b>. If the chip starts with “Apple”, get the Apple silicon download. If it says Intel, get the Intel one.</li>
+            <li>Open the Apple menu, then <b>About This Mac</b>. If the chip starts with “Apple”, choose <b>Mac with Apple silicon</b> above. If it says Intel, choose <b>Mac with Intel</b>.</li>
             <li>Open the downloaded file and drag Let’s Turn To into <b>Applications</b>.</li>
             <li>Open the app from Applications. When the warning appears, close it.</li>
             <li>Go to <b>System Settings → Privacy &amp; Security</b>, scroll down and click <b>Open Anyway</b>. Then confirm that you want to open it.</li>

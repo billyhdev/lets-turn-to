@@ -721,3 +721,17 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
   .quick-install .pic { display: none; } /* keeps the page short; /install has the pictures */
   .quick-install h3 { margin-top: 0; }
 }
+
+/* How to Install, step 1: the same three downloads, as rows */
+.step-body .notice { margin: 0 0 16px; text-align: left; }
+.dl-rows { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-bottom: 26px; }
+.dl-rows .dl { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; column-gap: 18px; row-gap: 2px; align-items: center; text-align: left; padding: 14px 16px; background: var(--surface); border-color: var(--line); }
+.dl-rows .dl.suggested { border-color: var(--amber); }
+.dl-rows .dl svg { grid-row: 1 / 3; width: 54px; height: 36px; margin: 0; }
+.dl-rows .dl h3 { margin: 0; align-self: end; }
+.dl-rows .dl p { margin: 0; align-self: start; font-size: 16px; }
+.dl-rows .dl .button { grid-column: 3; grid-row: 1 / 3; margin: 0; color: var(--paper); }
+@media (max-width: 560px) {
+  .dl-rows .dl { grid-template-columns: 54px minmax(0, 1fr); }
+  .dl-rows .dl .button { grid-column: 1 / -1; grid-row: 3; margin-top: 12px; }
+}
