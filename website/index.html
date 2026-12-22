@@ -80,7 +80,7 @@
 <section class="scene-scroll listen-scene" id="how" data-scene="listen" aria-labelledby="how-title">
   <div class="pin">
     <h2 id="how-title" class="sr-only">How it works: from the pulpit to the projector</h2>
-    <p class="sr-only">The pastor says “Let’s turn to John chapter three, verse sixteen.” The control window writes down the words, finds John 3:16, and puts the verse on the projector.</p>
+    <p class="sr-only">The pastor says “Let’s turn to John chapter three, verse sixteen.” The control window writes down the words, finds John 3:16, and puts the verse on the projector. It can show multiple languages together, depending on your setup.</p>
     <div class="scene-inner">
       <div class="steps">
         <h3 data-out="0.3 0.33">Speech becomes text</h3>
@@ -115,12 +115,23 @@
         <div class="room-shade"></div>
         <div class="room-front"><div class="room-screen">
           <div class="room-verse" data-in="0.8 0.83">
-            <p>For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</p>
-            <div class="reference">John 3:16<span>World English Bible</span></div>
+            <div class="slide-lines one-lang" data-out="0.895 0.91">
+              <p>For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</p>
+              <div class="reference">John 3:16<span>World English Bible</span></div>
+            </div>
+            <!-- Korean Bibles are licensed, so their text can't be on this site: a stand-in line marks its place. -->
+            <div class="slide-lines two-lang" data-in="0.91 0.93">
+              <p>For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</p>
+              <hr>
+              <p class="ko" lang="ko">한국어 본문이 여기에 나옵니다</p>
+              <div class="reference">John 3:16 · <span class="ko-ref" lang="ko">요한복음 3:16</span><span>World English Bible · Korean Living Bible</span></div>
+            </div>
           </div>
         </div></div>
       </div>
-      <h3 data-in="0.82 0.87">The verse is on the projector</h3>
+      <div class="room-title" data-in="0.82 0.87"><h3 class="one-lang" data-out="0.895 0.91">The verse is on the projector</h3></div>
+      <h3 data-in="0.91 0.93">Show multiple languages together</h3>
+      <p class="room-key" data-in="0.92 0.94">Multiple languages are supported. What you can display on the screen depends on your setup.</p>
       <p class="room-note"><span class="note-long">AI-generated photo, not a real church or real people</span><span class="note-short">AI photo</span></p>
     </div>
   </div>

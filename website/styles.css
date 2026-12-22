@@ -589,7 +589,7 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 .scene-scroll .pin { padding: 96px 0; }
 .scene-scroll .scene-inner { width: 100%; max-width: var(--wide); margin: 0 auto; padding: 0 28px; }
 .scenes-on .scene-scroll .pin { position: sticky; top: 0; height: 100vh; height: 100svh; padding: 0; display: flex; align-items: center; overflow: hidden; }
-.scenes-on .listen-scene { height: 560vh; }
+.scenes-on .listen-scene { height: 640vh; }
 
 .listen-scene { background: var(--night); color: var(--night-ink); }
 .listen-scene .scene-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.35fr); gap: 48px; align-items: center; }
@@ -650,16 +650,34 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
 /* the man in the front pew sits in front of the screen's lower right corner */
 .room-front { position: absolute; inset: 0; clip-path: polygon(0 0, 1536px 0, 1536px 616px, 1290px 617px, 1250px 626px, 1218px 650px, 1203px 680px, 1200px 1024px, 0 1024px); }
 .room-screen { position: absolute; left: 0; top: 0; width: 1100px; height: 600px; overflow: hidden; background: radial-gradient(90% 120% at 85% 10%, #e0a45f 0%, #8d7258 38%, #3b444f 82%); transform-origin: 0 0; transform: matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); }
-.room-verse { position: absolute; inset: 0; padding: 36px 88px; display: flex; flex-direction: column; justify-content: center; background: rgba(0,0,0,.8); color: #fff; text-align: center; font-size: 38px; line-height: 1.35; }
-.room-verse p { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
+.room-verse { position: absolute; inset: 0; padding: 36px 88px; display: grid; background: rgba(0,0,0,.8); color: #fff; text-align: center; font-size: 38px; line-height: 1.35; }
+.room-verse .slide-lines { grid-area: 1 / 1; align-self: center; }
+.one-lang { opacity: 0; } /* the still page shows the last step, two languages together */
+.two-lang { font-size: .78em; text-wrap: balance; }
+.two-lang hr { width: 30%; margin: .7em auto; border: 0; border-top: 2px solid rgba(255,255,255,.35); }
+.room-verse .ko { font-family: "Noto Serif KR", "Apple SD Gothic Neo", "Malgun Gothic", serif; word-break: keep-all; }
+.room-verse p:not(.ko) { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
 .room-verse .reference { margin-top: .8em; font-weight: 500; font-size: .58em; }
-.room-verse .reference span { display: block; margin-top: .2em; font-weight: 400; font-size: .78em; opacity: .85; }
+.room-verse .ko { margin: 0; }
+.room-verse .reference span:not(.ko-ref) { display: block; margin-top: .2em; font-weight: 400; font-size: .78em; opacity: .85; }
 .room h3 { position: absolute; z-index: 1; left: 28px; right: 28px; top: 78%; color: var(--night-ink); text-align: center; font-size: clamp(22px, 3.6vw, 52px); line-height: 1.04; }
-.scenes-on .room h3 { top: calc(var(--screen-bottom) + 24px); }
+/* on a short window the photo fills the height, so the caption stays above the bottom edge */
+.scenes-on .room { --caption-top: min(var(--screen-bottom) + 24px, 100% - 120px); }
+.scenes-on .room h3 { top: var(--caption-top); }
+.room-key { position: absolute; z-index: 1; left: 28px; right: 28px; top: calc(78% + clamp(22px, 3.6vw, 52px) * 1.04 + 6px); margin: 0; color: var(--night-ink); text-align: center; font-size: clamp(13px, 1.4vw, 20px); line-height: 1.35; }
+.scenes-on .room-key { top: calc(var(--caption-top) + 8px + clamp(22px, 3.6vw, 52px) * 1.04); }
 .room-note { position: absolute; z-index: 1; right: 12px; bottom: 10px; margin: 0; color: rgba(255,255,255,.6); font-size: 11px; line-height: 1.3; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .scenes-on .room.upright h3 { left: 28px; right: 28px; top: auto; bottom: calc(100% - var(--photo-top) + 22px); text-align: left; font-size: clamp(32px, 9vw, 48px); }
+.scenes-on .room.upright .room-key { top: calc(var(--photo-bottom) + 20px); text-align: left; font-size: 17px; }
 /* Upright phones show the photo in the middle of the screen, so the note follows its bottom edge. */
 .scenes-on .room.upright .room-note { top: calc(var(--photo-bottom) - 4px); bottom: auto; transform: translateY(-100%); }
+/* The still page on small screens: the caption goes under the photo. */
+@media (max-width: 860px) {
+  html:not(.scenes-on) .room { aspect-ratio: auto; height: calc(100vw * 2 / 3 + 110px); }
+  html:not(.scenes-on) .room h3 { top: calc(100vw * 2 / 3 + 18px); left: 12px; right: 12px; font-size: min(5.4vw, 34px); }
+  html:not(.scenes-on) .room-key { top: calc(100vw * 2 / 3 + 26px + min(5.4vw, 34px)); font-size: 15px; }
+  html:not(.scenes-on) .room-note { top: calc(100vw * 2 / 3 - 4px); bottom: auto; transform: translateY(-100%); }
+}
 .upright .room-verse { font-size: 50px; padding: 24px 56px; }
 
 .ways-section h2 { font-size: clamp(32px, 4.6vw, 62px); line-height: 1.05; margin-bottom: 18px; }
