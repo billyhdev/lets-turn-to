@@ -1,17 +1,18 @@
 // Main process: windows, menu-bar presence, display handling, and wiring.
 // All logic lives here or in modules it owns; the windows only capture audio and draw state.
 
-import { BrowserWindow, Menu, Tray, app, globalShortcut, nativeImage, safeStorage, screen } from 'electron';
+import { BrowserWindow, Menu, Tray, app, globalShortcut, nativeImage, protocol, safeStorage, screen } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RemoteBibles, describeError } from './apibible/remote';
+import { BACKGROUND_SCHEME, readBackground } from './background';
 import { CompositeBible } from './bible/composite';
 import { BibleStore } from './bible/store';
 import { Controller } from './controller';
 import { HideKeys } from './hideKeys';
 import { en } from '../parser/en';
-import { displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings } from './settings';
+import { backgroundsDir, displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings } from './settings';
 import { wireIpc, type Session } from './ipc';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
@@ -80,7 +81,18 @@ function pickDisplay(s: Settings): Electron.Display | null {
   return all.find((d) => d.id !== screen.getPrimaryDisplay().id) ?? null;
 }
 
+// Lets both windows show the chosen background picture; must be declared before the app is ready.
+protocol.registerSchemesAsPrivileged([{ scheme: BACKGROUND_SCHEME, privileges: { standard: true, secure: true } }]);
+
+function serveBackgrounds(): void {
+  protocol.handle(BACKGROUND_SCHEME, (req) => {
+    const image = readBackground(backgroundsDir(), new URL(req.url).pathname.slice(1));
+    return image ? new Response(new Uint8Array(image.bytes), { headers: { 'content-type': image.mime } }) : new Response(null, { status: 404 });
+  });
+}
+
 function main(): void {
+  serveBackgrounds();
   if (process.platform === 'darwin') app.dock?.hide(); // menu-bar accessory: required to sit above another app's full-screen Space
 
   const dbPath = [join(ROOT, 'data', 'bible.sqlite'), join(process.resourcesPath ?? '', 'bible.sqlite')].find((p) => existsSync(p));

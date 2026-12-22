@@ -1,8 +1,9 @@
 // IPC between the windows and the main process, plus the listening session:
 // speech engine lifecycle, silence gate, silence auto-stop and the schedule.
 
-import { BrowserWindow, ipcMain, screen, shell } from 'electron';
+import { BrowserWindow, dialog, ipcMain, screen, shell } from 'electron';
 import { type RemoteBibles, describeError } from './apibible/remote';
+import { BACKGROUND_EXTENSIONS, importBackground, isBackgroundName, pruneBackgrounds } from './background';
 import type { CompositeBible } from './bible/composite';
 import type { Controller } from './controller';
 import { DeepgramEngine } from './speech/deepgram';
@@ -10,6 +11,7 @@ import type { SpeechEngine } from './speech/engine';
 import { en } from '../parser/en';
 import {
   HIDE_TIMING_KEYS,
+  backgroundsDir,
   displayTranslationsFrom,
   getApiKey,
   hasApiBibleKey,
@@ -156,13 +158,33 @@ export function wireIpc(s: Session): void {
 
   ipcMain.handle('settings:get', () => ({ ...loadSettings(), hasKey: hasApiKey(), hasApiBibleKey: hasApiBibleKey() }));
   ipcMain.handle('settings:set', (_ev, patch: Partial<Settings>) => {
+    if (patch.backgroundImage && !isBackgroundName(patch.backgroundImage)) patch.backgroundImage = null;
     const next = saveSettings(patch);
     cached = null;
+    if ('backgroundImage' in patch) pruneBackgrounds(backgroundsDir(), next.backgroundImage);
     if ('outputDisplay' in patch || 'overlayWindowType' in patch) s.rebuildOverlay();
     if ('autoHide' in patch || HIDE_TIMING_KEYS.some((k) => k in patch)) s.controller.setHideTiming(hideTimingFrom(next));
     if ('hideWith' in patch || 'emergencyShortcut' in patch) s.hideKeys.configure(next.hideWith, next.emergencyShortcut);
     s.overlay()?.webContents.send('settings', next);
     return next;
+  });
+  // Copies the chosen picture in; it is used once Settings saves its name as backgroundImage.
+  ipcMain.handle('background:choose', async (): Promise<{ name: string | null; error: string | null }> => {
+    const options: Electron.OpenDialogOptions = {
+      title: 'Choose a background picture',
+      buttonLabel: 'Use picture',
+      properties: ['openFile'],
+      filters: [{ name: 'Pictures', extensions: BACKGROUND_EXTENSIONS }],
+    };
+    const win = s.operator();
+    const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+    const path = r.filePaths[0];
+    if (r.canceled || !path) return { name: null, error: null };
+    try {
+      return { name: importBackground(path, backgroundsDir()), error: null };
+    } catch (e) {
+      return { name: null, error: e instanceof Error ? e.message : String(e) };
+    }
   });
   ipcMain.handle('settings:key', (_ev, key: string) => setApiKey(key));
   ipcMain.handle('displays:list', () =>

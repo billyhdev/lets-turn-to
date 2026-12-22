@@ -22,6 +22,8 @@ const api = {
   },
   getSettings: (): Promise<Settings & { hasKey: boolean; hasApiBibleKey: boolean }> => ipcRenderer.invoke('settings:get'),
   setSettings: (p: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('settings:set', p),
+  /** Opens the file dialog and copies the chosen picture into the app. Both null when cancelled. */
+  chooseBackground: (): Promise<{ name: string | null; error: string | null }> => ipcRenderer.invoke('background:choose'),
   setApiKey: (key: string): Promise<void> => ipcRenderer.invoke('settings:key', key),
   listDisplays: (): Promise<{ id: number; label: string; bounds: { x: number; y: number; width: number; height: number }; primary: boolean }[]> =>
     ipcRenderer.invoke('displays:list'),

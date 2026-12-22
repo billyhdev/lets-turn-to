@@ -21,6 +21,9 @@ export type Settings = {
   minFontSize: number;
   background: string; // CSS colour for the scrim
   scrimOpacity: number;
+  /** The operator's own picture behind the verse: a file name in userData/backgrounds, or null for the colour. */
+  backgroundImage: string | null;
+  backgroundDim: number; // how much the picture is darkened, 0..1
   dismissPhrases: string[];
   /** Off by default: the verse stays until the clicker, the operator, the shortcut or a hide phrase removes it. */
   autoHide: boolean;
@@ -60,6 +63,8 @@ export const defaultSettings = (): Settings => ({
   minFontSize: 32,
   background: '#000000',
   scrimOpacity: 0.8,
+  backgroundImage: null,
+  backgroundDim: 0.5,
   dismissPhrases: [],
   autoHide: false,
   hideAfterReadingSeconds: 4,
@@ -85,6 +90,7 @@ export const defaultSettings = (): Settings => ({
 type Stored = Settings & { deepgramKeyEnc?: string; apiBibleKeyEnc?: string };
 
 const file = () => join(app.getPath('userData'), 'settings.json');
+export const backgroundsDir = () => join(app.getPath('userData'), 'backgrounds');
 
 function readStored(): Stored {
   try {

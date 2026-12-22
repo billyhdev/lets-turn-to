@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState, Settings } from '../shared/api';
 import { acceleratorFromKey, showAccelerator } from './accelerator';
 import { listInputs } from './audio';
+import { BackgroundPicture } from './BackgroundPicture';
 
 type Display = Awaited<ReturnType<typeof window.stv.listDisplays>>[number];
 type Translation = Awaited<ReturnType<typeof window.stv.listTranslations>>[number];
@@ -133,9 +134,10 @@ export function SettingsPanel({ state, onClose }: { state: AppState; onClose: ()
             <input type="number" min={24} max={120} value={s.fontSize} onChange={(e) => void save({ fontSize: Number(e.target.value) })} />
           </label>
           <label>
-            Background
+            Background colour
             <input type="color" value={s.background} onChange={(e) => void save({ background: e.target.value })} />
           </label>
+          <BackgroundPicture s={s} save={save} />
           <label>
             Spoken phrases that hide the verse (one per line)
             <textarea
