@@ -18,7 +18,28 @@ Built from the plan "Speech-to-Verse: Build Plan" (6 December 2026).
 
 Tests: `npm test` runs ~1,770 tests (parser fixtures, generated and negative suites, data import, store, controller with a fake clock, Deepgram message mapping).
 
-## On the church Mac
+## Install on another computer
+
+Download the installer for that computer. You don't need Node, the source code, or any build steps, and the Bible database is included.
+
+| Computer | File |
+| --- | --- |
+| Mac with Apple silicon (M1 or later) | `Speech-to-Verse-<version>-mac-arm64.dmg` |
+| Mac with Intel | `Speech-to-Verse-<version>-mac-x64.dmg` |
+| Windows 10/11 | `Speech-to-Verse-<version>-win-x64.exe` |
+
+**Mac**
+1. Open the .dmg and drag **Speech to Verse** into **Applications**.
+2. Open it from Applications. The app isn't from an identified developer yet, so macOS blocks the first launch. Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to Speech to Verse, and confirm. You only do this once.
+3. When asked, allow the microphone.
+
+**Windows**: run the .exe. SmartScreen may warn that the publisher is unknown. Click **More info → Run anyway**.
+
+**First run**: Settings opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT or MSG, add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
+
+**Building the installers** (on a Mac, from this repo): `npm run dist:mac` makes both Mac .dmg files and `npm run dist:win` makes the Windows .exe. They go in `release/`. The Mac apps are ad-hoc signed but not notarized, because that needs a paid Apple Developer ID. The Windows installer is unsigned and hasn't been tested on Windows yet.
+
+## On the church Mac (from source)
 
 Requirements: macOS on Apple silicon, Node 22 or later.
 
@@ -117,4 +138,4 @@ An independent review (a separate model that had not written the code) found way
 - Get a Deepgram key, then capture and label at least three sermons.
 - Confirm 개역한글 copyright status.
 - Answers to the plan's open questions for the church (translation preached from, sound-desk feed, internet, default mode).
-- Packaging and installer signing are out of scope for the first release; build and run on the booth Mac.
+- Installers are built (see Install on another computer) but not notarized or code-signed with a developer certificate.

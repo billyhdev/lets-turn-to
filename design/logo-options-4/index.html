@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice logo options, set 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a designer's proof sheet, calm and exact
+   IDEA: an icon contact sheet, each mark shown at every size it will live at
+   PICTURE: the four app icons, large, then shrunk to Dock, Finder and menu-bar size
+   COLOUR and TYPE: neutral paper or night ground so the icons carry the colour; Inter Tight titles, Inter text
+   LAYOUT: one row of four cards on wide screens, two by two in a pane, one column on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#141416);--card:light-dark(#fff,#1d1d21);--ink:light-dark(#1b1b1f,#ececef);--muted:light-dark(#62626a,#a2a2ab);--line:light-dark(#e3e3e0,#2c2c32)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1320px;margin:0 auto}
+h1{font:700 clamp(32px,4vw,44px)/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px;text-wrap:balance}
+.lede{color:var(--muted);max-width:66ch;margin:0 0 32px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:16px}
+.hero{display:grid;place-items:center;padding:12px 0 4px}
+.hero svg{width:min(180px,60%);height:auto;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))}
+.letter{font:700 13px/1 "Inter Tight",sans-serif;color:var(--muted)}
+h2{font:700 21px/1.15 "Inter Tight",sans-serif;margin:4px 0 6px}
+.card p{margin:0;color:var(--muted);font-size:15px}
+.sizes{display:flex;align-items:flex-end;gap:14px;padding-top:6px;border-top:1px solid var(--line)}
+.sizes figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.bars{display:grid;gap:6px}
+.bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;height:26px;padding:0 10px;border-radius:6px;font:500 13px/1 Inter,sans-serif}
+.bar.light{background:#e9e9ec;color:#1b1b1f}.bar.dark{background:#2a2a2e;color:#f2f2f4}
+.bar svg{width:18px;height:18px}
+.bar.light .tm{color:#1b1b1f}.bar.dark .tm{color:#f2f2f4}
+.note{color:var(--muted);font-size:14px;margin-top:28px}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>Four more logos, this time with new ideas</h1>
+  <p class="lede">Each one is shown as the app icon, at the sizes macOS uses, and as the one-colour menu-bar icon on light and dark menu bars. Nothing in the app changes until you pick one.</p>
+  <div class="grid" id="grid"></div>
+  <p class="note">Option C (the cross sending out sound) is still the one in the app. These are four fresh ideas, and each has a cross and shows speech or listening.</p>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d4373"/><stop offset="1" stop-color="#141f3d"/></linearGradient>
+    <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f08a5d"/><stop offset="1" stop-color="#c2493b"/></linearGradient>
+    <linearGradient id="gC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22a79a"/><stop offset="1" stop-color="#0f6260"/></linearGradient>
+    <linearGradient id="gD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4a9c"/><stop offset="1" stop-color="#43235e"/></linearGradient>
+
+    <!-- E: a Pentecost flame, the cross knocked out of it, with sound arcs either side -->
+    <symbol id="mE" viewBox="0 0 100 100">
+      <path fill-rule="evenodd" fill="currentColor" d="M50 5C57 24 76 33 76 58a26 26 0 0 1-52 0c0-14 8-20 13-28 2 8 6 10 10 10-2-12 0-25 3-35zM46 42h8v12h11v8H54v18h-8V62H35v-8h11z"/>
+      <g fill="none" stroke="var(--acc,currentColor)" stroke-width="5" stroke-linecap="round"><path d="M12 44q-6 14 0 28"/><path d="M88 44q6 14 0 28"/></g>
+    </symbol>
+    <!-- F: a pulpit with a cross on its front and a microphone on top -->
+    <symbol id="mF" viewBox="0 0 100 100">
+      <path fill-rule="evenodd" fill="currentColor" d="M22 94l7-42h42l7 42zM47 60h6v8h8v6h-8v14h-6V74h-8v-6h8z"/>
+      <path d="M50 52V32q0-12 12-12" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <rect x="58" y="10" width="20" height="14" rx="7" fill="currentColor"/>
+      <g fill="none" stroke="var(--acc,currentColor)" stroke-width="5" stroke-linecap="round"><path d="M84 8q8 9 0 18"/><path d="M92 2q13 15 0 30"/></g>
+    </symbol>
+    <!-- G: quotation marks around a cross: words, quoted -->
+    <symbol id="mG" viewBox="0 0 100 100">
+      <g transform="translate(100 0) scale(-1 1)"><g fill="currentColor"><circle cx="12" cy="40" r="7.5"/><circle cx="29" cy="40" r="7.5"/><circle cx="71" cy="60" r="7.5"/><circle cx="88" cy="60" r="7.5"/></g>
+      <g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"><path d="M19 40q0 12-11 20"/><path d="M36 40q0 12-11 20"/><path d="M64 60q0-12 11-20"/><path d="M81 60q0-12 11-20"/></g></g>
+      <path d="M50 8v84M36 34h28" stroke="var(--acc,currentColor)" stroke-width="8" stroke-linecap="round"/>
+    </symbol>
+    <!-- H: an ear that is listening; a cross sits in its bowl and sound arcs arrive -->
+    <symbol id="mH" viewBox="0 0 100 100">
+      <path d="M36 62V44a22 22 0 0 1 44 0c0 14-14 20-14 34a14 14 0 0 1-28 4" fill="none" stroke="currentColor" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M58 30v30M50 40h16" stroke="var(--acc,currentColor)" stroke-width="6" stroke-linecap="round"/>
+      <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M18 40q-7 12 0 24"/><path d="M7 30q-13 22 0 44"/></g>
+    </symbol>
+  </defs>
+</svg>
+
+<script>
+{
+  const opts = [
+    { id: 'E', name: 'Flame with a cross', grad: 'gA', ink: '#fff4dc', acc: '#8fb0ff',
+      text: 'The flame of Pentecost, when the words were spoken and heard. A cross is cut out of it, and small sound arcs sit on both sides.' },
+    { id: 'F', name: 'Pulpit with a microphone', grad: 'gB', ink: '#ffffff', acc: '#fff0cf',
+      text: 'A pulpit with a cross on its front and a microphone on top sending out sound. It is the pastor speaking, drawn very plainly.' },
+    { id: 'G', name: 'Words quoted around a cross', grad: 'gC', ink: '#e6f7f4', acc: '#ffe08a',
+      text: 'Quotation marks wrap a tall gold cross. Spoken words, quoted. The cross is the centre of the mark.' },
+    { id: 'H', name: 'Listening ear with a cross', grad: 'gD', ink: '#f4e9fb', acc: '#f5c451',
+      text: 'An ear taking in sound, with a cross inside it. This one shows what the app does: it listens, then finds the verse.' },
+  ];
+  const appIcon = (o, size) => `<svg viewBox="0 0 100 100" width="${size}" height="${size}" role="img" aria-label="${o.name} app icon">
+      <rect x="4" y="4" width="92" height="92" rx="21" fill="url(#${o.grad})"/>
+      <rect x="4" y="4" width="92" height="46" rx="21" fill="#fff" opacity=".07"/>
+      <svg x="17" y="17" width="66" height="66" style="color:${o.ink};--acc:${o.acc}"><use href="#m${o.id}"/></svg>
+    </svg>`;
+  const tray = (o) => `<svg class="tm" viewBox="0 0 100 100" aria-hidden="true"><use href="#m${o.id}"/></svg>`;
+  document.getElementById('grid').innerHTML = opts.map((o) => `
+    <article class="card">
+      <div class="hero">${appIcon(o, 180)}</div>
+      <div><span class="letter">Option ${o.id}</span><h2>${o.name}</h2><p>${o.text}</p></div>
+      <div class="sizes">
+        <figure>${appIcon(o, 64)}<figcaption>Dock</figcaption></figure>
+        <figure>${appIcon(o, 32)}<figcaption>32 px</figcaption></figure>
+        <figure>${appIcon(o, 16)}<figcaption>16 px</figcaption></figure>
+      </div>
+      <div class="bars">
+        <div class="bar light">Wi-Fi ${tray(o)} 10:30</div>
+        <div class="bar dark">Wi-Fi ${tray(o)} 10:30</div>
+      </div>
+    </article>`).join('');
+}
+</script>
+</body>
+</html>

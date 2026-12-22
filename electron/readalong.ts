@@ -23,24 +23,41 @@ function similar(a: string, b: string): boolean {
   return a === b || (a.length >= 4 && b.length >= 4 && editDistanceAtMostOne(a, b));
 }
 
+const HANGUL = /[\uac00-\ud7a3]/;
+// Korean is followed syllable by syllable: engines space Korean words unpredictably and particles
+// (이/가, 을/를) are often misheard, so a heard word is looked for inside the passage's syllables.
+const KO_LOOKAHEAD = 20; // syllables
+const KO_TAIL = 8;
+const KO_TAIL_NEEDED = 4;
+
 export class ReadAlong {
   private readonly passage: string[];
-  /** Word index where each verse ends (exclusive), for paging. */
+  /** Index where each verse ends (exclusive), for paging. */
   private readonly verseEnds: number[];
   private pos = 0;
   private readonly matched = new Set<number>();
+  /** Korean passages are matched by syllable; the passage then holds one syllable per entry. */
+  private readonly syllables: boolean;
+  private readonly wordCount: number;
 
   constructor(verses: { verse: number; text: string }[]) {
     this.passage = [];
     this.verseEnds = [];
+    this.syllables = verses.some((v) => HANGUL.test(v.text));
+    let count = 0;
     for (const v of verses) {
-      this.passage.push(...words(v.text));
+      const ws = words(v.text);
+      count += ws.length;
+      if (this.syllables) this.passage.push(...ws.join('').split('').filter((c) => HANGUL.test(c)));
+      else this.passage.push(...ws);
       this.verseEnds.push(this.passage.length);
     }
+    this.wordCount = count;
   }
 
+  /** Words in the passage (for the fallback timer). */
   get length(): number {
-    return this.passage.length;
+    return this.wordCount;
   }
 
   get position(): number {
@@ -49,6 +66,10 @@ export class ReadAlong {
 
   /** Feeds heard words. Returns true if the reader moved forward. */
   hear(text: string): boolean {
+    return this.syllables ? this.hearKorean(text) : this.hearWords(text);
+  }
+
+  private hearWords(text: string): boolean {
     let moved = false;
     for (const w of words(text)) {
       for (let j = this.pos; j < Math.min(this.passage.length, this.pos + LOOKAHEAD); j++) {
@@ -63,13 +84,38 @@ export class ReadAlong {
     return moved;
   }
 
+  private hearKorean(text: string): boolean {
+    let moved = false;
+    for (const w of words(text)) {
+      const syl = w.split('').filter((c) => HANGUL.test(c));
+      if (!syl.length) continue;
+      // The whole word, or without its last syllable (a misheard particle) when it is long enough.
+      const tries = syl.length >= 3 ? [syl, syl.slice(0, -1)] : [syl];
+      // A single syllable is too common to move on its own unless it is the very next one.
+      const reach = syl.length === 1 ? 1 : KO_LOOKAHEAD;
+      found: for (const t of tries) {
+        const last = Math.min(this.passage.length - t.length, this.pos + reach - 1);
+        for (let j = this.pos; j <= last; j++) {
+          if (t.every((c, k) => this.passage[j + k] === c)) {
+            for (let k = 0; k < t.length; k++) this.matched.add(j + k);
+            this.pos = j + t.length;
+            moved = true;
+            break found;
+          }
+        }
+      }
+    }
+    return moved;
+  }
+
   finished(): boolean {
     const n = this.passage.length;
     if (n === 0) return false;
-    const tailStart = Math.max(0, n - TAIL);
+    const [tail, needed, slack] = this.syllables ? [KO_TAIL, KO_TAIL_NEEDED, 2] : [TAIL, TAIL_NEEDED, 1];
+    const tailStart = Math.max(0, n - tail);
     let hits = 0;
     for (let j = tailStart; j < n; j++) if (this.matched.has(j)) hits++;
-    return this.pos >= n - 1 && hits >= Math.min(TAIL_NEEDED, n - tailStart);
+    return this.pos >= n - slack && hits >= Math.min(needed, n - tailStart);
   }
 
   /** Index of the verse (0-based within the passage) the reader is in. */

@@ -2,3 +2,4 @@
 export * from './shared/types';
 export * from './shared/books';
 export { en, tokensFromText } from './en';
+export { ko } from './ko';

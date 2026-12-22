@@ -6,3 +6,5 @@ recordings/*
 !recordings/README.md
 .DS_Store
 *.log
+release/
+release-old-*/

@@ -7,12 +7,16 @@ import { BACKGROUND_EXTENSIONS, importBackground, isBackgroundName, pruneBackgro
 import type { CompositeBible } from './bible/composite';
 import type { Controller } from './controller';
 import { DeepgramEngine } from './speech/deepgram';
-import type { SpeechEngine } from './speech/engine';
+import type { EngineStatus, SpeechEngine } from './speech/engine';
 import { en } from '../parser/en';
+import { ko } from '../parser/ko';
+import type { LanguagePack } from '../parser/shared/types';
 import {
   HIDE_TIMING_KEYS,
+  activeSchedule,
   backgroundsDir,
   displayTranslationsFrom,
+  getApiBibleKey,
   getApiKey,
   hasApiBibleKey,
   hasApiKey,
@@ -21,15 +25,19 @@ import {
   saveSettings,
   setApiBibleKey,
   setApiKey,
+  type ServiceLanguage,
   type Settings,
+  voiceCommandsFrom,
 } from './settings';
 import type { HideKeys } from './hideKeys';
 import type { UiCommand } from './state';
+import { type UsageMeter } from './usage';
 
 export type Session = {
   controller: Controller;
   bible: CompositeBible;
   remote: RemoteBibles;
+  usage: UsageMeter;
   operator: () => BrowserWindow | null;
   overlay: () => BrowserWindow | null;
   rebuildOverlay: () => void;
@@ -38,11 +46,23 @@ export type Session = {
 
 const SCHEDULE_CHECK_MS = 30_000;
 
+/** One recogniser per language heard: the pastor's, and the interpreter's when there is one. */
+export function streamsFor(lang: ServiceLanguage): { id: 'en' | 'ko'; pack: LanguagePack; deepgram: string }[] {
+  const english = { id: 'en' as const, pack: en, deepgram: 'en-US' };
+  const korean = { id: 'ko' as const, pack: ko, deepgram: 'ko' };
+  if (lang === 'ko') return [korean];
+  if (lang === 'ko+en') return [korean, english];
+  return [english];
+}
+
 export function wireIpc(s: Session): void {
   const { controller } = s;
-  let engine: SpeechEngine | null = null;
+  let engines: SpeechEngine[] = [];
   let lastLoudAt = Date.now();
   let startedBySchedule = false;
+  let listeningSince = 0;
+  const usageTimer = setInterval(() => s.usage.save(), 30_000);
+  usageTimer.unref?.();
   /** A manual Stop inside a schedule slot holds until that slot ends. */
   let stoppedInSlot = false;
 
@@ -51,7 +71,7 @@ export function wireIpc(s: Session): void {
   };
 
   async function startListening(bySchedule = false): Promise<void> {
-    if (engine) return;
+    if (engines.length) return;
     const key = getApiKey();
     if (!key) {
       controller.notice('Enter the Deepgram key in Settings before starting.');
@@ -59,23 +79,35 @@ export function wireIpc(s: Session): void {
       return;
     }
     const st = loadSettings();
-    const e = new DeepgramEngine({ apiKey: key, numerals: st.numerals, endpointingMs: st.endpointingMs, shareAudioForTraining: st.shareAudioForTraining });
-    engine = e;
+    const streams = streamsFor(st.serviceLanguage);
+    controller.setStreams(streams.map(({ id, pack }) => ({ id, pack })));
+    const statuses = new Map<string, EngineStatus>();
+    const list = streams.map(({ id, pack, deepgram }) => {
+      const e = new DeepgramEngine({ apiKey: key, numerals: st.numerals, endpointingMs: st.endpointingMs, language: deepgram, shareAudioForTraining: st.shareAudioForTraining });
+      // With two recognisers, show the worse of the two states.
+      e.on('status', (status) => {
+        statuses.set(id, status);
+        controller.patch({ engineStatus: worstStatus([...statuses.values()]) });
+      });
+      e.on('transcript', (ev) => controller.onTranscript(ev, id));
+      return { e, keyterms: pack.keyterms };
+    });
+    engines = list.map((x) => x.e);
     startedBySchedule = bySchedule;
     lastLoudAt = Date.now();
-    e.on('status', (status) => controller.patch({ engineStatus: status }));
-    e.on('transcript', (ev) => controller.onTranscript(ev));
+    listeningSince = Date.now();
     controller.patch({ listening: true });
-    await e.start({ sampleRate: 16000, keyterms: en.keyterms });
+    await Promise.all(list.map(({ e, keyterms }) => e.start({ sampleRate: 16000, keyterms })));
     audioControl('start');
   }
 
   async function stopListening(): Promise<void> {
     audioControl('stop');
-    const e = engine;
-    engine = null;
+    const list = engines;
+    engines = [];
     startedBySchedule = false;
-    if (e) await e.stop(); // billing is per audio minute sent
+    await Promise.all(list.map((e) => e.stop())); // billing is per audio minute sent
+    s.usage.save();
     controller.resetTranscript();
     controller.patch({ listening: false, engineStatus: 'off', inputLevel: 0 });
   }
@@ -88,7 +120,7 @@ export function wireIpc(s: Session): void {
         void startListening();
         break;
       case 'stop':
-        if (inSchedule(loadSettings().schedule, new Date())) stoppedInSlot = true;
+        if (inSchedule(activeSchedule(loadSettings()), new Date())) stoppedInSlot = true;
         void stopListening();
         break;
       case 'setMode':
@@ -142,21 +174,33 @@ export function wireIpc(s: Session): void {
   let levelTick = 0;
   ipcMain.on('audio', (_ev, frame: ArrayBuffer, rms: number) => {
     if (++levelTick % 2 === 0) controller.patch({ inputLevel: Math.min(1, rms * 4) });
-    if (!engine) return;
+    if (!engines.length) return;
     const st = loadSettingsCached();
+    // A session that runs too long is almost always one that was forgotten (music, a room left on).
+    if (st.maxSessionHours > 0 && Date.now() - listeningSince > st.maxSessionHours * 3_600_000) {
+      controller.notice(`Stopped listening after ${st.maxSessionHours} hours. Press Start to carry on.`);
+      if (inSchedule(activeSchedule(loadSettings()), new Date())) stoppedInSlot = true;
+      void stopListening();
+      return;
+    }
+    const push = () => {
+      const pcm = new Int16Array(frame);
+      for (const e of engines) e.pushAudio(pcm); // the same audio to each language
+      s.usage.addAudio((pcm.length / 16_000) * engines.length); // billed per recogniser
+    };
     if (rms >= st.silenceThreshold) {
       lastLoudAt = Date.now();
-      engine.pushAudio(new Int16Array(frame));
+      push();
     } else if (Date.now() - lastLoudAt < 1500) {
-      engine.pushAudio(new Int16Array(frame)); // keep short pauses so endpointing still works
+      push(); // keep short pauses so endpointing still works
     } else if (Date.now() - lastLoudAt > st.silenceStopMinutes * 60_000) {
       controller.notice(`Stopped listening after ${st.silenceStopMinutes} minutes of silence.`);
-      if (inSchedule(loadSettings().schedule, new Date())) stoppedInSlot = true;
+      if (inSchedule(activeSchedule(loadSettings()), new Date())) stoppedInSlot = true;
       void stopListening();
     }
   });
 
-  ipcMain.handle('settings:get', () => ({ ...loadSettings(), hasKey: hasApiKey(), hasApiBibleKey: hasApiBibleKey() }));
+  ipcMain.handle('settings:get', () => ({ ...loadSettings(), voiceCommands: voiceCommandsFrom(loadSettings()), hasKey: hasApiKey(), hasApiBibleKey: hasApiBibleKey() }));
   ipcMain.handle('settings:set', (_ev, patch: Partial<Settings>) => {
     if (patch.backgroundImage && !isBackgroundName(patch.backgroundImage)) patch.backgroundImage = null;
     const next = saveSettings(patch);
@@ -164,9 +208,15 @@ export function wireIpc(s: Session): void {
     if ('backgroundImage' in patch) pruneBackgrounds(backgroundsDir(), next.backgroundImage);
     if ('outputDisplay' in patch || 'overlayWindowType' in patch) s.rebuildOverlay();
     if ('autoHide' in patch || HIDE_TIMING_KEYS.some((k) => k in patch)) s.controller.setHideTiming(hideTimingFrom(next));
+    if ('voiceCommands' in patch) s.controller.setCommands(voiceCommandsFrom(next));
+    // A new service language applies at once: restart listening with the right recognisers.
+    if ('serviceLanguage' in patch && engines.length) {
+      const bySchedule = startedBySchedule;
+      void stopListening().then(() => startListening(bySchedule));
+    }
     if ('hideWith' in patch || 'emergencyShortcut' in patch) s.hideKeys.configure(next.hideWith, next.emergencyShortcut);
     s.overlay()?.webContents.send('settings', next);
-    return next;
+    return { ...next, voiceCommands: voiceCommandsFrom(next) };
   });
   // Copies the chosen picture in; it is used once Settings saves its name as backgroundImage.
   ipcMain.handle('background:choose', async (): Promise<{ name: string | null; error: string | null }> => {
@@ -187,6 +237,8 @@ export function wireIpc(s: Session): void {
     }
   });
   ipcMain.handle('settings:key', (_ev, key: string) => setApiKey(key));
+  // Only the Settings window asks, to show saved keys masked with a Show button.
+  ipcMain.handle('keys:get', () => ({ deepgram: getApiKey(), apiBible: getApiBibleKey() }));
   ipcMain.handle('displays:list', () =>
     screen.getAllDisplays().map((d) => ({
       id: d.id,
@@ -195,6 +247,7 @@ export function wireIpc(s: Session): void {
       primary: d.id === screen.getPrimaryDisplay().id,
     })),
   );
+  ipcMain.handle('usage:get', () => s.usage.snapshot());
   ipcMain.handle('translations:list', () => s.bible.translations());
 
   // API.Bible: the key goes in encrypted and never comes back out; saved verses are cleared on any change.
@@ -225,10 +278,10 @@ export function wireIpc(s: Session): void {
 
   // Schedule: start inside a slot, stop when it ends (only if the schedule started it).
   setInterval(() => {
-    const inSlot = inSchedule(loadSettings().schedule, new Date());
+    const inSlot = inSchedule(activeSchedule(loadSettings()), new Date());
     if (!inSlot) stoppedInSlot = false;
-    if (inSlot && !engine && !stoppedInSlot && hasApiKey()) void startListening(true);
-    if (!inSlot && engine && startedBySchedule) void stopListening();
+    if (inSlot && !engines.length && !stoppedInSlot && hasApiKey()) void startListening(true);
+    if (!inSlot && engines.length && startedBySchedule) void stopListening();
   }, SCHEDULE_CHECK_MS);
 }
 
@@ -245,4 +298,9 @@ export function inSchedule(slots: Settings['schedule'], now: Date): boolean {
     return h * 60 + m;
   };
   return slots.some((x) => x.day === now.getDay() && mins >= toMin(x.start) && mins < toMin(x.end));
+}
+
+const STATUS_RANK: EngineStatus[] = ['live', 'connecting', 'reconnecting', 'error'];
+function worstStatus(list: EngineStatus[]): EngineStatus {
+  return list.reduce((a, b) => (STATUS_RANK.indexOf(b) > STATUS_RANK.indexOf(a) ? b : a), 'live' as EngineStatus);
 }
