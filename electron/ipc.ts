@@ -4,10 +4,11 @@
 import { BrowserWindow, dialog, ipcMain, screen, shell } from 'electron';
 import { type RemoteBibles, describeError } from './apibible/remote';
 import { BACKGROUND_EXTENSIONS, importBackground, isBackgroundName, pruneBackgrounds } from './background';
+import { AudioWatch } from './audioWatch';
 import type { CompositeBible } from './bible/composite';
 import type { Controller } from './controller';
-import { DeepgramEngine } from './speech/deepgram';
-import type { EngineStatus, SpeechEngine } from './speech/engine';
+import { DeepgramEngine, checkKey, describeProblem } from './speech/deepgram';
+import type { EngineProblem, EngineStatus, SpeechEngine } from './speech/engine';
 import { en } from '../parser/en';
 import { ko } from '../parser/ko';
 import type { LanguagePack } from '../parser/shared/types';
@@ -31,6 +32,7 @@ import {
 } from './settings';
 import type { HideKeys } from './hideKeys';
 import type { UiCommand } from './state';
+import { RELEASES_PAGE } from './updates';
 import { type UsageMeter } from './usage';
 
 export type Session = {
@@ -45,6 +47,9 @@ export type Session = {
 };
 
 const SCHEDULE_CHECK_MS = 30_000;
+const AUDIO_CHECK_MS = 1_000;
+const AUDIO_RETRY_MS = 10_000;
+const AUDIO_LOST = 'The app has stopped hearing the microphone. Check that it is plugged in. The app keeps trying.';
 
 /** One recogniser per language heard: the pastor's, and the interpreter's when there is one. */
 export function streamsFor(lang: ServiceLanguage): { id: 'en' | 'ko'; pack: LanguagePack; deepgram: string }[] {
@@ -55,7 +60,7 @@ export function streamsFor(lang: ServiceLanguage): { id: 'en' | 'ko'; pack: Lang
   return [english];
 }
 
-export function wireIpc(s: Session): void {
+export function wireIpc(s: Session): { stopListening: () => void } {
   const { controller } = s;
   let engines: SpeechEngine[] = [];
   let lastLoudAt = Date.now();
@@ -63,11 +68,26 @@ export function wireIpc(s: Session): void {
   let listeningSince = 0;
   const usageTimer = setInterval(() => s.usage.save(), 30_000);
   usageTimer.unref?.();
+  const audioWatch = new AudioWatch(() => Date.now());
+  let audioRetryAt = 0;
   /** A manual Stop inside a schedule slot holds until that slot ends. */
   let stoppedInSlot = false;
 
   const audioControl = (action: 'start' | 'stop') => {
     s.operator()?.webContents.send('audio-control', { action, deviceId: loadSettings().inputDeviceId });
+  };
+
+  /** Stops, and keeps the schedule from starting again in the same slot. */
+  const stopForNow = (): Promise<void> => {
+    if (inSchedule(activeSchedule(loadSettings()), new Date())) stoppedInSlot = true;
+    return stopListening();
+  };
+
+  const onEngineProblem = (engine: SpeechEngine, p: EngineProblem): void => {
+    if (!engines.includes(engine)) return; // from a session that has already ended
+    const listenProblem = describeProblem(p.reason);
+    if (p.fatal) void stopForNow().then(() => controller.patch({ listenProblem }));
+    else controller.patch({ listenProblem });
   };
 
   async function startListening(bySchedule = false): Promise<void> {
@@ -87,8 +107,11 @@ export function wireIpc(s: Session): void {
       // With two recognisers, show the worse of the two states.
       e.on('status', (status) => {
         statuses.set(id, status);
-        controller.patch({ engineStatus: worstStatus([...statuses.values()]) });
+        const engineStatus = worstStatus([...statuses.values()]);
+        const allLive = statuses.size === streams.length && engineStatus === 'live';
+        controller.patch(allLive && !audioWatch.isMissing ? { engineStatus, listenProblem: null } : { engineStatus });
       });
+      e.on('problem', (p) => onEngineProblem(e, p));
       e.on('transcript', (ev) => controller.onTranscript(ev, id));
       return { e, keyterms: pack.keyterms };
     });
@@ -96,7 +119,8 @@ export function wireIpc(s: Session): void {
     startedBySchedule = bySchedule;
     lastLoudAt = Date.now();
     listeningSince = Date.now();
-    controller.patch({ listening: true });
+    audioWatch.reset();
+    controller.patch({ listening: true, listenProblem: null });
     await Promise.all(list.map(({ e, keyterms }) => e.start({ sampleRate: 16000, keyterms })));
     audioControl('start');
   }
@@ -106,10 +130,11 @@ export function wireIpc(s: Session): void {
     const list = engines;
     engines = [];
     startedBySchedule = false;
+    audioWatch.reset();
     await Promise.all(list.map((e) => e.stop())); // billing is per audio minute sent
     s.usage.save();
     controller.resetTranscript();
-    controller.patch({ listening: false, engineStatus: 'off', inputLevel: 0 });
+    controller.patch({ listening: false, engineStatus: 'off', inputLevel: 0, listenProblem: null });
   }
 
   ipcMain.on('ready', (ev) => ev.sender.send('state', controller.state));
@@ -120,8 +145,7 @@ export function wireIpc(s: Session): void {
         void startListening();
         break;
       case 'stop':
-        if (inSchedule(activeSchedule(loadSettings()), new Date())) stoppedInSlot = true;
-        void stopListening();
+        void stopForNow();
         break;
       case 'setMode':
         controller.setMode(cmd.mode);
@@ -167,6 +191,16 @@ export function wireIpc(s: Session): void {
       case 'level':
         controller.patch({ inputLevel: cmd.level });
         break;
+      case 'micFailed': {
+        const listenProblem = `The microphone could not be opened (${cmd.message}). Check that it is plugged in and allowed, then press Start listening.`;
+        // Audio that was working may come back, so keep trying. Otherwise listening never really began.
+        if (audioWatch.isMissing) break;
+        void stopForNow().then(() => controller.patch({ listenProblem }));
+        break;
+      }
+      case 'dismissUpdate':
+        controller.patch({ updateVersion: null });
+        break;
     }
   });
 
@@ -175,6 +209,7 @@ export function wireIpc(s: Session): void {
   ipcMain.on('audio', (_ev, frame: ArrayBuffer, rms: number) => {
     if (++levelTick % 2 === 0) controller.patch({ inputLevel: Math.min(1, rms * 4) });
     if (!engines.length) return;
+    if (audioWatch.frame() === 'back') controller.patch({ listenProblem: null });
     const st = loadSettingsCached();
     // A session that runs too long is almost always one that was forgotten (music, a room left on).
     if (st.maxSessionHours > 0 && Date.now() - listeningSince > st.maxSessionHours * 3_600_000) {
@@ -236,7 +271,19 @@ export function wireIpc(s: Session): void {
       return { name: null, error: e instanceof Error ? e.message : String(e) };
     }
   });
-  ipcMain.handle('settings:key', (_ev, key: string) => setApiKey(key));
+  // Saves the key, then says whether Deepgram accepts it.
+  ipcMain.handle('settings:key', async (_ev, key: string): Promise<string> => {
+    setApiKey(key);
+    return checkDeepgramKey();
+  });
+  ipcMain.handle('settings:checkKey', () => checkDeepgramKey());
+  const checkDeepgramKey = async (): Promise<string> => {
+    const result = await checkKey(getApiKey() ?? '', (input, init) => fetch(input, init));
+    if (result === 'refused') return describeProblem('badKey');
+    if (result === 'unknown') return 'Saved, but Deepgram could not be reached to check it.';
+    if (!engines.length) controller.patch({ listenProblem: null });
+    return 'Deepgram accepts this key.';
+  };
   // Only the Settings window asks, to show saved keys masked with a Show button.
   ipcMain.handle('keys:get', () => ({ deepgram: getApiKey(), apiBible: getApiBibleKey() }));
   ipcMain.handle('displays:list', () =>
@@ -270,11 +317,24 @@ export function wireIpc(s: Session): void {
   ipcMain.handle('apibible:credits', () =>
     s.remote.list().map(({ code, name, copyright, info, publisherSite }) => ({ code, name, copyright, info, publisherSite })),
   );
-  // Only these sites open in the browser (Powered by API.Bible, publisher links).
-  const EXTERNAL = ['https://api.bible', 'https://www.biblica.com', 'https://www.tyndale.com', 'https://www.navpress.com'];
+  // Only these sites open in the browser (Powered by API.Bible, publisher links, our releases page).
+  const EXTERNAL = ['https://api.bible', 'https://www.biblica.com', 'https://www.tyndale.com', 'https://www.navpress.com', RELEASES_PAGE];
   ipcMain.handle('openExternal', (_ev, url: string) => {
     if (EXTERNAL.some((x) => url === x || url.startsWith(`${x}/`))) void shell.openExternal(url);
   });
+
+  // The control window captures the microphone. If its audio stops arriving, say so and try to restart it.
+  setInterval(() => {
+    if (!engines.length) return;
+    if (audioWatch.check() === 'lost') {
+      controller.patch({ listenProblem: AUDIO_LOST, inputLevel: 0 });
+      audioRetryAt = 0;
+    }
+    if (audioWatch.isMissing && Date.now() >= audioRetryAt) {
+      audioRetryAt = Date.now() + AUDIO_RETRY_MS;
+      audioControl('start');
+    }
+  }, AUDIO_CHECK_MS);
 
   // Schedule: start inside a slot, stop when it ends (only if the schedule started it).
   setInterval(() => {
@@ -283,6 +343,8 @@ export function wireIpc(s: Session): void {
     if (inSlot && !engines.length && !stoppedInSlot && hasApiKey()) void startListening(true);
     if (!inSlot && engines.length && startedBySchedule) void stopListening();
   }, SCHEDULE_CHECK_MS);
+
+  return { stopListening: () => void stopForNow() };
 }
 
 let cached: { at: number; s: Settings } | null = null;

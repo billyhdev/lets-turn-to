@@ -59,6 +59,8 @@ First run: open Settings from the control window → paste the Deepgram key → 
 
 During a service: nothing to touch. To show a whole chapter, say "all of" (or "the whole of", "the entire chapter of") before it: "all of Psalm 98", "the whole of Romans 8", "all of Jude". It goes up at once and pages with the clicker like any long passage. NIV, NLT and MSG can show at most 25 verses at a time, so for a longer chapter they are left off the screen (or nothing is shown if one of them is the first translation). While a verse is on the projector, the presentation clicker controls it: forward (Page Down) turns to the next page of a long passage and hides the verse after the last page, back (Page Up) goes back a page. Once hidden, the clicker moves the slides as usual. A spoken hide phrase also hides it. Verses never hide on their own unless Settings → *When the verse disappears* → *Also hide the verse on its own* is turned on (then the read-along and backup timer hide it). Settings → *Background picture* puts a picture from your computer behind the verse (the app keeps its own copy; a slider darkens it so the text stays readable). The always-on hide shortcut is ⌘⇧H. Both can be changed in Settings → *Hide the verse with a clicker or key* (clicker keys, clicker arrow keys, or the shortcut only). In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup, P jumps to the Book box of the picker under the lookup (book dropdown that completes as you type, then Chapter, Verse and an optional "to" verse; "Wrong verse? Pick it…" on a waiting card fills it in).
 
+Closing the control window hides it; the app keeps running in the menu bar (the tray on Windows). While listening, it first asks whether to keep listening. A red banner says when the app can't hear the sermon and what to do: Deepgram refused the key, the account is out of credit, Deepgram can't be reached, or the microphone stopped. If a key is refused when listening starts, listening stops, because retrying can't help. Opening the app a second time shows the window that is already running.
+
 ### Overlay spike (do this first)
 
 The overlay settings are in `electron/main.ts` (`createOverlay`): frameless, transparent, no shadow, not focusable, `setIgnoreMouseEvents(true)`, `setAlwaysOnTop(true, 'screen-saver')`, `setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })`, `app.dock.hide()`, `showInactive()`. Settings → *Overlay window type* switches to an NSPanel (`type: 'panel'`) as a second attempt.
@@ -82,6 +84,8 @@ If any of the first four fail with both window types, stop: the fallback in the 
 electron/            main process: all logic
   main.ts            windows, overlay, menu bar, displays, emergency shortcut
   ipc.ts             commands, audio frames, listening session, schedule, silence gate
+  audioWatch.ts      notices when microphone audio stops arriving
+  updates.ts         asks GitHub once a day for a newer release; tells, never installs
   controller.ts      state machine: settle, consume, guards, modes, navigation, corrections, hiding
   readalong.ts       follows the pastor reading; decides when to page and hide
   state.ts           AppState (single source of truth) and UI commands

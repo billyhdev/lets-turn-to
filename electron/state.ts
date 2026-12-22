@@ -43,6 +43,10 @@ export type AppState = {
   notices: string[]; // newest last, max 5
   inputLevel: number; // 0..1, for the meter
   outputDisplayMissing: boolean;
+  /** Why the app can't hear the sermon, and what to do. Shown as a banner in the control window. */
+  listenProblem: string | null;
+  /** A newer version that can be downloaded, such as "0.3.0". */
+  updateVersion: string | null;
 };
 
 export const initialState = (): AppState => ({
@@ -59,6 +63,8 @@ export const initialState = (): AppState => ({
   notices: [],
   inputLevel: 0,
   outputDisplayMissing: false,
+  listenProblem: null,
+  updateVersion: null,
 });
 
 /** Messages from the windows to the main process. */
@@ -78,4 +84,6 @@ export type UiCommand =
   | { type: 'setTranslations'; codes: string[] }
   | { type: 'testOutput' }
   | { type: 'pages'; pages: number; pageStarts: number[] }
-  | { type: 'level'; level: number };
+  | { type: 'level'; level: number }
+  | { type: 'micFailed'; message: string }
+  | { type: 'dismissUpdate' };

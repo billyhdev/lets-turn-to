@@ -1,7 +1,7 @@
 // Main process: windows, menu-bar presence, display handling, and wiring.
 // All logic lives here or in modules it owns; the windows only capture audio and draw state.
 
-import { BrowserWindow, Menu, Tray, app, globalShortcut, nativeImage, protocol, safeStorage, screen } from 'electron';
+import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, nativeImage, protocol, safeStorage, screen } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,6 +14,7 @@ import { HideKeys } from './hideKeys';
 import { en } from '../parser/en';
 import { backgroundsDir, displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings, voiceCommandsFrom } from './settings';
 import { wireIpc, type Session } from './ipc';
+import { UPDATE_CHECK_EVERY_MS, findUpdate } from './updates';
 import { UsageMeter } from './usage';
 
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
@@ -23,6 +24,10 @@ let operator: BrowserWindow | null = null;
 let overlay: BrowserWindow | null = null;
 let tray: Tray | null = null;
 let controllerRef: Controller | null = null;
+let stopListening: () => void = () => {};
+let quitting = false;
+
+const UPDATE_FIRST_CHECK_MS = 15_000; // let the app settle first
 
 function pageUrl(win: BrowserWindow, page: 'operator' | 'output'): void {
   if (DEV_URL) void win.loadURL(`${DEV_URL}/${page}/index.html`);
@@ -38,11 +43,51 @@ function createOperator(): BrowserWindow {
     minWidth: 820,
     minHeight: 560,
     title: 'Speech to Verse',
-    webPreferences: { preload: preload(), contextIsolation: true, sandbox: false },
+    // This window captures the microphone, so it must keep running at full speed while hidden.
+    webPreferences: { preload: preload(), contextIsolation: true, sandbox: false, backgroundThrottling: false },
   });
   pageUrl(win, 'operator');
+  win.on('close', (ev) => {
+    if (quitting) return;
+    ev.preventDefault(); // destroying the window would end listening without a word
+    void closeOperator(win);
+  });
+  win.webContents.on('render-process-gone', () => {
+    if (!quitting && !win.isDestroyed()) win.webContents.reload(); // ipc.ts then restarts the microphone
+  });
   win.on('closed', () => (operator = null));
   return win;
+}
+
+let askingToClose = false;
+
+/** Hides the control window. While listening, asks first whether to stop. */
+async function closeOperator(win: BrowserWindow): Promise<void> {
+  if (!controllerRef?.state.listening) {
+    win.hide();
+    return;
+  }
+  if (askingToClose) return;
+  askingToClose = true;
+  const where = process.platform === 'darwin' ? 'menu bar' : 'taskbar tray';
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'question',
+    message: 'Keep listening for verses?',
+    detail: `The app can keep listening with this window closed. To open it again, use the Speech to Verse icon in the ${where}.`,
+    buttons: ['Keep listening', 'Stop listening', 'Cancel'],
+    defaultId: 0,
+    cancelId: 2,
+  });
+  askingToClose = false;
+  if (response === 2 || win.isDestroyed()) return;
+  if (response === 1) stopListening();
+  win.hide();
+}
+
+function showOperator(): void {
+  if (!operator) operator = createOperator();
+  if (operator.isMinimized()) operator.restore();
+  operator.show();
 }
 
 /**
@@ -226,19 +271,29 @@ function main(): void {
   tray = new Tray(trayIcon);
   if (process.platform === 'darwin') app.dock?.setIcon(nativeImage.createFromPath(join(ROOT, 'assets', 'icon.png')));
   updateTray();
-  wireIpc(session);
+  stopListening = wireIpc(session).stopListening;
+
+  const checkForUpdate = async () => {
+    if (!loadSettings().checkForUpdates) return;
+    const updateVersion = await findUpdate(app.getVersion(), (input, init) => fetch(input, init));
+    if (updateVersion) controller.patch({ updateVersion });
+  };
+  setTimeout(() => void checkForUpdate(), UPDATE_FIRST_CHECK_MS);
+  setInterval(() => void checkForUpdate(), UPDATE_CHECK_EVERY_MS);
 }
 
 function updateTray(): void {
   if (!tray) return;
   const statusWords: Record<string, string> = { off: 'Off', connecting: 'Connecting', live: 'Listening', reconnecting: 'Reconnecting', error: 'Error' };
   const status = currentStatus();
-  tray.setTitle(status === 'live' ? ' ●' : status === 'off' ? '' : ' !'); // the logo, plus a dot while listening
-  tray.setToolTip(`Speech to Verse: ${statusWords[status] ?? status}`);
+  const problem = controllerRef?.state.listenProblem ?? null;
+  tray.setTitle(problem ? ' !' : status === 'live' ? ' ●' : status === 'off' ? '' : ' !'); // the logo, plus a dot while listening
+  const words = problem ? 'Not hearing the sermon' : (statusWords[status] ?? status);
+  tray.setToolTip(`Speech to Verse: ${words}`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: `Status: ${statusWords[status] ?? status}`, enabled: false },
-      { label: 'Show control window', click: () => (operator ? operator.show() : (operator = createOperator())) },
+      { label: `Status: ${words}`, enabled: false },
+      { label: 'Show control window', click: showOperator },
       { type: 'separator' },
       { label: 'Quit', click: () => app.quit() },
     ]),
@@ -249,7 +304,15 @@ function currentStatus(): string {
   return controllerRef?.state.engineStatus ?? 'off';
 }
 
-app.whenReady().then(main);
+// A second copy would listen, and be billed, twice. Opening the app again shows the window instead.
+if (app.requestSingleInstanceLock()) {
+  app.whenReady().then(main);
+  app.on('second-instance', showOperator);
+  app.on('activate', () => {
+    if (controllerRef) showOperator();
+  });
+} else app.quit();
+app.on('before-quit', () => (quitting = true));
 app.on('window-all-closed', () => {
   // Stay in the menu bar; the overlay window keeps the app alive.
 });
