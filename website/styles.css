@@ -233,6 +233,7 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 .dl.suggested { border-color: var(--amber); }
 .dl.suggested h3::after { content: none; }
 .notice { margin: 28px auto 0; max-width: 46em; padding: 16px 20px; background: #f8ecd6; border-radius: 12px; color: #4a3610; text-align: center; font-size: 16px; }
+.notice + .dl-grid { margin-top: 28px; }
 @media (max-width: 900px) { .dl-grid { grid-template-columns: 1fr; } }
 
 /* Setup strip */
