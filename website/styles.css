@@ -543,3 +543,8 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 @media (max-width: 1099px) {
   .scene.photo .screen { transform: scale(var(--k,.77)) matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); }
 }
+
+/* The AI-photo note sits quietly over the photo's bottom-right corner (outside the role="img" scene so screen readers get it). */
+.opening .stage > .stage-note { position: absolute; z-index: 3; top: calc(100vw * 2 / 3 - 24px); right: 12px; left: auto; max-width: none; margin: 0; padding: 0; text-align: right; font-size: 11px; line-height: 1.3; color: rgba(255,255,255,.6); text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }
+@media (max-width: 760px) { .opening .stage > .stage-note { font-size: 9px; top: calc(100vw * 2 / 3 - 17px); right: 8px; left: 8px; } }
+@media (max-width: 760px) { .opening .stage { padding-bottom: 22px; } }
