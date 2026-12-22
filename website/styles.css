@@ -214,7 +214,7 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 @media (max-width: 860px) { .controls { grid-template-columns: 1fr 1fr; row-gap: 40px; } .picker span { padding: 10px 9px; font-size: 14px; } .picker span:first-child { min-width: 0; } .keycaps span { width: 44px; height: 44px; font-size: 18px; } }
 
 /* Download */
-.dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .dl { background: var(--paper); border-radius: 18px; padding: 32px 24px 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; border: 2px solid transparent; }
 .dl svg { width: 120px; height: 80px; margin-bottom: 14px; }
 .dl .frame, .df-pc .frame { fill: #2a2722; }
@@ -225,7 +225,7 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 .dl.suggested { border-color: var(--amber); }
 .dl.suggested h3::after { content: none; }
 .notice { margin: 28px auto 0; max-width: 46em; padding: 16px 20px; background: #f8ecd6; border-radius: 12px; color: #4a3610; text-align: center; font-size: 16px; }
-@media (max-width: 760px) { .dl-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .dl-grid { grid-template-columns: 1fr; } }
 
 /* Setup strip */
 .strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; counter-reset: s; }
