@@ -67,8 +67,10 @@ export type Settings = {
    * interpreter on the same audio (two recognisers at once, so about twice the Deepgram cost).
    */
   serviceLanguage: ServiceLanguage;
-  /** NIV, NLT, MSG, KLB etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
+  /** English and Korean versions found on the API.Bible key at the last check. The key itself is stored encrypted. */
   apiBibleTranslations: RemoteTranslation[];
+  /** Which rules picked that list. An older number makes the app ask API.Bible again at startup. */
+  apiBibleListVersion: number;
   /** Anonymous id for API.Bible usage reporting (FUMS). Random, not tied to any person. */
   fumsDeviceId: string | null;
   /** The tutorial opens by itself until it is finished or skipped, on a new install and on an update from before it existed. */
@@ -117,6 +119,7 @@ export const defaultSettings = (): Settings => ({
   endpointingMs: 300,
   serviceLanguage: 'en',
   apiBibleTranslations: [],
+  apiBibleListVersion: 1,
   fumsDeviceId: null,
   tutorialDone: false,
   keysOpenedIn: null,

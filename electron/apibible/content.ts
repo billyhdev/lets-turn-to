@@ -135,7 +135,7 @@ export function htmlToText(html: string): string {
   );
 }
 
-/** The translations the app offers through API.Bible, and how to recognise them in /bibles. */
+/** The best-known translations on API.Bible, and how to recognise them in /bibles. */
 export const WANTED = [
   { code: 'NIV', lang: 'en', abbreviations: ['NIV', 'NIV11', 'NIV2011'], name: /new international version/i, publisherSite: 'Biblica.com' },
   { code: 'NLT', lang: 'en', abbreviations: ['NLT', 'NLT15'], name: /new living translation/i, publisherSite: 'Tyndale.com' },
@@ -150,20 +150,49 @@ export type BibleSummary = {
   name?: string;
   nameLocal?: string;
   language?: { id?: string };
+  /** Only with include-full-details, and not promised by the API's documentation. */
+  copyright?: string;
+  info?: string;
 };
 
-/** Picks the key's Bible for each wanted translation: an exact abbreviation first, then the name. */
-export function pickWanted(bibles: BibleSummary[]): { code: string; bible: BibleSummary }[] {
-  const out: { code: string; bible: BibleSummary }[] = [];
-  const abbr = (b: BibleSummary) => [b.abbreviation, b.abbreviationLocal].map((x) => (x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+/** Already in the app, so not offered a second time. */
+const BUILT_IN = new Set(['WEB', 'KJV']);
+
+/** These number psalms or verses differently from the app's references, so they could show the wrong verse. */
+const OTHER_NUMBERING = /septuagint|brenton|\blxx|douay|rheims|vulgate|tanakh|jewish publication|\bjps\b/i;
+
+export type PickedBible = { code: string; lang: 'en' | 'ko'; publisherSite: string; bible: BibleSummary };
+
+const clean = (x: string | undefined) => (x ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+/** "engASV" -> "ASV": API.Bible often puts the language in front. */
+const shortName = (b: BibleSummary) => clean((b.abbreviationLocal || b.abbreviation || '').replace(/^(eng|kor)(?=[A-Z])/, '')) || clean(b.id).slice(0, 6);
+
+/**
+ * Every English and Korean Bible the key can use, as the versions to offer. The ones in WANTED come
+ * first and keep their usual code (an exact abbreviation first, then the name); the rest go by name.
+ */
+export function pickBibles(bibles: BibleSummary[]): PickedBible[] {
+  const out: PickedBible[] = [];
   const english = bibles.filter((b) => !b.language?.id || b.language.id === 'eng');
   const korean = bibles.filter((b) => b.language?.id === 'kor');
   for (const w of WANTED) {
     const candidates = w.lang === 'ko' ? korean : english;
-    const byAbbr = candidates.find((b) => abbr(b).some((a) => (w.abbreviations as readonly string[]).includes(a)));
-    const byName = candidates.find((b) => w.name.test(b.name ?? '') || w.name.test(b.nameLocal ?? ''));
-    const bible = byAbbr ?? byName;
-    if (bible) out.push({ code: w.code, bible });
+    const byAbbr = candidates.find((b) => [b.abbreviation, b.abbreviationLocal].some((a) => (w.abbreviations as readonly string[]).includes(clean(a))));
+    const bible = byAbbr ?? candidates.find((b) => w.name.test(b.name ?? '') || w.name.test(b.nameLocal ?? ''));
+    if (bible) out.push({ code: w.code, lang: w.lang, publisherSite: w.publisherSite, bible });
+  }
+  const ids = new Set(out.map((p) => p.bible.id));
+  const codes = new Set<string>([...BUILT_IN, ...WANTED.map((w) => w.code)]);
+  const rest = [...english, ...korean].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '') || a.id.localeCompare(b.id));
+  for (const bible of rest) {
+    const short = shortName(bible);
+    if (ids.has(bible.id) || BUILT_IN.has(short) || OTHER_NUMBERING.test(`${bible.name ?? ''} ${bible.abbreviation ?? ''}`)) continue;
+    // The id keeps two editions with the same abbreviation apart, and stays the same at every check.
+    const code = codes.has(short) ? `${short}-${clean(bible.id).slice(0, 6)}` : short;
+    ids.add(bible.id);
+    codes.add(code);
+    out.push({ code, lang: bible.language?.id === 'kor' ? 'ko' : 'en', publisherSite: '', bible });
   }
   return out;
 }

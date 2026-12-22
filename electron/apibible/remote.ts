@@ -4,7 +4,7 @@
 
 import { randomUUID } from 'node:crypto';
 import type { VerseRef } from '../../parser/shared/types';
-import { type BibleSummary, type Footnote, MAX_REMOTE_VERSES, WANTED, htmlToText, parsePassageJson, passageId, pickWanted } from './content';
+import { type BibleSummary, type Footnote, MAX_REMOTE_VERSES, WANTED, htmlToText, parsePassageJson, passageId, pickBibles } from './content';
 
 export const API_BASE = 'https://rest.api.bible/v1';
 export const FUMS_URL = 'https://fums.api.bible/f3';
@@ -172,7 +172,7 @@ export class RemoteBibles {
   }
 
   /**
-   * Asks API.Bible which Bibles the key can use, and keeps the ones in WANTED.
+   * Asks API.Bible which Bibles the key can use, and keeps the English and Korean ones.
    * Clears saved verses of any translation the key no longer has.
    */
   async refresh(): Promise<{ found: string[]; missing: string[] }> {
@@ -184,7 +184,7 @@ export class RemoteBibles {
     }
     let list: { data: BibleSummary[] };
     try {
-      list = await this.get<{ data: BibleSummary[] }>('/bibles?language=eng');
+      list = await this.get<{ data: BibleSummary[] }>('/bibles?language=eng&include-full-details=true');
     } catch (e) {
       if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
         this.translations = [];
@@ -193,27 +193,27 @@ export class RemoteBibles {
       }
       throw e;
     }
-    const picked = pickWanted([...(list.data ?? []), ...(await this.koreanBibles())]);
+    const picked = pickBibles([...(list.data ?? []), ...(await this.koreanBibles())]);
     const next: RemoteTranslation[] = [];
-    for (const { code, bible } of picked) {
-      let copyright = '';
-      let info = '';
-      try {
+    for (const { code, lang, publisherSite, bible } of picked) {
+      let copyright = htmlToText(bible.copyright ?? '');
+      let info = htmlToText(bible.info ?? '');
+      // One request each, so only for the well-known ones. Any verse shown brings its own copyright line too.
+      if (!copyright && publisherSite) try {
         const full = await this.get<{ data: { copyright?: string; info?: string; name?: string } }>(`/bibles/${encodeURIComponent(bible.id)}`);
         copyright = htmlToText(full.data.copyright ?? '');
         info = htmlToText(full.data.info ?? '');
       } catch (e) {
         this.d.log?.(`API.Bible details for ${code}: ${String(e)}`);
       }
-      const wanted = WANTED.find((w) => w.code === code)!;
       next.push({
         code,
-        lang: wanted.lang,
+        lang,
         bibleId: bible.id,
         name: bible.name ?? code,
         copyright,
         info,
-        publisherSite: wanted.publisherSite,
+        publisherSite,
       });
     }
     const keep = new Set(next.map((t) => t.bibleId));
@@ -229,7 +229,7 @@ export class RemoteBibles {
    */
   private async koreanBibles(): Promise<BibleSummary[]> {
     try {
-      return (await this.get<{ data: BibleSummary[] }>('/bibles?language=kor')).data ?? [];
+      return (await this.get<{ data: BibleSummary[] }>('/bibles?language=kor&include-full-details=true')).data ?? [];
     } catch (e) {
       if (e instanceof ApiError && [400, 403, 404].includes(e.status)) return [];
       throw e;

@@ -33,6 +33,7 @@ let controllerRef: Controller | null = null;
 let stopListening: () => void = () => {};
 let quitting = false;
 
+const API_BIBLE_LIST_VERSION = 2; // 1: only NIV, NLT, MSG and KLB. 2: every English and Korean version on the key
 const KEYS_AFTER_SHOW_MS = 1_000; // let the window draw first: the keychain prompt freezes it
 const SHOW_ANYWAY_MS = 8_000; // a slow first launch still gets a window, in the app's own colour
 const UPDATE_FIRST_CHECK_MS = 15_000; // let the app settle first
@@ -217,7 +218,7 @@ function main(): void {
     },
     decrypt: (blob) => safeStorage.decryptString(Buffer.from(blob, 'base64')),
     loadTranslations: () => (hasApiBibleKey() ? (loadSettings().apiBibleTranslations ?? []) : []),
-    saveTranslations: (t) => void saveSettings({ apiBibleTranslations: t }),
+    saveTranslations: (t) => void saveSettings({ apiBibleTranslations: t, apiBibleListVersion: API_BIBLE_LIST_VERSION }),
     deviceId,
     onRequest: () => usage.addApiCall(),
     log: (m) => console.warn(m),
@@ -275,7 +276,7 @@ function main(): void {
   if (kept) controller.notice(RETIRED_NOTICE);
   // Check the key's translations at startup; the last known list is used until then.
   // Skipped when the list is less than a week old: each check costs several API.Bible requests.
-  const checkedRecently = Date.now() - settings.apiBibleCheckedAt < 7 * 24 * 3600 * 1000 && remote.list().length > 0;
+  const checkedRecently = settings.apiBibleListVersion === API_BIBLE_LIST_VERSION && Date.now() - settings.apiBibleCheckedAt < 7 * 24 * 3600 * 1000 && remote.list().length > 0;
   const afterKeysOpen = () => {
     remote.openCache();
     if (checkedRecently || !getApiBibleKey()) return;

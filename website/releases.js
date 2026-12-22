@@ -16,6 +16,7 @@ window.RELEASES = [
       { type: 'new', text: 'A guided tutorial opens the first time you open this version, also if you are updating. Press Tutorial at the bottom of the window to see it again.' },
       { type: 'new', text: 'The app warns you when it can’t hear the sermon and says why: the sound stopped, Deepgram refused the key, or the Deepgram account is out of credit.' },
       { type: 'new', text: 'The app tells you when a newer version is out. It asks GitHub once a day, and you can turn this off in Settings.' },
+      { type: 'new', text: 'Paste your API.Bible key and every English and Korean version it includes appears in Settings, ready to tick. The page now explains how to get a key. A few versions that number verses differently are left out.' },
       { type: 'new', text: 'Show Korean verses from the Korean Living Bible (KLB) with your own API.Bible key, if the key is licensed for it.' },
       { type: 'change', text: 'The built-in Korean Bible (개역한글) has been removed, because its copyright status was never confirmed. If you had it on screen, the app takes it off and tells you.' },
       { type: 'change', text: 'Your Deepgram key is checked when you save it, so a wrong key shows up before the service.' },

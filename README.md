@@ -156,5 +156,5 @@ Read `AGENTS.md` first, whether you write the code yourself or use a coding agen
 The code is under the [MIT License](LICENSE). It does not cover these, which keep their own terms:
 
 - **Bible texts in `data/raw/`.** The World English Bible is public domain ("World English Bible" is a trademark of eBible.org). The King James Version is public domain in most countries, but the Crown holds rights in the United Kingdom.
-- **NIV, NLT, The Message and the Korean Living Bible.** They are not in this repository. The app fetches them with the user's own API.Bible key, under that license.
+- **NIV, NLT, The Message, the Korean Living Bible and any other API.Bible version.** They are not in this repository. The app fetches them with the user's own API.Bible key, under that license.
 - **Fonts.** Instrument Sans (`website/fonts/`) and the Noto fonts are under the SIL Open Font License.
