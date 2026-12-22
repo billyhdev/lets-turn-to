@@ -7,11 +7,12 @@ window.RELEASES = [
     version: '0.3.0',
     date: '22 December 2026',
     downloads: {
-      macArm: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/Speech-to-Verse-0.3.0-mac-arm64.dmg', // 145 MB (145,354,040 bytes)
-      macIntel: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/Speech-to-Verse-0.3.0-mac-x64.dmg', // 151 MB (151,334,318 bytes)
-      windows: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/Speech-to-Verse-0.3.0-win-x64.exe', // 144 MB (143,594,388 bytes)
+      macArm: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/letsturnto-0.3.0-mac-arm64.dmg', // 145 MB (145,354,040 bytes)
+      macIntel: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/letsturnto-0.3.0-mac-x64.dmg', // 151 MB (151,334,318 bytes)
+      windows: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.3.0/letsturnto-0.3.0-win-x64.exe', // 144 MB (143,594,388 bytes)
     },
     changes: [
+      { type: 'change', text: 'The app is now called Let’s Turn To. It was Speech to Verse. Your settings and keys carry over. On a Mac, delete the old Speech to Verse app after you install this one, or both can open when you log in.' },
       { type: 'new', text: 'A guided tutorial opens the first time you install the app. Press Tutorial at the bottom of the window to see it again.' },
       { type: 'new', text: 'The app warns you when it can’t hear the sermon and says why: the sound stopped, Deepgram refused the key, or the Deepgram account is out of credit.' },
       { type: 'new', text: 'The app tells you when a newer version is out. It asks GitHub once a day, and you can turn this off in Settings.' },

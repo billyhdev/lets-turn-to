@@ -1,10 +1,10 @@
-# Speech to Verse
+# Let's Turn To
 
 The pastor says a Bible reference aloud and the verse appears on the projector, in English (and in Korean, with an API.Bible key licensed for it), drawn over the Canva or PowerPoint slides the team already presents. A Mac menu-bar app for one church. No accounts, no backend.
 
 Website and downloads: https://letsturnto.com
 
-Built from the plan "Speech-to-Verse: Build Plan" (6 December 2026).
+Built from the original build plan (6 December 2026).
 
 ## Status
 
@@ -26,13 +26,13 @@ Download the installer for that computer. You don't need Node, the source code, 
 
 | Computer | File |
 | --- | --- |
-| Mac with Apple silicon (M1 or later) | `Speech-to-Verse-<version>-mac-arm64.dmg` |
-| Mac with Intel | `Speech-to-Verse-<version>-mac-x64.dmg` |
-| Windows 10/11 | `Speech-to-Verse-<version>-win-x64.exe` |
+| Mac with Apple silicon (M1 or later) | `letsturnto-<version>-mac-arm64.dmg` |
+| Mac with Intel | `letsturnto-<version>-mac-x64.dmg` |
+| Windows 10/11 | `letsturnto-<version>-win-x64.exe` |
 
 **Mac**
-1. Open the .dmg and drag **Speech to Verse** into **Applications**.
-2. Open it from Applications. The app isn't from an identified developer yet, so macOS blocks the first launch. Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to Speech to Verse, and confirm. You only do this once.
+1. Open the .dmg and drag **Let's Turn To** into **Applications**.
+2. Open it from Applications. The app isn't from an identified developer yet, so macOS blocks the first launch. Go to **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to Let's Turn To, and confirm. You only do this once.
 3. When asked, allow the microphone.
 
 **Windows**: run the .exe. SmartScreen may warn that the publisher is unknown. Click **More info → Run anyway**.

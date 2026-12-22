@@ -22,7 +22,7 @@ describe('updates', () => {
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(LATEST_RELEASE_URL);
     expect(init.body).toBeUndefined();
-    expect(init.headers).toEqual({ accept: 'application/vnd.github+json', 'user-agent': 'speech-to-verse' });
+    expect(init.headers).toEqual({ accept: 'application/vnd.github+json', 'user-agent': 'letsturnto' });
   });
 
   it('stays quiet when up to date, refused, offline or given nonsense', async () => {

@@ -15,7 +15,7 @@ export type TutorialStep = {
 
 export const TUTORIAL: TutorialStep[] = [
   {
-    title: 'Welcome to Speech to Verse',
+    title: "Welcome to Let's Turn To",
     text: [
       'The app listens to the sermon. When the pastor names a Bible verse, it appears on the projector, over your slides.',
       'This tour shows you each part of this window, then helps you set up. You can leave at any time and take it again later.',

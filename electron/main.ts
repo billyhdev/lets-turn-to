@@ -18,6 +18,11 @@ import { wireIpc, type Session } from './ipc';
 import { UPDATE_CHECK_EVERY_MS, findUpdate } from './updates';
 import { UsageMeter } from './usage';
 
+const APP_NAME = "Let's Turn To";
+// The app was called Speech to Verse up to 0.2.0. Its settings folder, and the Mac keychain entry that
+// unlocks the saved keys, are named after the app at startup. Changing this would lose both on update.
+app.setName('speech-to-verse');
+
 const DEV_URL = process.env.VITE_DEV_SERVER_URL;
 const ROOT = app.getAppPath();
 
@@ -43,7 +48,7 @@ function createOperator(): BrowserWindow {
     height: 760,
     minWidth: 820,
     minHeight: 560,
-    title: 'Speech to Verse',
+    title: APP_NAME,
     // This window captures the microphone, so it must keep running at full speed while hidden.
     webPreferences: { preload: preload(), contextIsolation: true, sandbox: false, backgroundThrottling: false },
   });
@@ -74,7 +79,7 @@ async function closeOperator(win: BrowserWindow): Promise<void> {
   const { response } = await dialog.showMessageBox(win, {
     type: 'question',
     message: 'Keep listening for verses?',
-    detail: `The app can keep listening with this window closed. To open it again, use the Speech to Verse icon in the ${where}.`,
+    detail: `The app can keep listening with this window closed. To open it again, use the ${APP_NAME} icon in the ${where}.`,
     buttons: ['Keep listening', 'Stop listening', 'Cancel'],
     defaultId: 0,
     cancelId: 2,
@@ -139,6 +144,16 @@ function serveBackgrounds(): void {
 }
 
 function main(): void {
+  app.setName(APP_NAME); // the old name has done its work by now; this one is what people see
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      ...(process.platform === 'darwin' ? [{ role: 'appMenu' as const }] : []),
+      { role: 'fileMenu' },
+      { role: 'editMenu' },
+      { role: 'viewMenu' },
+      { role: 'windowMenu' },
+    ]),
+  );
   serveBackgrounds();
   if (process.platform === 'darwin') app.dock?.hide(); // menu-bar accessory: required to sit above another app's full-screen Space
 
@@ -297,7 +312,7 @@ function updateTray(): void {
   const problem = controllerRef?.state.listenProblem ?? null;
   tray.setTitle(problem ? ' !' : status === 'live' ? ' ●' : status === 'off' ? '' : ' !'); // the logo, plus a dot while listening
   const words = problem ? 'Not hearing the sermon' : (statusWords[status] ?? status);
-  tray.setToolTip(`Speech to Verse: ${words}`);
+  tray.setToolTip(`${APP_NAME}: ${words}`);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: `Status: ${words}`, enabled: false },

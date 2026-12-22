@@ -1,5 +1,5 @@
 {
-  "name": "speech-to-verse",
+  "name": "letsturnto",
   "version": "0.3.0",
   "private": true,
   "license": "MIT",
@@ -57,8 +57,8 @@
     "ws": "^8.23.4"
   },
   "build": {
-    "appId": "org.speechtoverse.app",
-    "productName": "Speech to Verse",
+    "appId": "com.letsturnto.app",
+    "productName": "Let's Turn To",
     "directories": {
       "output": "release"
     },
@@ -86,22 +86,24 @@
         "dmg"
       ],
       "identity": "-",
-      "artifactName": "Speech-to-Verse-${version}-mac-${arch}.${ext}",
+      "artifactName": "letsturnto-${version}-mac-${arch}.${ext}",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Speech to Verse listens to the sermon to find the Bible verses the pastor names."
+        "NSMicrophoneUsageDescription": "Let's Turn To listens to the sermon to find the Bible verses the pastor names."
       },
       "hardenedRuntime": false
     },
     "dmg": {
-      "title": "Speech to Verse ${version}"
+      "title": "Let's Turn To ${version}"
     },
     "win": {
+      "executableName": "letsturnto",
       "target": [
         "nsis"
       ],
-      "artifactName": "Speech-to-Verse-${version}-win-${arch}.${ext}"
+      "artifactName": "letsturnto-${version}-win-${arch}.${ext}"
     },
     "nsis": {
+      "guid": "de69a557-0089-527f-8137-ec418d80400c",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
     }

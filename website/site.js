@@ -31,7 +31,7 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       location.href = 'mailto:' + S.email +
-        '?subject=' + encodeURIComponent('Speech to Verse: ' + form.elements.topic.value) +
+        '?subject=' + encodeURIComponent('Let’s Turn To: ' + form.elements.topic.value) +
         '&body=' + encodeURIComponent(form.elements.message.value.replace(/\r?\n/g, '\r\n'));
     });
   }
