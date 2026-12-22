@@ -236,7 +236,7 @@ function VersionsTab({
   const describe = (r: Awaited<ReturnType<typeof window.stv.checkApiBible>>) => {
     loadCredits();
     if (!r.ok) return `Problem: ${r.error}.`;
-    if (!r.found.length) return 'This key works but has no NIV, NLT or MSG.';
+    if (!r.found.length) return 'This key works but has no NIV, NLT, MSG or KLB.';
     return `Added ${r.found.join(', ')}.${r.missing.length ? ` Not on this key: ${r.missing.join(', ')}.` : ''}`;
   };
 
@@ -249,8 +249,12 @@ function VersionsTab({
       </section>
 
       <section>
-        <h3>NIV, NLT and The Message</h3>
+        <h3>NIV, NLT, The Message and Korean</h3>
         <p className="hint">These come from API.Bible with your key, and need the internet.</p>
+        <p className="hint">
+          Korean verses use the Korean Living Bible (KLB, 현대인의 성경). It is a licensed text, so your API.Bible account has to be
+          approved for it first. Then press Check.
+        </p>
         <KeyField
           label="API.Bible key"
           saved={apiBibleKey}

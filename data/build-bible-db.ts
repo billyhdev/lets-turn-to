@@ -41,16 +41,6 @@ const SOURCES: Source[] = [
     format: 'csv',
     stripBrackets: true,
   },
-  {
-    code: 'KRV',
-    name: '개역한글',
-    lang: 'ko',
-    licence:
-      'Korean Revised Version (1961). Reported as out of copyright since 31 December 2011 (Korean Bible Society); confirm on the Society\'s site before use.',
-    source: 'https://github.com/scrollmapper/bible_databases formats/csv/KorRV.csv',
-    file: 'KorRV.csv',
-    format: 'csv',
-  },
 ];
 
 function main(): void {

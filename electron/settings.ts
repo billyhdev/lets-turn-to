@@ -65,7 +65,7 @@ export type Settings = {
    * interpreter on the same audio (two recognisers at once, so about twice the Deepgram cost).
    */
   serviceLanguage: ServiceLanguage;
-  /** NIV, NLT, MSG etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
+  /** NIV, NLT, MSG, KLB etc. found on the API.Bible key at the last check. The key itself is stored encrypted. */
   apiBibleTranslations: RemoteTranslation[];
   /** Anonymous id for API.Bible usage reporting (FUMS). Random, not tied to any person. */
   fumsDeviceId: string | null;
@@ -75,7 +75,7 @@ export const defaultSettings = (): Settings => ({
   inputDeviceId: null,
   outputDisplay: null,
   translation: 'WEB',
-  secondary: 'KRV',
+  secondary: null,
   displayTranslations: null,
   mode: 'auto',
   fontSize: 56,

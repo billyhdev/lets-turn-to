@@ -1,6 +1,6 @@
 # Speech to Verse
 
-The pastor says a Bible reference aloud and the verse appears on the projector, in English and Korean, drawn over the Canva or PowerPoint slides the team already presents. A Mac menu-bar app for one church. No accounts, no backend.
+The pastor says a Bible reference aloud and the verse appears on the projector, in English (and in Korean, with an API.Bible key licensed for it), drawn over the Canva or PowerPoint slides the team already presents. A Mac menu-bar app for one church. No accounts, no backend.
 
 Website and downloads: https://letsturnto.com
 
@@ -11,7 +11,7 @@ Built from the plan "Speech-to-Verse: Build Plan" (6 December 2026).
 | Milestone | State | Notes |
 |---|---|---|
 | M0 Scaffold | **Built, spike not yet run** | Electron + TypeScript (strict) + React/Vite + Vitest + ESLint. Control window, transparent click-through overlay, state broadcast over IPC. The overlay spike must be run on the church Mac (checklist below). |
-| M1 Bible and manual lookup | **Done** | Import script, `bible.sqlite`, store, bilingual card with auto-fit and paging, Blank and Clear. WEB, KJV and 개역한글 source texts are committed in `data/raw/`. |
+| M1 Bible and manual lookup | **Done** | Import script, `bible.sqlite`, store, bilingual card with auto-fit and paging, Blank and Clear. WEB and KJV source texts are committed in `data/raw/`. |
 | M2 Parser | **Done** | All accepted forms, navigation, corrections. 362 fixture rows (every book), generated round-trip suite (all 66 books, every form), negative suite. |
 | M3 Live speech | **Built, untested against Deepgram** | Audio worklet, device picker, level meter, Deepgram client with keep-alive and reconnect, transcript panel, capture-to-JSON script. Needs a key and a microphone. |
 | M4 Controller | **Built and unit-tested** | Settle, consume, repeat guard, range extension, Auto/Ask, pending card, history, read-along, hide timer, spoken dismissal, schedule, silence gate and auto-stop. |
@@ -37,7 +37,7 @@ Download the installer for that computer. You don't need Node, the source code, 
 
 **Windows**: run the .exe. SmartScreen may warn that the publisher is unknown. Click **More info → Run anyway**.
 
-**First run**: Settings opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT or MSG, add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
+**First run**: Settings opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT, MSG or Korean (KLB), add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
 
 **Building the installers** (on a Mac, from this repo): `npm run dist:mac` makes both Mac .dmg files and `npm run dist:win` makes the Windows .exe. They go in `release/`. The Mac apps are ad-hoc signed but not notarized, because that needs a paid Apple Developer ID. The Windows installer is unsigned and hasn't been tested on Windows yet.
 
@@ -57,7 +57,7 @@ npm start            # rebuilds better-sqlite3 for Electron, builds, launches
 
 First run: open Settings from the control window → paste the Deepgram key → pick the input and watch the meter → pick the projector display → press **Test: show John 3:16** → close Settings → **Start listening**. macOS will ask for microphone permission once. No other permission is needed.
 
-During a service: nothing to touch. To show a whole chapter, say "all of" (or "the whole of", "the entire chapter of") before it: "all of Psalm 98", "the whole of Romans 8", "all of Jude". It goes up at once and pages with the clicker like any long passage. NIV, NLT and MSG can show at most 25 verses at a time, so for a longer chapter they are left off the screen (or nothing is shown if one of them is the first translation). While a verse is on the projector, the presentation clicker controls it: forward (Page Down) turns to the next page of a long passage and hides the verse after the last page, back (Page Up) goes back a page. Once hidden, the clicker moves the slides as usual. A spoken hide phrase also hides it. Verses never hide on their own unless Settings → *When the verse disappears* → *Also hide the verse on its own* is turned on (then the read-along and backup timer hide it). Settings → *Background picture* puts a picture from your computer behind the verse (the app keeps its own copy; a slider darkens it so the text stays readable). The always-on hide shortcut is ⌘⇧H. Both can be changed in Settings → *Hide the verse with a clicker or key* (clicker keys, clicker arrow keys, or the shortcut only). In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup, P jumps to the Book box of the picker under the lookup (book dropdown that completes as you type, then Chapter, Verse and an optional "to" verse; "Wrong verse? Pick it…" on a waiting card fills it in).
+During a service: nothing to touch. To show a whole chapter, say "all of" (or "the whole of", "the entire chapter of") before it: "all of Psalm 98", "the whole of Romans 8", "all of Jude". It goes up at once and pages with the clicker like any long passage. NIV, NLT, MSG and KLB can show at most 25 verses at a time, so for a longer chapter they are left off the screen (or nothing is shown if one of them is the first translation). While a verse is on the projector, the presentation clicker controls it: forward (Page Down) turns to the next page of a long passage and hides the verse after the last page, back (Page Up) goes back a page. Once hidden, the clicker moves the slides as usual. A spoken hide phrase also hides it. Verses never hide on their own unless Settings → *When the verse disappears* → *Also hide the verse on its own* is turned on (then the read-along and backup timer hide it). Settings → *Background picture* puts a picture from your computer behind the verse (the app keeps its own copy; a slider darkens it so the text stays readable). The always-on hide shortcut is ⌘⇧H. Both can be changed in Settings → *Hide the verse with a clicker or key* (clicker keys, clicker arrow keys, or the shortcut only). In the control window, Enter shows the waiting verse, Esc dismisses it, B blanks, C clears, arrows step verses, ⌘K focuses manual lookup, P jumps to the Book box of the picker under the lookup (book dropdown that completes as you type, then Chapter, Verse and an optional "to" verse; "Wrong verse? Pick it…" on a waiting card fills it in).
 
 ### Overlay spike (do this first)
 
@@ -108,7 +108,7 @@ scripts/             capture-transcript.ts, replay-report.ts
 
 ## Decisions made while building
 
-- **Korean source found.** The plan said a clean 개역한글 file had not been identified. `KorRV.csv` in scrollmapper/bible_databases is 개역한글 (John 3:16 reads "저를 믿는 자마다 멸망치 않고", the 1961 wording, not 개역개정). Its copyright status still needs confirming on the Korean Bible Society site, and a fluent reader should check a sample.
+- **No built-in Korean Bible.** 개역한글 was built in up to 0.2.0 and then removed, because its copyright status was never confirmed. Korean now comes from API.Bible with the user's own key. The only Korean version API.Bible lists is the Korean Living Bible (KLB, 현대인의 성경), which needs a license agreement with its publisher, Biblica. When it can't be fetched it is left off the screen; the app doesn't put a second English text in its place.
 - **WEB comes from the open-bibles copy of eBible.org's text**, converted to verse-per-line (eBible.org itself was unreachable from the build environment). See `data/raw/README.md`.
 - **Mishearings are low confidence.** Entries in `mishearings.json` go to the operator unless marked `"confidence": "high"`. This makes the plan's alias list ("habakuk") agree with its fixture ("habakuk two four" → low).
 - **Ambiguous book words** (job, mark, john, …) accept "chapter", "verse" or a colon straight after them, as well as a number, so "john chapter three verse sixteen" works while "mark my words" does not.
@@ -138,7 +138,7 @@ An independent review (a separate model that had not written the code) found way
 
 - Run the overlay spike on the church Mac.
 - Get a Deepgram key, then capture and label at least three sermons.
-- Confirm 개역한글 copyright status.
+- Test KLB with an API.Bible key that is licensed for it.
 - Answers to the plan's open questions for the church (translation preached from, sound-desk feed, internet, default mode).
 - Installers are built (see Install on another computer) but not notarized or code-signed with a developer certificate.
 
@@ -150,6 +150,6 @@ Read `AGENTS.md` first, whether you write the code yourself or use a coding agen
 
 The code is under the [MIT License](LICENSE). It does not cover these, which keep their own terms:
 
-- **Bible texts in `data/raw/`.** The World English Bible is public domain ("World English Bible" is a trademark of eBible.org). The King James Version is public domain in most countries, but the Crown holds rights in the United Kingdom. The copyright status of 개역한글 (`KorRV.csv`) is still to be confirmed, so check it before you redistribute that file.
-- **NIV, NLT and The Message.** They are not in this repository. The app fetches them with the user's own API.Bible key, under that license.
+- **Bible texts in `data/raw/`.** The World English Bible is public domain ("World English Bible" is a trademark of eBible.org). The King James Version is public domain in most countries, but the Crown holds rights in the United Kingdom.
+- **NIV, NLT, The Message and the Korean Living Bible.** They are not in this repository. The app fetches them with the user's own API.Bible key, under that license.
 - **Fonts.** Instrument Sans (`website/fonts/`) and the Noto fonts are under the SIL Open Font License.

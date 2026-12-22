@@ -1,4 +1,4 @@
-// API.Bible translations (NIV, NLT, MSG): fetched when shown, cached encrypted for at most 30 days,
+// API.Bible translations (NIV, NLT, MSG, and KLB in Korean): fetched when shown, cached encrypted for at most 30 days,
 // usage reported to FUMS each time a verse is displayed. The key stays in the main process.
 // Electron-free: storage, encryption and fetch are injected so this can be tested.
 
@@ -12,7 +12,8 @@ export const CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 /** One API.Bible translation available to the key. Saved in settings so it is known at startup. */
 export type RemoteTranslation = {
-  code: string; // our code and the abbreviation shown with every verse: NIV, NLT, MSG
+  code: string; // our code and the abbreviation shown with every verse: NIV, NLT, MSG, KLB
+  lang?: 'en' | 'ko'; // absent in lists saved before Korean was offered: English
   bibleId: string;
   name: string; // e.g. "New International Version 2011"
   copyright: string; // short notice from the API, shown under the verse
@@ -159,7 +160,7 @@ export class RemoteBibles {
   }
 
   /**
-   * Asks API.Bible which Bibles the key can use, and keeps NIV, NLT and MSG.
+   * Asks API.Bible which Bibles the key can use, and keeps the ones in WANTED.
    * Clears saved verses of any translation the key no longer has.
    */
   async refresh(): Promise<{ found: string[]; missing: string[] }> {
@@ -180,7 +181,7 @@ export class RemoteBibles {
       }
       throw e;
     }
-    const picked = pickWanted(list.data ?? []);
+    const picked = pickWanted([...(list.data ?? []), ...(await this.koreanBibles())]);
     const next: RemoteTranslation[] = [];
     for (const { code, bible } of picked) {
       let copyright = '';
@@ -192,13 +193,15 @@ export class RemoteBibles {
       } catch (e) {
         this.d.log?.(`API.Bible details for ${code}: ${String(e)}`);
       }
+      const wanted = WANTED.find((w) => w.code === code)!;
       next.push({
         code,
+        lang: wanted.lang,
         bibleId: bible.id,
         name: bible.name ?? code,
         copyright,
         info,
-        publisherSite: WANTED.find((w) => w.code === code)!.publisherSite,
+        publisherSite: wanted.publisherSite,
       });
     }
     const keep = new Set(next.map((t) => t.bibleId));
@@ -206,6 +209,19 @@ export class RemoteBibles {
     this.translations = next;
     this.d.saveTranslations(next);
     return { found: next.map((t) => t.code), missing: WANTED.map((w) => w.code).filter((c) => !next.some((t) => t.code === c)) };
+  }
+
+  /**
+   * The key's Korean Bibles. A key without any must not cost it the English ones, so a refusal counts
+   * as none. Any other failure (no internet, usage limit) is passed on, which keeps the last known list.
+   */
+  private async koreanBibles(): Promise<BibleSummary[]> {
+    try {
+      return (await this.get<{ data: BibleSummary[] }>('/bibles?language=kor')).data ?? [];
+    } catch (e) {
+      if (e instanceof ApiError && [400, 403, 404].includes(e.status)) return [];
+      throw e;
+    }
   }
 
   /** Fetches a passage (at most 25 verses), caches it encrypted, and returns it. */
