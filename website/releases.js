@@ -7,9 +7,9 @@ window.RELEASES = [
     version: '0.2.0',
     date: '22 December 2026',
     downloads: {
-      macArm: '', // Speech-to-Verse-0.2.0-mac-arm64.dmg (147 MB)
-      macIntel: '', // Speech-to-Verse-0.2.0-mac-x64.dmg (153 MB)
-      windows: '', // Speech-to-Verse-0.2.0-win-x64.exe (145 MB)
+      macArm: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-mac-arm64.dmg', // 147 MB
+      macIntel: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-mac-x64.dmg', // 153 MB
+      windows: 'https://github.com/billyhdev/lets-turn-to/releases/download/v0.2.0/Speech-to-Verse-0.2.0-win-x64.exe', // 145 MB
     },
     changes: [
       { type: 'new', text: 'Use a picture from your computer (JPG, PNG, WebP or GIF) as the verse background, with a preview and a slider to darken it.' },
