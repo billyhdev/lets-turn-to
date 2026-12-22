@@ -16,7 +16,7 @@ npm run rebuild:node   # build better-sqlite3 for Node
 npm run db:build       # makes data/bible.sqlite, which the app needs to run
 ```
 
-Before opening a pull request, all of these must pass. There is no CI, so nobody else will catch a failure for you:
+Before opening a pull request, all of these must pass. GitHub runs them again on every pull request (`.github/workflows/checks.yml`):
 
 ```sh
 npm run lint
@@ -86,6 +86,7 @@ Keep these true:
 ## Pull requests
 
 - Branch from `main` and open the pull request against `main` on `billyhdev/lets-turn-to`. Never push to `main`: merging there publishes the website immediately.
+- Contributions are accepted under the MIT License (`LICENSE`). Don't add code, text, fonts or images you don't have the right to share that way.
 - One change per pull request, as small as it can be. Leave unrelated cleanup out.
 - For a large feature or a change in how verses are chosen, open an issue first.
 - Say what changed and why, how you tested it, and what you could not test. Add a screenshot for visible changes.

@@ -139,3 +139,15 @@ An independent review (a separate model that had not written the code) found way
 - Confirm 개역한글 copyright status.
 - Answers to the plan's open questions for the church (translation preached from, sound-desk feed, internet, default mode).
 - Installers are built (see Install on another computer) but not notarized or code-signed with a developer certificate.
+
+## Contributing
+
+Read `AGENTS.md` first, whether you write the code yourself or use a coding agent. Every pull request runs lint, the tests and the build.
+
+## License
+
+The code is under the [MIT License](LICENSE). It does not cover these, which keep their own terms:
+
+- **Bible texts in `data/raw/`.** The World English Bible is public domain ("World English Bible" is a trademark of eBible.org). The King James Version is public domain in most countries, but the Crown holds rights in the United Kingdom. The copyright status of 개역한글 (`KorRV.csv`) is still to be confirmed, so check it before you redistribute that file.
+- **NIV, NLT and The Message.** They are not in this repository. The app fetches them with the user's own API.Bible key, under that license.
+- **Fonts.** Instrument Sans (`website/fonts/`) and the Noto fonts are under the SIL Open Font License.
