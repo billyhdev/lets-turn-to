@@ -536,5 +536,5 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
   .hero-copy .button.outline-light:hover { border-color: #1b1813; background: rgba(27,24,19,.06); }
   .opening .hero-copy .meta { color: #5b5446; font-size: clamp(13px, 1vw, 16px); }
   .opening .hero-copy .meta a { color: #1b1813; }
-  .scene.photo .say-bubble { left: max(1.5%, calc(50vw - 592px)); top: 60%; }
+  .scene.photo .say-bubble { left: 4.5vw; top: 60%; }
 }
