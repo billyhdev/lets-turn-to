@@ -458,7 +458,7 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .scene .screen { position: absolute; left: 39.25%; top: 6.44%; width: 56.5%; height: 57.67%; z-index: 2; overflow: hidden; border-radius: 3px; box-shadow: 0 0 6cqw rgba(159,180,216,.18); }
 .scene .say-bubble { position: absolute; z-index: 4; left: 4%; top: 6%; width: min(34%, 380px); margin: 0; }
 @keyframes screen-in { from { opacity: 0 } to { opacity: 1 } }
-@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } .scene .app-out, .scene .screen::before { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .scene.photo .say-bubble { opacity: 1; } .scene * { animation: none !important; } .scene .app-out, .scene .screen::before { opacity: 1; } }
 @media (max-width: 760px) {
   .scene { overflow: visible; margin-bottom: 118px; border-radius: 10px; }
           .scene .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; border-radius: 4px 18px 18px 18px; }
@@ -490,10 +490,14 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .scene.photo .screen { left: 0; top: 0; width: 1100px; height: 600px; overflow: visible; background: none; box-shadow: none; border-radius: 0; transform-origin: 0 0; transform: scale(var(--k, .77)) matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); mix-blend-mode: screen; }
 .scene.photo .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 45%, rgba(255,246,230,.07), rgba(255,246,230,.02) 70%, transparent); opacity: 0; animation: screen-in .6s ease-out 2.5s forwards; }
-.scene.photo .say-bubble { left: 1.5%; top: 63%; width: min(30%, 340px); }
+.scene.photo .say-bubble { left: 1.5%; top: 63%; width: min(30%, 340px); transform-origin: 0 100%; animation: bubble-in .55s cubic-bezier(.2,.8,.2,1) .1s both; }
+/* Hero animations wait until the photo is on screen (site.js adds .wait, then removes it). */
+.scene.wait *, .scene.wait *::before { animation-play-state: paused !important; }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
 @media (max-width: 760px) {
         .scene.photo .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; }
   .scene.photo .say-bubble::before { left: 32%; }
+  .scene.photo .say-bubble { transform-origin: 32% 0; }
 }
 
 /* The verse on the hero photo uses the app's own projector layout (ui/output/styles.css),
