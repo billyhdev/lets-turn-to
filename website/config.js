@@ -1,12 +1,15 @@
 // Edit these links in one place. Every page reads them.
 window.SITE = {
-  version: '0.1.0',
-  released: '20 December 2026',
-  downloads: {
-    macArm: '#download', // Speech-to-Verse-0.1.0-mac-arm64.dmg (147 MB)
-    macIntel: '#download', // Speech-to-Verse-0.1.0-mac-x64.dmg (153 MB)
-    windows: '#download', // Speech-to-Verse-0.1.0-win-x64.exe (145 MB)
-  },
+  // Version, date and download links come from releases.js (the newest published release).
   donate: '', // e.g. https://ko-fi.com/yourname. Leave empty to show "coming soon".
   contact: '', // e.g. mailto:hello@example.com
+  repo: 'https://github.com/billyhdev/speech-to-verse', // shown in the footer for developers
 };
+
+(function () {
+  var all = window.RELEASES || [];
+  var latest = all.filter(function (r) { return !r.upcoming; })[0] || all[0] || {};
+  window.SITE.version = latest.version;
+  window.SITE.released = latest.date;
+  window.SITE.downloads = latest.downloads || {};
+})();

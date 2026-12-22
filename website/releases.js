@@ -1,0 +1,34 @@
+// Every release, newest first. The home page shows the newest entry that is not marked upcoming,
+// and /releases lists them all. To publish a release: add an entry at the top, fill in the
+// download links once the installers have a public URL, and remove `upcoming`.
+window.RELEASES = [
+  {
+    version: '0.2.0',
+    date: '22 December 2026',
+    upcoming: true, // remove once the installers below have public links
+    downloads: {
+      macArm: '', // Speech-to-Verse-0.2.0-mac-arm64.dmg
+      macIntel: '', // Speech-to-Verse-0.2.0-mac-x64.dmg
+      windows: '', // Speech-to-Verse-0.2.0-win-x64.exe
+    },
+    changes: [
+      { type: 'new', text: 'Use a picture from your computer (JPG, PNG, WebP or GIF) as the verse background, with a preview and a slider to darken it.' },
+      { type: 'new', text: 'A setting to let Deepgram use your audio to improve its models. It is off by default.' },
+    ],
+  },
+  {
+    version: '0.1.0',
+    date: '20 December 2026',
+    downloads: {
+      macArm: '', // Speech-to-Verse-0.1.0-mac-arm64.dmg (147 MB)
+      macIntel: '', // Speech-to-Verse-0.1.0-mac-x64.dmg (153 MB)
+      windows: '', // Speech-to-Verse-0.1.0-win-x64.exe (145 MB)
+    },
+    changes: [
+      { type: 'new', text: 'First release. Listens for Bible references spoken in English and shows the verse in English and Korean over your slides.' },
+      { type: 'new', text: 'Built-in World English Bible, King James Version and 개역한글. NIV, NLT and The Message with an API.Bible key.' },
+      { type: 'new', text: 'Auto and Ask modes, the presentation clicker pages through long passages and hides the verse, and an emergency hide shortcut.' },
+      { type: 'new', text: 'Pick a verse by book, chapter and verse when speech misses it.' },
+    ],
+  },
+];

@@ -2,7 +2,7 @@
   var S = window.SITE || {};
   document.querySelectorAll('[data-dl]').forEach(function (a) {
     var url = S.downloads && S.downloads[a.getAttribute('data-dl')];
-    if (url && url !== '#download') a.href = url;
+    if (url && url.charAt(0) !== '#') a.href = url;
     else { a.setAttribute('aria-disabled', 'true'); a.classList.add('soon'); a.href = '#download'; }
   });
   document.querySelectorAll('[data-version]').forEach(function (el) { el.textContent = S.version || ''; });
@@ -14,6 +14,9 @@
   document.querySelectorAll('[data-contact]').forEach(function (el) {
     if (S.contact) { var a = document.createElement('a'); a.href = S.contact; a.textContent = el.textContent; el.replaceWith(a); }
   });
+  document.querySelectorAll('[data-repo],[data-repo-path]').forEach(function (a) {
+    if (S.repo) a.href = S.repo + (a.getAttribute('data-repo-path') || '');
+  });
   // Suggest the right installer.
   var ua = navigator.userAgent, pick = null;
   if (/Windows/.test(ua)) pick = 'windows';
@@ -21,6 +24,39 @@
   if (pick) {
     var card = document.querySelector('[data-card="' + pick + '"]');
     if (card) card.classList.add('suggested');
+  }
+  // Releases page
+  var list = document.getElementById('release-list');
+  if (list) {
+    var labels = { macArm: 'Mac (Apple silicon)', macIntel: 'Mac (Intel)', windows: 'Windows' };
+    (window.RELEASES || []).forEach(function (r, i) {
+      var art = document.createElement('article'); art.className = 'release'; art.id = 'v' + r.version;
+      var head = document.createElement('div'); head.className = 'release-head';
+      var h = document.createElement('h2'); h.textContent = 'Version ' + r.version; head.appendChild(h);
+      var tag = document.createElement('span');
+      if (r.upcoming) { tag.className = 'tag soon'; tag.textContent = 'Coming soon'; }
+      else if (r.version === S.version) { tag.className = 'tag latest'; tag.textContent = 'Latest'; }
+      if (tag.textContent) head.appendChild(tag);
+      var d = document.createElement('p'); d.className = 'release-date'; d.textContent = r.date; head.appendChild(d);
+      art.appendChild(head);
+      var ul = document.createElement('ul'); ul.className = 'changes';
+      (r.changes || []).forEach(function (c) {
+        var li = document.createElement('li');
+        var t = document.createElement('span'); t.className = 'ctype ' + c.type; t.textContent = { new: 'New', fix: 'Fixed', change: 'Changed' }[c.type] || c.type;
+        var s = document.createElement('span'); s.textContent = c.text;
+        li.appendChild(t); li.appendChild(s); ul.appendChild(li);
+      });
+      art.appendChild(ul);
+      var dl = document.createElement('p'); dl.className = 'release-dl';
+      var any = false;
+      Object.keys(labels).forEach(function (k) {
+        var u = r.downloads && r.downloads[k];
+        if (u && u.charAt(0) !== '#') { var a = document.createElement('a'); a.href = u; a.textContent = labels[k]; dl.appendChild(a); any = true; }
+      });
+      if (!any) dl.textContent = r.upcoming ? 'Installers are on the way.' : 'Download links coming soon.';
+      art.appendChild(dl);
+      list.appendChild(art);
+    });
   }
   var y = document.getElementById('year'); if (y) y.textContent = new Date().getFullYear();
 })();
