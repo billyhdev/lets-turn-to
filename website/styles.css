@@ -297,6 +297,11 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; position: absolute; right: 6px; top: 50%; width: 10px; height: 10px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: translateY(-70%) rotate(45deg); transition: transform .15s; }
 details[open] summary::after { transform: translateY(-30%) rotate(225deg); }
 details p { color: var(--ink-2); margin: -6px 0 22px; }
+details p + p, details ul + p { margin-top: 0; }
+details ul { color: var(--ink-2); margin: 0 0 18px; padding-left: 1.2em; }
+details ul li { margin: 0 0 8px; }
+details ul + p:last-child, details p:last-child { margin-bottom: 22px; }
+details .faq-note { font-size: 14px; color: var(--ink-3); }
 .questions { border-top: 1px solid var(--line); }
 
 /* Close */

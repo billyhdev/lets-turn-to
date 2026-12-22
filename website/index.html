@@ -221,7 +221,32 @@
   <div class="reading">
     <h2 id="faq-title">Questions</h2>
     <div class="questions">
-      <details><summary>Does it cost anything?</summary><p>The app is free. Deepgram bills your church’s account by the minute while the app is listening. Settings shows the minutes used this month, and listening stops on its own after a long silence.</p></details>
+      <details><summary>What does it cost?</summary>
+        <p><strong>The app is free, and it always will be.</strong> There’s no subscription, no ads and no paid version. The only running cost is the speech recognition, which your church pays to Deepgram directly, from its own account.</p>
+        <ul>
+          <li><strong>Deepgram bills by the minute, only while the app is listening.</strong> Its Nova-3 model costs $0.0048 a minute on pay-as-you-go. That’s a promotional price. The usual price is $0.0077 a minute. (Prices checked December 2026.)</li>
+          <li><strong>Example:</strong> listening for a whole 90-minute service costs about $0.43, or about $0.69 at the usual price. Four Sundays a month comes to roughly $1.75 to $2.75.</li>
+          <li><strong>New Deepgram accounts get $200 of free credit</strong>, which covers hundreds of hours of listening, often a few years of Sundays.</li>
+          <li>Listening stops on its own after a long silence, and Settings shows the minutes used this month, so there are no surprises.</li>
+          <li>API.Bible is only needed for NIV, NLT and The Message, and its free Starter plan is enough for most churches. See the next question.</li>
+        </ul>
+        <p class="faq-note">Deepgram and API.Bible set their own prices, which can change. Check <a href="https://deepgram.com/pricing" rel="noopener">deepgram.com/pricing</a> and <a href="https://api.bible" rel="noopener">api.bible</a> for the latest.</p>
+      </details>
+      <details><summary>Which Bible versions are supported?</summary>
+        <p><strong>Built in. These are free, need no key and work offline:</strong></p>
+        <ul>
+          <li>World English Bible (WEB), the default English version (public domain)</li>
+          <li>King James Version (KJV) (public domain)</li>
+          <li>개역한글, the Korean Revised Version (1961)</li>
+        </ul>
+        <p><strong>With an API.Bible key. These need the internet:</strong></p>
+        <ul>
+          <li>New International Version (NIV)</li>
+          <li>New Living Translation (NLT)</li>
+          <li>The Message (MSG)</li>
+        </ul>
+        <p>Which of these you can show depends on your API.Bible key and the licence that comes with it. API.Bible’s free Starter plan is for non-commercial use. It allows 5,000 requests a month, and you can add up to three copyrighted translations to it. Paste your key in Settings, and the app checks which versions it can use. It only fetches the verses it shows and keeps them for up to 30 days, so a month of Sundays uses a small part of the allowance.</p>
+      </details>
       <details><summary>Does it work with Canva, PowerPoint and Keynote?</summary><p>Yes. The verse is drawn in its own see-through window on top of whatever is on the projector, so it works with any presentation app. Test it with your own setup before your first service.</p></details>
       <details><summary>What if it shows the wrong verse?</summary><p>Press <kbd>Esc</kbd>, <kbd>C</kbd> or <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> to hide it, or use “Wrong verse? Pick it…” to choose the right one. In Ask mode nothing reaches the screen until the operator presses <kbd>Enter</kbd>.</p></details>
       <details><summary>Can it understand Korean sermons?</summary><p>Yes, though Korean listening is still in development. It listens for references in English and Korean, like “요한복음 3장 16절”, and shows the verse in both languages. English is the most reliable for now.</p></details>
