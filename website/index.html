@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Let’s Turn To: the verse your pastor names, on the projector</title>
-<meta name="description" content="A free Mac and Windows app for churches. When the pastor names a Bible reference, the verse appears on the projector, over your Canva, PowerPoint or Keynote slides. Public domain English Bibles are included; add other versions with your own API.Bible key.">
+<meta name="description" content="A free Mac and Windows app for churches. When the pastor names a Bible reference, the verse appears on the projector, over your Canva, PowerPoint or Keynote slides. Public domain English Bibles are included; add other versions with your own API.Bible key. Voice commands are customizable.">
 <link rel="canonical" href="https://letsturnto.com/">
 <meta property="og:title" content="Let’s Turn To">
 <meta property="og:description" content="When the pastor names a Bible reference, the verse appears on the projector, over the slides you already use.">
@@ -16,6 +16,7 @@
 <script src="/releases.js" defer></script>
 <script src="/config.js" defer></script>
 <script src="/site.js" defer></script>
+<script src="/scenes.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -24,10 +25,10 @@
   <div class="wide">
     <a class="brand" href="/"><img src="/icon.svg" alt="">Let’s Turn To</a>
     <nav aria-label="Main">
-      <a class="more" href="#how">How it works</a>
       <a class="more" href="/features">Features</a>
       <a class="more" href="/releases">Releases</a>
-      <a href="#download">Download</a>
+      <a class="more" href="/install">How to Install</a>
+      <a href="/download">Download</a>
       <a class="nav-give" href="#give"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Donate</a>
     </nav>
   </div>
@@ -42,7 +43,7 @@
     <h1 id="title">Say the verse. See it on screen.</h1>
     <p class="lede">Over the Canva, PowerPoint or Keynote slides you already use. Free for churches, with two public domain English Bibles included.</p>
     <div class="actions">
-      <a class="button light" href="#download">Download the app</a>
+      <a class="button light" href="/download">Download the app</a>
       <a class="button outline-light" href="#give">Support it</a>
     </div>
     <p class="meta"><a href="/releases">Version <span data-version></span></a> for Mac and Windows. No account needed. <a href="/features">See every feature</a></p>
@@ -75,78 +76,68 @@
 </section>
 
 
-<section class="section" id="how" aria-labelledby="how-title">
-  <div class="wide">
-    <h2 id="how-title" class="center">From the pulpit to the projector</h2>
-    <div class="flow" role="img" aria-label="The pastor's microphone feeds the app on the projector computer. Speech becomes text, the app finds Ephesians 2:8 to 10, and the verse appears over the slide.">
-      <figure class="node">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" class="disc"/><rect x="47" y="24" width="26" height="46" rx="13" class="ink"/><path d="M38 58v4a22 22 0 0 0 44 0v-4" class="stroke"/><path d="M60 84v14M48 98h24" class="stroke"/></svg>
-        <figcaption>The pastor speaks</figcaption>
-      </figure>
-      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 80 20"><path d="M2 10h70M64 3l8 7-8 7"/></svg></div>
-      <figure class="node">
-        <div class="bubble">“…turn to <mark>Ephesians two, eight through ten</mark>…”</div>
-        <figcaption>Speech becomes text</figcaption>
-      </figure>
-      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 80 20"><path d="M2 10h70M64 3l8 7-8 7"/></svg></div>
-      <figure class="node">
-        <div class="chip big">Ephesians 2:8–10</div>
-        <figcaption>The reference is found</figcaption>
-      </figure>
-      <div class="arrow" aria-hidden="true"><svg viewBox="0 0 80 20"><path d="M2 10h70M64 3l8 7-8 7"/></svg></div>
-      <figure class="node">
-        <div class="mini-screen"><span class="r">Ephesians 2:8</span><span class="l"></span><span class="l short"></span><span class="l ko"></span></div>
-        <figcaption>The verse appears</figcaption>
-      </figure>
+<!-- Scroll scenes: styles.css shows them finished; scenes.js plays them as the page scrolls. -->
+<section class="scene-scroll listen-scene" id="how" data-scene="listen" aria-labelledby="how-title">
+  <div class="pin">
+    <h2 id="how-title" class="sr-only">How it works: from the pulpit to the projector</h2>
+    <p class="sr-only">The pastor says “Let’s turn to John chapter three, verse sixteen.” The control window writes down the words, finds John 3:16, and puts the verse on the projector.</p>
+    <div class="scene-inner">
+      <div class="steps">
+        <h3 data-out="0.3 0.33">Speech becomes text</h3>
+        <div class="found">
+          <h3 data-in="0.33 0.366">The reference is found</h3>
+          <span class="chip-amber" data-in="0.396 0.42">John 3:16</span>
+        </div>
+      </div>
+      <div class="app-win" aria-hidden="true">
+        <div class="app-bar"><i></i><i></i><i></i>Let’s Turn To</div>
+        <div class="app-view"><div class="app-ui">
+          <div class="app-strip top"><span class="b stop">Stop listening</span><span class="on"><i></i>Listening</span><span class="lvl"><i></i></span><span class="gap"></span><span class="seg"><span class="b dark">Auto</span><span class="b">Ask</span></span></div>
+          <div class="app-in i1">Type a reference, e.g. john 3:16</div>
+          <div class="app-in i2">Book — start typing</div><div class="app-in i3">Chapter</div><div class="app-in i4">Verse</div><div class="app-in i5">Last verse</div>
+          <div class="app-panel wait"><b class="t">Waiting for you</b><span class="dim">Nothing waiting. Speech missed a verse?</span></div>
+          <div class="app-panel live"><b class="t">On the projector</b>
+            <span class="dim none" data-out="0.384 0.39">Slides only.</span>
+            <div class="live-card" data-in="0.396 0.414"><b>John 3:16</b><p><sup>16</sup>For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.<small>World English Bible</small></p><span class="b">← Previous</span> <span class="b">Next →</span></div>
+          </div>
+          <div class="app-panel script"><b class="t">Transcript</b><p class="said-words"><span>Good</span> <span>morning,</span> <span>church.</span> <span>Let’s</span> <span>turn</span> <span>to</span> <span>John</span> <span>chapter</span> <span>three,</span> <span>verse</span> <span>sixteen.</span></p><small data-in="0.282 0.294">Context: John 3</small></div>
+          <div class="app-panel past"><b class="t">History</b><span class="blue" data-in="0.396 0.414">1. John 3:16</span></div>
+          <div class="app-strip foot"><span class="b">Blank</span><span class="b">Clear verse</span><span class="gap"></span><span class="b">Tutorial</span><span class="b">Settings</span></div>
+        </div></div>
+      </div>
+    </div>
+    <div class="room" data-in="0.52 0.6">
+      <div class="room-cam" aria-hidden="true">
+        <picture>
+          <source type="image/webp" srcset="/img/chapel-centered.webp">
+          <img src="/img/chapel-centered.jpg" alt="" width="1536" height="1024" loading="lazy">
+        </picture>
+        <div class="room-shade"></div>
+        <div class="room-front"><div class="room-screen">
+          <div class="room-verse" data-in="0.8 0.83">
+            <p>For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.</p>
+            <div class="reference">John 3:16<span>World English Bible</span></div>
+          </div>
+        </div></div>
+      </div>
+      <h3 data-in="0.82 0.87">The verse is on the projector</h3>
+      <p class="room-note">AI-generated photo, not a real church or real people</p>
     </div>
   </div>
 </section>
 
-<section class="section on-surface" aria-labelledby="said-title">
-  <div class="content">
-    <h2 id="said-title" class="center">Say it the way you normally would</h2>
-    <div class="said-grid">
-      <div class="said"><p class="q">“John three sixteen”</p><span class="chip">John 3:16</span></div>
-      <div class="said"><p class="q">“First Corinthians chapter eight, verse twelve”</p><span class="chip">1 Corinthians 8:12</span></div>
-      <div class="said"><p class="q">“Matthew five, three through twelve”</p><span class="chip">Matthew 5:3–12</span></div>
-      <div class="said"><p class="ctx">After John 3:16</p><p class="q">“The next verse”</p><span class="chip">John 3:17</span></div>
-      <div class="said"><p class="ctx">After John 3:16</p><p class="q">“I mean verse fourteen”</p><span class="chip">John 3:14</span></div>
-      <div class="said muted"><p class="q">“I told Mark three times”</p><span class="chip none">Nothing shown</span></div>
+<section class="scene-scroll ways-scene" data-scene="ways" aria-labelledby="said-title">
+  <div class="pin">
+    <div class="scene-inner">
+      <h2 id="said-title">Say it the way you normally would</h2>
+      <p class="ways-note"><b>Voice commands are customizable.</b> Add your own phrases in Settings, in English or Korean.</p>
+      <div class="ways">
+        <div class="way" data-in="0.04 0.12"><p><small>After John 3:16</small>“The next verse”</p><span class="answer" data-slide="0.18 0.28">John 3:17</span></div>
+        <div class="way" data-in="0.32 0.4"><p><small>After John 3:16</small>“I mean verse fourteen”</p><span class="answer" data-slide="0.46 0.56">John 3:14</span></div>
+        <div class="way" data-in="0.6 0.68"><p><small>Just talking</small>“I told Mark three times”</p><span class="answer nothing" data-slide="0.76 0.86">Nothing shown</span></div>
+      </div>
+      <p class="more-link"><a href="/features#voice">All voice commands, interpreters, settings and languages →</a></p>
     </div>
-
-    <p class="center more-link"><a href="/features#voice">All voice commands, interpreters, settings and languages →</a></p>
-  </div>
-</section>
-
-
-
-
-<section class="section" id="download" aria-labelledby="download-title">
-  <div class="content">
-    <h2 id="download-title" class="center">Download Let’s Turn To</h2>
-    <p class="sub center">Version <span data-version></span>, released <span data-released></span>. <a href="/releases">What’s new</a></p>
-    <p class="notice center-block"><strong>By downloading, you agree to the <a href="/terms">Terms of Use</a>.</strong> The app is free, comes with no warranty and is used at your own risk. The terms <strong>limit our liability, including for negligence</strong>.</p>
-    <div class="dl-grid">
-      <div class="dl" data-card="macArm">
-        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="16" y="6" width="88" height="58" rx="5" class="frame"/><rect x="22" y="12" width="76" height="46" rx="2" class="glass"/><path d="M4 66h112l-6 8H10z" class="frame"/></svg>
-        <h3>Mac with Apple silicon</h3>
-        <p>M1 or later</p>
-        <a class="button dark" data-dl="macArm" download>Download .dmg · 145 MB</a>
-      </div>
-      <div class="dl" data-card="macIntel">
-        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="16" y="6" width="88" height="58" rx="5" class="frame"/><rect x="22" y="12" width="76" height="46" rx="2" class="glass"/><path d="M4 66h112l-6 8H10z" class="frame"/></svg>
-        <h3>Mac with Intel</h3>
-        <p>Older Macs</p>
-        <a class="button dark" data-dl="macIntel" download>Download .dmg · 151 MB</a>
-      </div>
-      <div class="dl" data-card="windows">
-        <svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="4" width="100" height="62" rx="4" class="frame"/><rect x="16" y="10" width="88" height="50" rx="2" class="glass"/><path d="M50 66h20l4 10H46z" class="frame"/></svg>
-        <h3>Windows 10 or 11</h3>
-        <p>Preview</p>
-        <a class="button dark" data-dl="windows" download>Download .exe · 144 MB</a>
-      </div>
-    </div>
-    <p class="notice center-block"><strong>Expect a warning the first time.</strong> The app isn’t signed with a paid certificate yet. Step 1 below shows how to open it.</p>
   </div>
 </section>
 
@@ -165,49 +156,6 @@
     </div>
   </div>
 </section>
-
-<section class="section" id="setup" aria-labelledby="setup-title">
-  <div class="content">
-    <h2 id="setup-title" class="center">Set up in four steps</h2>
-    <ol class="strip">
-      <li>
-        <div class="pic" aria-hidden="true">
-          <div class="dmg"><span class="app-ico"><img src="/icon.svg" alt=""></span><svg viewBox="0 0 60 20"><path d="M2 10h48M42 3l8 7-8 7"/></svg><span class="folder">Applications</span></div>
-        </div>
-        <h3>Install</h3>
-        <p>Drag it to Applications. On first open, go to System Settings → Privacy &amp; Security → <b>Open Anyway</b>. On Windows: More info → <b>Run anyway</b>.</p>
-      </li>
-      <li>
-        <div class="pic" aria-hidden="true">
-          <div class="field"><span class="lbl">Deepgram key</span><span class="input">••••••••••••••</span><span class="tick"><i></i>Let Deepgram use our audio to improve its models</span></div>
-        </div>
-        <h3>Add your Deepgram key</h3>
-        <p>From a <a href="https://deepgram.com" target="_blank" rel="noopener">Deepgram</a> account in your church’s name. Billed per minute while listening.</p>
-      </li>
-      <li>
-        <div class="pic" aria-hidden="true">
-          <div class="field"><span class="lbl">Input</span><span class="meter"><i></i></span><span class="lbl">Projector</span><span class="input">Display 2</span></div>
-        </div>
-        <h3>Pick mic and projector</h3>
-        <p>Watch the meter move when someone speaks.</p>
-      </li>
-      <li>
-        <div class="pic" aria-hidden="true">
-          <div class="mini-screen test"><span class="r">John 3:16</span><span class="l"></span><span class="l short"></span></div>
-        </div>
-        <h3>Test over your slides</h3>
-        <p>Show the test verse, then press your clicker. Start in Ask mode.</p>
-      </li>
-    </ol>
-    <details class="more-setup">
-      <summary>Bible versions and keyboard shortcuts</summary>
-      <p>The app comes with two public domain English Bibles, WEB and KJV, which work offline. To add others, such as NIV, NLT, The Message or Korean, paste your own <a href="https://api.bible" target="_blank" rel="noopener">API.Bible</a> key under Bible versions.</p>
-      <p><kbd>Enter</kbd> show · <kbd>Esc</kbd> dismiss · <kbd>B</kbd> blank · <kbd>C</kbd> clear · <kbd>←</kbd> <kbd>→</kbd> step verses · <kbd>⌘</kbd> <kbd>K</kbd> type a reference · <kbd>P</kbd> pick a verse · <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> hide from anywhere.</p>
-    </details>
-  </div>
-</section>
-
-
 
 <section class="section on-surface" id="privacy" aria-labelledby="privacy-title">
   <div class="content">
@@ -253,7 +201,7 @@
       <details><summary>What if it shows the wrong verse?</summary><p>Press <kbd>Esc</kbd>, <kbd>C</kbd> or <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>H</kbd> to hide it, or use “Wrong verse? Pick it…” to choose the right one. In Ask mode nothing reaches the screen until the operator presses <kbd>Enter</kbd>.</p></details>
       <details><summary>Can it understand Korean sermons?</summary><p>Yes, though Korean listening is still in development. It listens for references in English and Korean, like “요한복음 3장 16절”, and shows the verse in the versions you have turned on. The Bibles that come with the app are in English. To show Korean verses, you need your own API.Bible key. See “Which Bible versions and languages can it show?”. English listening is the most reliable for now.</p></details>
       <details><summary>Does it need the internet?</summary><p>Yes, for listening, and for versions you add with an API.Bible key. Typing or picking a reference by hand works offline with the Bibles that come with the app.</p></details>
-      <details><summary>Why does my computer warn me when I open it?</summary><p>The installers aren’t signed with a paid developer certificate yet. That is one of the things donations will pay for. Step 1 of the setup shows how to open it.</p></details>
+      <details><summary>Why does my computer warn me when I open it?</summary><p>The installers aren’t signed with a paid developer certificate yet. That is one of the things donations will pay for. <a href="/install">Step 1 of How to Install</a> shows how to open it.</p></details>
       <details><summary>Why does my Mac ask for my password after an update?</summary><p>The app keeps your Deepgram and API.Bible keys encrypted, and the Mac’s keychain holds what unlocks them. Until the app is signed with a paid developer certificate, your Mac treats each new version as a different app, so it asks before letting it in. The entry is called “speech-to-verse Safe Storage”, after the app’s old name. Enter your Mac login password and choose <b>Always Allow</b>. The app never sees that password. It shouldn’t ask on a first install.</p></details>
     </div>
   </div>
@@ -268,10 +216,11 @@
       <div>
         <a class="brand" href="/"><img src="/icon.svg" alt="" width="24" height="24">Let’s Turn To</a>
         <p>Shows the verse your pastor names, over your slides.</p>
+        <p><a class="foot-link" href="/features#voice">Customizable voice commands</a>, in English and Korean.</p>
       </div>
       <div>
         <h4>Get started</h4>
-        <ul><li><a href="/#download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/#setup">Setup</a></li><li><a href="/#how">How it works</a></li><li><a href="/features">Features</a></li></ul>
+        <ul><li><a href="/download">Download</a></li><li><a href="/releases">Releases</a></li><li><a href="/install">How to Install</a></li><li><a href="/#how">How it works</a></li><li><a href="/features">Features</a></li></ul>
       </div>
       <div>
         <h4>Policies</h4>

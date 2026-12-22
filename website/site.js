@@ -1,9 +1,12 @@
 (function () {
   var S = window.SITE || {};
+  // Downloads and setup used to be sections of the home page. Links shared before then still work.
+  var moved = { '#download': '/download', '#setup': '/install' }[location.hash];
+  if (moved && location.pathname === '/') { location.replace(moved); return; }
   document.querySelectorAll('[data-dl]').forEach(function (a) {
     var url = S.downloads && S.downloads[a.getAttribute('data-dl')];
     if (url && url.charAt(0) !== '#') a.href = url;
-    else { a.setAttribute('aria-disabled', 'true'); a.classList.add('soon'); a.href = '#download'; }
+    else { a.setAttribute('aria-disabled', 'true'); a.classList.add('soon'); a.href = '/download'; }
   });
   document.querySelectorAll('[data-version]').forEach(function (el) { el.textContent = S.version || ''; });
   document.querySelectorAll('[data-released]').forEach(function (el) { el.textContent = S.released || ''; });
