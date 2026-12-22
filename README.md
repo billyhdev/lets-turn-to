@@ -2,6 +2,8 @@
 
 The pastor says a Bible reference aloud and the verse appears on the projector, in English and Korean, drawn over the Canva or PowerPoint slides the team already presents. A Mac menu-bar app for one church. No accounts, no backend.
 
+Website and downloads: https://letsturnto.com
+
 Built from the plan "Speech-to-Verse: Build Plan" (6 December 2026).
 
 ## Status
