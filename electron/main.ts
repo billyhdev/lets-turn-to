@@ -84,6 +84,7 @@ function createOperator(): BrowserWindow {
  */
 async function openSavedKeys(win: BrowserWindow): Promise<void> {
   if (!hasApiKey() && !hasApiBibleKey()) return;
+  await new Promise((done) => setTimeout(done, KEYS_AFTER_SHOW_MS));
   if (process.platform === 'darwin' && app.isPackaged && loadSettings().keysOpenedIn !== app.getVersion()) {
     await dialog.showMessageBox(win, {
       type: 'info',
@@ -292,7 +293,12 @@ function main(): void {
     controller.notice('This is the Intel version of the app, but this Mac has Apple silicon. It works, but it opens slowly. For a faster start, download the Apple silicon version from letsturnto.com.');
   }
   controllerRef = controller;
+  const firstWindow = createOperator();
+  operator = firstWindow;
+  const keysOpened = new Promise<void>((done) => firstWindow.once('show', () => void openSavedKeys(firstWindow).finally(done)));
+  void keysOpened.then(afterKeysOpen);
   const session: Session = {
+    keysOpened,
     controller,
     bible,
     remote,
@@ -318,9 +324,6 @@ function main(): void {
     controller.patch({ outputDisplayMissing: false });
   }
 
-  const firstWindow = createOperator();
-  operator = firstWindow;
-  firstWindow.once('show', () => setTimeout(() => void openSavedKeys(firstWindow).then(afterKeysOpen), KEYS_AFTER_SHOW_MS));
   rebuildOverlay();
   screen.on('display-added', rebuildOverlay);
   screen.on('display-removed', rebuildOverlay);

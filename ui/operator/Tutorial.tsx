@@ -24,7 +24,7 @@ function covers(hole: Box | null): CSSProperties[] {
   ];
 }
 
-export function Tutorial({ index, onMove, onClose }: { index: number; onMove: (index: number) => void; onClose: () => void }) {
+export function Tutorial({ index, onMove, onClose }: { index: number; onMove: (index: number) => void; onClose: (seen: boolean) => void }) {
   const step = TUTORIAL[index];
   const last = index === TUTORIAL.length - 1;
   const target = step?.target;
@@ -69,7 +69,7 @@ export function Tutorial({ index, onMove, onClose }: { index: number; onMove: (i
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return; // already handled, e.g. Esc that cancelled recording a shortcut
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onClose(false);
       else if (isTyping()) return;
       else if (e.key === 'ArrowRight' && !last) onMove(index + 1);
       else if (e.key === 'ArrowLeft' && index > 0) onMove(index - 1);
@@ -108,13 +108,13 @@ export function Tutorial({ index, onMove, onClose }: { index: number; onMove: (i
             {index + 1} of {TUTORIAL.length}
           </span>
           {!last && (
-            <button className="link" onClick={onClose}>
+            <button className="link" onClick={() => onClose(true)}>
               Skip tutorial
             </button>
           )}
           <div className="spacer" />
           {index > 0 && <button onClick={() => onMove(index - 1)}>Back</button>}
-          <button ref={nextRef} className="primary" onClick={() => (last ? onClose() : onMove(index + 1))}>
+          <button ref={nextRef} className="primary" onClick={() => (last ? onClose(true) : onMove(index + 1))}>
             {index === 0 ? 'Start tour' : last ? 'Finish' : 'Next'}
           </button>
         </div>

@@ -74,7 +74,7 @@ export type Settings = {
   /** Anonymous id for API.Bible usage reporting (FUMS). Random, not tied to any person. */
   fumsDeviceId: string | null;
   /** The tutorial opens by itself until it is finished or skipped, on a new install and on an update from before it existed. */
-  tutorialDone: boolean;
+  tutorialSeen: boolean;
   /** The app version that last opened the saved keys. A different one may make macOS ask for the login password. */
   keysOpenedIn: string | null;
 };
@@ -121,7 +121,7 @@ export const defaultSettings = (): Settings => ({
   apiBibleTranslations: [],
   apiBibleListVersion: 1,
   fumsDeviceId: null,
-  tutorialDone: false,
+  tutorialSeen: false,
   keysOpenedIn: null,
 });
 
