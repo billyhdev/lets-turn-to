@@ -333,7 +333,7 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .toc b { font-weight: 600; }
 .toc ul { margin: 8px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; }
 .toc li { margin-bottom: 4px; }
-@media (max-width: 600px) { .toc ul { columns: 1; } .doc table { font-size: 14px; } }
+@media (max-width: 600px) { .toc ul { columns: 1; } .doc table { font-size: 14px; } .doc td, .doc th { overflow-wrap: anywhere; padding-right: 8px; } }
 
 /* Hero: the speaking part */
 .hero-icon { display: block; width: 72px; height: 72px; margin: 0 0 22px; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
