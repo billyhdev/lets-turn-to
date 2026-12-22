@@ -73,6 +73,8 @@ export type Settings = {
   fumsDeviceId: string | null;
   /** The tutorial opens by itself until it is finished or skipped, on a new install and on an update from before it existed. */
   tutorialDone: boolean;
+  /** The app version that last opened the saved keys. A different one may make macOS ask for the login password. */
+  keysOpenedIn: string | null;
 };
 
 export const defaultSettings = (): Settings => ({
@@ -117,6 +119,7 @@ export const defaultSettings = (): Settings => ({
   apiBibleTranslations: [],
   fumsDeviceId: null,
   tutorialDone: false,
+  keysOpenedIn: null,
 });
 
 type Stored = Settings & { deepgramKeyEnc?: string; apiBibleKeyEnc?: string };
@@ -152,7 +155,7 @@ export function hasApiKey(): boolean {
 export function setApiKey(key: string): void {
   if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is not available on this machine.');
   const enc = safeStorage.encryptString(key.trim()).toString('base64');
-  writeFileSync(file(), JSON.stringify({ ...readStored(), deepgramKeyEnc: enc }, null, 2));
+  writeFileSync(file(), JSON.stringify({ ...readStored(), deepgramKeyEnc: enc, keysOpenedIn: app.getVersion() }, null, 2));
 }
 
 export function getApiKey(): string | null {
@@ -205,6 +208,7 @@ export function setApiBibleKey(key: string | null): void {
   } else {
     if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure storage is not available on this machine.');
     stored.apiBibleKeyEnc = safeStorage.encryptString(key.trim()).toString('base64');
+    stored.keysOpenedIn = app.getVersion();
   }
   writeFileSync(file(), JSON.stringify(stored, null, 2));
 }

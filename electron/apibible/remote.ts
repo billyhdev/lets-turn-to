@@ -71,12 +71,22 @@ export function describeError(e: unknown): string {
 export class RemoteBibles {
   private translations: RemoteTranslation[];
   private cache = new Map<string, CacheEntry>();
+  private cacheOpened = false;
   private inflight = new Map<string, Promise<RemoteText>>();
   /** A new id every time the app starts, as FUMS asks. */
   readonly sessionId = randomUUID();
 
   constructor(private readonly d: Deps) {
-    this.translations = d.getKey() ? d.loadTranslations() : [];
+    this.translations = d.loadTranslations();
+  }
+
+  /**
+   * Reads the saved verses and drops expired ones. Not done in the constructor: decrypting can make
+   * macOS ask for a password, and that must wait until the app's window is up.
+   */
+  openCache(): void {
+    if (this.cacheOpened) return;
+    this.cacheOpened = true;
     this.loadCache();
   }
 
@@ -127,6 +137,7 @@ export class RemoteBibles {
 
   /** Clears every saved verse (key removed or changed, licence ended). */
   clearCache(bibleId?: string): void {
+    this.openCache();
     if (bibleId) {
       for (const k of [...this.cache.keys()]) if (k.startsWith(`${bibleId}|`)) this.cache.delete(k);
     } else this.cache.clear();
@@ -135,6 +146,7 @@ export class RemoteBibles {
 
   /** Cached text if fresh and complete, else null. Synchronous, for building a card at once. */
   cached(code: string, ref: VerseRef): RemoteText | null {
+    this.openCache();
     const t = this.find(code);
     if (!t) return null;
     const k = `${t.bibleId}|${passageId(ref)}`;
@@ -255,6 +267,7 @@ export class RemoteBibles {
           fumsToken: res.meta?.fumsToken ?? '',
           fetchedAt: this.d.now(),
         };
+        this.openCache();
         this.cache.set(k, entry);
         this.saveCache();
         return entry;

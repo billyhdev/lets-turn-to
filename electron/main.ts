@@ -1,7 +1,7 @@
 // Main process: windows, menu-bar presence, display handling, and wiring.
 // All logic lives here or in modules it owns; the windows only capture audio and draw state.
 
-import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, nativeImage, protocol, safeStorage, screen } from 'electron';
+import { BrowserWindow, Menu, Tray, app, dialog, globalShortcut, nativeImage, nativeTheme, protocol, safeStorage, screen } from 'electron';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ import { Controller } from './controller';
 import { HideKeys } from './hideKeys';
 import { en } from '../parser/en';
 import { RETIRED_NOTICE, withoutRetired } from './retiredTranslations';
-import { backgroundsDir, defaultSettings, displayTranslationsFrom, getApiBibleKey, hideTimingFrom, loadSettings, saveSettings, type Settings, voiceCommandsFrom } from './settings';
+import { backgroundsDir, defaultSettings, displayTranslationsFrom, getApiBibleKey, getApiKey, hasApiBibleKey, hasApiKey, hideTimingFrom, loadSettings, saveSettings, type Settings, voiceCommandsFrom } from './settings';
 import { wireIpc, type Session } from './ipc';
 import { UPDATE_CHECK_EVERY_MS, findUpdate } from './updates';
 import { UsageMeter } from './usage';
@@ -33,6 +33,8 @@ let controllerRef: Controller | null = null;
 let stopListening: () => void = () => {};
 let quitting = false;
 
+const KEYS_AFTER_SHOW_MS = 1_000; // let the window draw first: the keychain prompt freezes it
+const SHOW_ANYWAY_MS = 8_000; // a slow first launch still gets a window, in the app's own colour
 const UPDATE_FIRST_CHECK_MS = 15_000; // let the app settle first
 
 function pageUrl(win: BrowserWindow, page: 'operator' | 'output'): void {
@@ -49,9 +51,19 @@ function createOperator(): BrowserWindow {
     minWidth: 820,
     minHeight: 560,
     title: APP_NAME,
+    show: false, // shown once it has something to show, so nobody sees an empty white window
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#18181a' : '#f6f6f4', // --bg in ui/operator/styles.css
     // This window captures the microphone, so it must keep running at full speed while hidden.
     webPreferences: { preload: preload(), contextIsolation: true, sandbox: false, backgroundThrottling: false },
   });
+  let shown = false;
+  const showOnce = () => {
+    if (shown || win.isDestroyed()) return;
+    shown = true;
+    win.show();
+  };
+  win.once('ready-to-show', showOnce);
+  setTimeout(showOnce, SHOW_ANYWAY_MS);
   pageUrl(win, 'operator');
   win.on('close', (ev) => {
     if (quitting) return;
@@ -63,6 +75,26 @@ function createOperator(): BrowserWindow {
   });
   win.on('closed', () => (operator = null));
   return win;
+}
+
+/**
+ * Opens the saved keys once the window is up, not when a service starts: macOS may ask for the login
+ * password first, because it treats each unsigned version as a different app. Says so before it does.
+ */
+async function openSavedKeys(win: BrowserWindow): Promise<void> {
+  if (!hasApiKey() && !hasApiBibleKey()) return;
+  if (process.platform === 'darwin' && app.isPackaged && loadSettings().keysOpenedIn !== app.getVersion()) {
+    await dialog.showMessageBox(win, {
+      type: 'info',
+      message: 'Your Mac may ask for your password next',
+      detail:
+        'It protects the Deepgram and API.Bible keys you saved, and checks with you when the app is new or updated. Enter the password you use to log in to this Mac, then choose Always Allow. The app never sees your password.',
+      buttons: ['Continue'],
+    });
+  }
+  getApiKey();
+  getApiBibleKey();
+  saveSettings({ keysOpenedIn: app.getVersion() });
 }
 
 let askingToClose = false;
@@ -184,7 +216,7 @@ function main(): void {
       return safeStorage.encryptString(text).toString('base64');
     },
     decrypt: (blob) => safeStorage.decryptString(Buffer.from(blob, 'base64')),
-    loadTranslations: () => loadSettings().apiBibleTranslations ?? [],
+    loadTranslations: () => (hasApiBibleKey() ? (loadSettings().apiBibleTranslations ?? []) : []),
     saveTranslations: (t) => void saveSettings({ apiBibleTranslations: t }),
     deviceId,
     onRequest: () => usage.addApiCall(),
@@ -244,7 +276,9 @@ function main(): void {
   // Check the key's translations at startup; the last known list is used until then.
   // Skipped when the list is less than a week old: each check costs several API.Bible requests.
   const checkedRecently = Date.now() - settings.apiBibleCheckedAt < 7 * 24 * 3600 * 1000 && remote.list().length > 0;
-  if (getApiBibleKey() && !checkedRecently) {
+  const afterKeysOpen = () => {
+    remote.openCache();
+    if (checkedRecently || !getApiBibleKey()) return;
     remote.refresh().then(
       () => {
         saveSettings({ apiBibleCheckedAt: Date.now() });
@@ -252,6 +286,9 @@ function main(): void {
       },
       (e: unknown) => controller.notice(`API.Bible check failed: ${describeError(e)}. Using the translations found last time.`),
     );
+  };
+  if (app.runningUnderARM64Translation) {
+    controller.notice('This is the Intel version of the app, but this Mac has Apple silicon. It works, but it opens slowly. For a faster start, download the Apple silicon version from letsturnto.com.');
   }
   controllerRef = controller;
   const session: Session = {
@@ -280,7 +317,9 @@ function main(): void {
     controller.patch({ outputDisplayMissing: false });
   }
 
-  operator = createOperator();
+  const firstWindow = createOperator();
+  operator = firstWindow;
+  firstWindow.once('show', () => setTimeout(() => void openSavedKeys(firstWindow).then(afterKeysOpen), KEYS_AFTER_SHOW_MS));
   rebuildOverlay();
   screen.on('display-added', rebuildOverlay);
   screen.on('display-removed', rebuildOverlay);
