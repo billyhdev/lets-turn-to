@@ -2,6 +2,7 @@
   "name": "speech-to-verse",
   "version": "0.2.0",
   "private": true,
+  "license": "MIT",
   "description": "Shows the Bible verse the pastor names, over the slides, in English and Korean.",
   "main": "dist-electron/main.js",
   "type": "module",
