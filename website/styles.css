@@ -67,6 +67,11 @@ code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: rg
 .contact-form .button { justify-self: start; margin-top: 10px; }
 .soon { opacity: .45; pointer-events: none; cursor: not-allowed; }
 
+/* Demo page */
+.demo-video { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--night); }
+.demo-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 0; }
+.doc .demo-actions .button.dark { color: var(--paper); }
+
 /* Header */
 .site-header { position: absolute; inset: 0 0 auto 0; z-index: 5; color: var(--night-ink); }
 .site-header.solid { position: static; background: var(--night); }
