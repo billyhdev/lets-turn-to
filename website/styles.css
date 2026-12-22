@@ -68,7 +68,8 @@ code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: rg
 .site-header nav { margin-left: auto; display: flex; gap: 26px; font-size: 16px; }
 .site-header nav a { text-decoration: none; color: var(--night-muted); }
 .site-header nav a:hover { color: var(--night-ink); }
-@media (max-width: 760px) { .site-header nav a.more { display: none; } .site-header nav { gap: 18px; } }
+@media (max-width: 760px) { .site-header nav a.more { display: none; } .site-header nav { gap: 14px; align-items: center; } }
+@media (max-width: 480px) { .site-header nav a[href$="#download"] { display: none; } }
 
 /* 1. Opening */
 .opening { background: var(--night); color: var(--night-ink); padding: 132px 0 0; overflow: hidden; }
@@ -279,14 +280,14 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 }
 
 /* 9. Gift */
-.gift { background: var(--night); color: var(--night-ink); padding: 104px 0; }
-.gift .content { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 56px; align-items: end; }
+.gift { background: radial-gradient(80% 120% at 15% 0%, #3a2814 0%, var(--night) 60%); color: var(--night-ink); padding: 112px 0; border-top: 1px solid rgba(217,144,47,.25); border-bottom: 1px solid rgba(217,144,47,.25); }
+.gift .content.gift-inner { display: grid; grid-template-columns: 200px 1fr; gap: 56px; align-items: center; }
 .gift h2 { font-size: clamp(32px, 4vw, 52px); line-height: 1.05; margin-bottom: 20px; }
 .gift p { color: var(--night-muted); }
 .gift .fine { font-size: 14px; max-width: 40em; }
 .gift .fine a { color: var(--night-ink); }
-.gift .give { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-@media (max-width: 860px) { .gift .content { grid-template-columns: 1fr; gap: 24px; } }
+.gift .give { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 8px 0 22px; }
+@media (max-width: 860px) { .gift .content.gift-inner { grid-template-columns: 1fr; gap: 20px; } .gift-art svg { width: 84px; } }
 
 /* 10. Questions */
 details { border-bottom: 1px solid var(--line); }
@@ -451,3 +452,51 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .release-dl { margin: 0; color: var(--ink-3); font-size: 15px; display: flex; flex-wrap: wrap; gap: 16px; }
 .release-dl a { font-weight: 600; }
 .gift .church { display: inline-block; margin: 4px 0 16px; padding: 10px 14px; border-radius: 12px; background: rgba(217,144,47,.14); font-size: 16px; }
+
+/* Hero: the sanctuary seen from the pews */
+.scene { position: relative; aspect-ratio: 16 / 9; border-radius: 14px 14px 0 0; overflow: hidden; container-type: inline-size; background: #15110d; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+.scene .room, .scene .pews { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scene .pews { z-index: 3; pointer-events: none; }
+.scene .screen { position: absolute; left: 39.25%; top: 6.44%; width: 56.5%; height: 57.67%; z-index: 2; overflow: hidden; border-radius: 3px; box-shadow: 0 0 6cqw rgba(159,180,216,.18); }
+.scene .screen .slide { position: absolute; inset: 0; background: radial-gradient(90% 120% at 85% 10%, #c98a4a 0%, #6e5a4a 35%, #2f3540 75%); }
+.scene .screen .slide span { position: absolute; left: 5%; top: 7%; font-size: 1.5cqw; color: #fff; font-weight: 600; }
+.scene .screen .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.64); }
+.scene .screen .card { position: absolute; left: 7%; right: 7%; top: 50%; transform: translateY(-50%); text-align: center; color: #fff; opacity: 0; animation: screen-in .6s ease-out 2.5s forwards; }
+.scene .card .ref { font-size: 1.15cqw; margin-bottom: .9em; }
+.scene .card .en { font-size: 2.05cqw; line-height: 1.36; }
+.scene .card .ko { font-size: 1.7cqw; }
+.scene .pastor .mouth { transform-box: fill-box; transform-origin: center; animation: talk 2.4s steps(1) 1; }
+.scene .pastor .head { transform-box: fill-box; transform-origin: 50% 100%; animation: nod 3.2s ease-in-out infinite; }
+.scene .pastor .arm { transform-box: fill-box; transform-origin: 0% 30%; animation: gesture 3.2s ease-in-out infinite; }
+.scene .say-bubble { position: absolute; z-index: 4; left: 4%; top: 6%; width: min(34%, 380px); margin: 0; }
+@keyframes screen-in { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .scene *, .scene .screen .card { animation: none !important; opacity: 1; } }
+@media (max-width: 760px) {
+  .scene { overflow: visible; margin-bottom: 118px; border-radius: 10px; }
+  .scene .room, .scene .pews { border-radius: 10px; }
+  .scene .card .ko { display: none; }
+  .scene .card .en { font-size: 2.6cqw; }
+  .scene .card .ref { font-size: 1.8cqw; }
+  .scene .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; border-radius: 4px 18px 18px 18px; }
+  .scene .say-bubble::before { top: -9px; bottom: auto; left: 22%; clip-path: polygon(0 100%, 0 0, 100% 100%); }
+  .scene .say-bubble .words { font-size: 15px; }
+}
+/* Donate */
+.nav-give { display: inline-flex; align-items: center; gap: 6px; color: var(--night) !important; background: var(--amber); padding: 7px 14px; border-radius: 999px; font-weight: 600; margin: -7px 0; }
+.nav-give:hover { background: #e8a243; }
+.nav-give svg { width: 15px; height: 15px; fill: currentColor; }
+.button.give-btn { background: var(--amber); color: #1d1206; }
+.button.give-btn:hover { background: #e8a243; }
+.button.give-btn.big { min-height: 56px; padding: 0 30px; font-size: 18px; border-radius: 12px; }
+.gift .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 600; color: var(--amber); margin: 0 0 12px; }
+.gift .give-note { font-size: 15px; color: var(--night-muted); }
+.gift-art svg { width: 180px; height: auto; display: block; }
+.gift-art .ring { fill: rgba(217,144,47,.12); stroke: rgba(217,144,47,.5); stroke-width: 1.5; }
+.gift-art .heart { fill: var(--amber); }
+/* Features page */
+.more-link { margin: 40px 0 0; font-weight: 600; }
+.more-link a { color: var(--ink); }
+.page-intro { padding-bottom: 0; }
+.page-intro h1 { font-size: clamp(36px, 5vw, 60px); line-height: 1.05; margin-bottom: 16px; }
+.actions.centered { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.page-intro p.sub.center { margin-top: 0; }
