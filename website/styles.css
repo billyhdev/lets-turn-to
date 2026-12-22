@@ -451,3 +451,11 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .release-dl { margin: 0; color: var(--ink-3); font-size: 15px; display: flex; flex-wrap: wrap; gap: 16px; }
 .release-dl a { font-weight: 600; }
 .gift .church { display: inline-block; margin: 4px 0 16px; padding: 10px 14px; border-radius: 12px; background: rgba(217,144,47,.14); font-size: 16px; }
+
+/* Contact page */
+.contact-form { display: grid; gap: 8px; margin-top: 28px; }
+.contact-form label { font-weight: 600; margin-top: 10px; }
+.contact-form select, .contact-form textarea { width: 100%; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--ink-3); border-radius: 10px; padding: 10px 12px; }
+.contact-form textarea { resize: vertical; }
+.contact-form .note { font-size: 15px; color: var(--ink-2); margin: 0; }
+.contact-form .button { justify-self: start; margin-top: 10px; }
