@@ -514,3 +514,9 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .app-out .reference .ko { word-break: keep-all; }
 .app-out .reference .translations { display: block; font-size: .6em; font-weight: 400; opacity: .7; margin-top: .2em; }
 @media (prefers-reduced-motion: reduce) { .app-out { animation: none; opacity: 1; } }
+/* The hero photo runs edge to edge; its caption stays in the column. */
+.opening .stage { width: 100vw; margin-left: calc(50% - 50vw); }
+.opening .stage .scene.photo { border-radius: 0; }
+.opening .stage .stage-note { padding-left: 24px; padding-right: 24px; max-width: 1232px; margin: 0 auto; }
+.scene.photo .say-bubble { left: max(1.5%, calc(50vw - 592px)); }
+@media (max-width: 760px) { .opening .stage .scene.photo .say-bubble { left: 16px; right: 16px; } }
