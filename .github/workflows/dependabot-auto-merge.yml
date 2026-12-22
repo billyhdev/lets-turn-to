@@ -1,0 +1,45 @@
+# Merges Dependabot's patch and minor npm updates once the rules on main are met
+# (checks, CodeQL). Major updates and anything Electron wait for the owner.
+# It never checks out or runs the pull request's code, because its token can write.
+name: Dependabot auto-merge
+
+on: pull_request
+
+permissions: {}
+
+jobs:
+  auto-merge:
+    name: Approve and auto-merge
+    # Both must be Dependabot: if anyone else pushes to its branch, the owner reviews it.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: update
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      - name: Approve and turn on auto-merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ECOSYSTEM: ${{ steps.update.outputs.package-ecosystem }}
+          # The largest jump in the pull request, so one major holds back a whole group.
+          UPDATE_TYPE: ${{ steps.update.outputs.update-type }}
+          NAMES: ${{ steps.update.outputs.dependency-names }}
+        run: |
+          hold() { echo "::notice::Left for manual review: $1"; exit 0; }
+          [ "$ECOSYSTEM" = npm_and_yarn ] || hold "not an npm update"
+          case "$UPDATE_TYPE" in
+            version-update:semver-patch | version-update:semver-minor) ;;
+            *) hold "not a patch or minor update" ;;
+          esac
+          [ -n "$NAMES" ] || hold "no library names found"
+          # The tests don't launch Electron or build installers.
+          if tr ',' '\n' <<<"$NAMES" | grep -qE '^ *(electron|electron-.*|@electron/.*) *$'; then
+            hold "includes Electron"
+          fi
+          gh pr review "$PR_URL" --approve --body "Patch or minor update. Merges once the required checks pass."
+          gh pr merge "$PR_URL" --auto --squash --match-head-commit "$HEAD_SHA"
