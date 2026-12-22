@@ -99,6 +99,19 @@ export function App() {
 
       {state.outputDisplayMissing && <div className="banner bad">Projector display not found. Plug it in or choose it in Settings.</div>}
 
+      {state.listenProblem && (
+        <div className="banner bad" role="alert">
+          {state.listenProblem}
+        </div>
+      )}
+      {state.updateVersion && !state.listening && (
+        <div className="banner info">
+          Version {state.updateVersion} is available.
+          <button onClick={() => void window.stv.openExternal('https://letsturnto.com/releases')}>See what’s new</button>
+          <button onClick={() => send({ type: 'dismissUpdate' })}>Later</button>
+        </div>
+      )}
+
       <form
         className="lookup"
         onSubmit={(e) => {

@@ -25,7 +25,9 @@ const api = {
   setSettings: (p: Partial<Settings>): Promise<Settings> => ipcRenderer.invoke('settings:set', p),
   /** Opens the file dialog and copies the chosen picture into the app. Both null when cancelled. */
   chooseBackground: (): Promise<{ name: string | null; error: string | null }> => ipcRenderer.invoke('background:choose'),
-  setApiKey: (key: string): Promise<void> => ipcRenderer.invoke('settings:key', key),
+  /** Saves the Deepgram key, then returns a message saying whether Deepgram accepts it. */
+  setApiKey: (key: string): Promise<string> => ipcRenderer.invoke('settings:key', key),
+  checkApiKey: (): Promise<string> => ipcRenderer.invoke('settings:checkKey'),
   getKeys: (): Promise<{ deepgram: string | null; apiBible: string | null }> => ipcRenderer.invoke('keys:get'),
   listDisplays: (): Promise<{ id: number; label: string; bounds: { x: number; y: number; width: number; height: number }; primary: boolean }[]> =>
     ipcRenderer.invoke('displays:list'),

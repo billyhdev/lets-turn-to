@@ -25,6 +25,16 @@
     var card = document.querySelector('[data-card="' + pick + '"]');
     if (card) card.classList.add('suggested');
   }
+  // Contact page: hands the message to the visitor's own email app. Nothing is sent from the site.
+  var form = document.getElementById('contact-form');
+  if (form && S.email) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      location.href = 'mailto:' + S.email +
+        '?subject=' + encodeURIComponent('Speech to Verse: ' + form.elements.topic.value) +
+        '&body=' + encodeURIComponent(form.elements.message.value.replace(/\r?\n/g, '\r\n'));
+    });
+  }
   // Releases page
   var list = document.getElementById('release-list');
   if (list) {

@@ -191,10 +191,11 @@ function SetupTab({
           label="Deepgram key"
           saved={deepgramKey}
           onSave={async (k) => {
-            await window.stv.setApiKey(k);
+            const message = await window.stv.setApiKey(k);
             onDeepgramSaved(k.trim());
-            return 'Saved.';
+            return message;
           }}
+          onCheck={() => window.stv.checkApiKey()}
         />
         <label className="check">
           <input
@@ -651,6 +652,11 @@ function AdvancedTab({ s, save }: { s: Loaded; save: Save }) {
           <input type="checkbox" checked={s.openAtLogin} onChange={(e) => void save({ openAtLogin: e.target.checked })} />
           Open when the Mac starts
         </label>
+        <label className="check">
+          <input type="checkbox" checked={s.checkForUpdates} onChange={(e) => void save({ checkForUpdates: e.target.checked })} />
+          Tell me when a new version is available
+        </label>
+        <p className="hint">Asks GitHub once a day. It never downloads or installs anything by itself.</p>
       </section>
       <UsageSection s={s} save={save} />
       <ScheduleEditor s={s} save={save} />
