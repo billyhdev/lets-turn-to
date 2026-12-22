@@ -711,3 +711,9 @@ details .faq-note { font-size: 14px; color: var(--ink-3); }
   .dl-rows .dl { grid-template-columns: 54px minmax(0, 1fr); }
   .dl-rows .dl .button { grid-column: 1 / -1; grid-row: 3; margin-top: 12px; }
 }
+/* Phones: the bubble's pointer reaches up onto the photo, left of the AI-photo note. */
+@media (max-width: 760px) {
+  .scene.photo .say-bubble { transform-origin: 14px 0; }
+  .scene.photo .say-bubble::before { left: 14px; top: -34px; width: 24px; height: 35px; }
+  .section[aria-labelledby="download-title"] { padding-top: 56px; }
+}
