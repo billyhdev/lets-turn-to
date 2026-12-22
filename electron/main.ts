@@ -103,7 +103,7 @@ function main(): void {
   let deviceId = settings.fumsDeviceId;
   if (!deviceId) {
     deviceId = randomUUID();
-    saveSettings({ fumsDeviceId: deviceId });
+    saveSettings({ fumsDeviceId: deviceId, tutorialPending: true }); // no id yet: the first launch on this computer
   }
   const usageFile = join(app.getPath('userData'), 'usage.json');
   const usage = new UsageMeter({

@@ -13,9 +13,9 @@ type Display = Awaited<ReturnType<typeof window.stv.listDisplays>>[number];
 type Translation = Awaited<ReturnType<typeof window.stv.listTranslations>>[number];
 type Loaded = Settings & { hasKey: boolean; hasApiBibleKey: boolean };
 type Save = (p: Partial<Settings>) => Promise<void>;
-type Tab = 'setup' | 'versions' | 'display' | 'voice' | 'advanced';
+export type SettingsTab = 'setup' | 'versions' | 'display' | 'voice' | 'advanced';
 
-const TABS: { id: Tab; label: string }[] = [
+const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'setup', label: 'Setup' },
   { id: 'versions', label: 'Bible versions' },
   { id: 'display', label: 'Display' },
@@ -23,11 +23,21 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'advanced', label: 'Advanced' },
 ];
 
-export function SettingsPanel({ state, onClose }: { state: AppState; onClose: () => void }) {
+export function SettingsPanel({
+  state,
+  onClose,
+  tutorialTab,
+}: {
+  state: AppState;
+  onClose: () => void;
+  /** The tab the tutorial is explaining, while it runs. */
+  tutorialTab?: SettingsTab;
+}) {
   const [s, setS] = useState<Loaded | null>(null);
   const [keys, setKeys] = useState<{ deepgram: string | null; apiBible: string | null }>({ deepgram: null, apiBible: null });
   const [translations, setTranslations] = useState<Translation[]>([]);
-  const [tab, setTab] = useState<Tab>('setup');
+  const [chosenTab, setTab] = useState<SettingsTab>('setup');
+  const tab = tutorialTab ?? chosenTab;
 
   useEffect(() => {
     void window.stv.getSettings().then(setS);
@@ -42,7 +52,7 @@ export function SettingsPanel({ state, onClose }: { state: AppState; onClose: ()
   };
 
   return (
-    <div className="modal" role="dialog" aria-label="Settings">
+    <div className={tutorialTab ? 'modal touring' : 'modal'} role="dialog" aria-label="Settings">
       <div className="sheet">
         <header>
           <h2>Settings</h2>
@@ -125,7 +135,7 @@ function SetupTab({
 
   return (
     <div className="tabpanel">
-      <section>
+      <section data-tutorial="microphone">
         <h3>Microphone</h3>
         <select value={s.inputDeviceId ?? ''} onChange={(e) => void save({ inputDeviceId: e.target.value || null })}>
           <option value="">System default</option>
@@ -141,7 +151,7 @@ function SetupTab({
         <p className="hint">Talk into it: the bar should move. A feed from the sound desk works best.</p>
       </section>
 
-      <section>
+      <section data-tutorial="language">
         <h3>Service language</h3>
         <div className="choices">
           {SERVICE_LANGUAGES.map((o) => (
@@ -162,7 +172,7 @@ function SetupTab({
         {state.listening && <p className="hint">Changing this restarts listening.</p>}
       </section>
 
-      <section>
+      <section data-tutorial="projector">
         <h3>Projector</h3>
         <select
           value={s.outputDisplay?.id ?? ''}
@@ -184,7 +194,7 @@ function SetupTab({
         </div>
       </section>
 
-      <section>
+      <section data-tutorial="speech-key">
         <h3>Speech recognition key</h3>
         <p className="hint">From Deepgram. Needed for listening; typing a verse works without it.</p>
         <KeyField
@@ -242,7 +252,7 @@ function VersionsTab({
 
   return (
     <div className="tabpanel">
-      <section>
+      <section data-tutorial="versions">
         <h3>On screen</h3>
         <p className="hint">Tick the versions to show. Drag to change the order, top to bottom.</p>
         <VersionList state={state} translations={translations} />
@@ -433,7 +443,7 @@ function DisplayTab({ s, save }: { s: Loaded; save: Save }) {
         <p className="hint">Verses the app is unsure about always wait for you.</p>
       </section>
 
-      <section>
+      <section data-tutorial="look">
         <h3>Look</h3>
         <div className="pair">
           <label>
@@ -456,7 +466,7 @@ function DisplayTab({ s, save }: { s: Loaded; save: Save }) {
         <p className="hint">Long passages shrink to fit, then split into pages.</p>
       </section>
 
-      <section>
+      <section data-tutorial="goes-away">
         <h3>When the verse goes away</h3>
         <p className="hint">
           By default a verse stays on the projector until someone removes it: the clicker, the operator (C or the hide shortcut), a spoken
@@ -499,7 +509,7 @@ function HideKeySettings({ s, save }: { s: Loaded; save: Save }) {
   const [recording, setRecording] = useState(false);
   const [hint, setHint] = useState('');
   return (
-    <section>
+    <section data-tutorial="clicker">
       <h3>Hide the verse with a clicker or key</h3>
       <label>
         Hide with
@@ -588,7 +598,7 @@ function VoiceTab({ s, save }: { s: Loaded; save: Save }) {
         its own.
       </p>
       {COMMANDS.map((c) => (
-        <section key={c.key}>
+        <section key={c.key} data-tutorial={c.key === 'nextVerse' ? 'voice' : undefined}>
           <h3>{c.title}</h3>
           <p className="hint">{c.help}</p>
           <PhraseList phrases={commands[c.key]} placeholder={c.placeholder} onChange={(list) => set(c.key, list)} />
@@ -690,7 +700,7 @@ function UsageSection({ s, save }: { s: Loaded; save: Save }) {
   const hoursLeft = s.deepgramRatePerHour > 0 ? left / s.deepgramRatePerHour : 0;
   const apiPct = u ? Math.min(100, (u.apiCallsMonth / API_BIBLE_MONTHLY) * 100) : 0;
   return (
-    <section>
+    <section data-tutorial="automation">
       <h3>Free tier usage</h3>
       {u ? (
         <>
