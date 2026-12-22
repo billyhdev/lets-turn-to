@@ -60,4 +60,12 @@
     });
   }
   var y = document.getElementById('year'); if (y) y.textContent = new Date().getFullYear();
+
+  // Hero photo: scale the projected verse with the picture (drawn in the photo's 1536 px space).
+  var scene = document.querySelector('.scene.photo');
+  if (scene) {
+    var fit = function () { scene.style.setProperty('--k', scene.clientWidth / 1536); };
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(scene); else window.addEventListener('resize', fit);
+  }
 })();
