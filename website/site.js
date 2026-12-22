@@ -60,4 +60,20 @@
     });
   }
   var y = document.getElementById('year'); if (y) y.textContent = new Date().getFullYear();
+
+  // Hero photo: scale the projected verse with the picture (drawn in the photo's 1536 px space).
+  var scene = document.querySelector('.scene.photo');
+  if (scene) {
+    var fit = function () { scene.style.setProperty('--k', scene.clientWidth / 1536); };
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(scene); else window.addEventListener('resize', fit);
+    // Play the bubble, the spoken words and the verse once the bubble scrolls into view, not before.
+    if (window.IntersectionObserver) {
+      scene.classList.add('wait');
+      var io = new IntersectionObserver(function (entries) {
+        if (entries.some(function (e) { return e.isIntersecting; })) { scene.classList.remove('wait'); io.disconnect(); }
+      }, { threshold: 0, rootMargin: '0px' });
+      io.observe(scene.querySelector('.say-bubble') || scene);
+    }
+  }
 })();

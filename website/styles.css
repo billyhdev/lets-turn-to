@@ -68,7 +68,9 @@ code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: rg
 .site-header nav { margin-left: auto; display: flex; gap: 26px; font-size: 16px; }
 .site-header nav a { text-decoration: none; color: var(--night-muted); }
 .site-header nav a:hover { color: var(--night-ink); }
-@media (max-width: 760px) { .site-header nav a.more { display: none; } .site-header nav { gap: 18px; } }
+@media (max-width: 760px) { .site-header nav a.more { display: none; } .site-header nav { gap: 14px; align-items: center; } }
+@media (max-width: 480px) { .site-header nav a[href$="#download"] { display: none; } }
+@media (max-width: 360px) { .site-header .wide { gap: 14px; } .site-header nav { gap: 14px; font-size: 15px; } }
 
 /* 1. Opening */
 .opening { background: var(--night); color: var(--night-ink); padding: 132px 0 0; overflow: hidden; }
@@ -213,7 +215,7 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 @media (max-width: 860px) { .controls { grid-template-columns: 1fr 1fr; row-gap: 40px; } .picker span { padding: 10px 9px; font-size: 14px; } .picker span:first-child { min-width: 0; } .keycaps span { width: 44px; height: 44px; font-size: 18px; } }
 
 /* Download */
-.dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.dl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .dl { background: var(--paper); border-radius: 18px; padding: 32px 24px 28px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; border: 2px solid transparent; }
 .dl svg { width: 120px; height: 80px; margin-bottom: 14px; }
 .dl .frame, .df-pc .frame { fill: #2a2722; }
@@ -224,7 +226,7 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 .dl.suggested { border-color: var(--amber); }
 .dl.suggested h3::after { content: none; }
 .notice { margin: 28px auto 0; max-width: 46em; padding: 16px 20px; background: #f8ecd6; border-radius: 12px; color: #4a3610; text-align: center; font-size: 16px; }
-@media (max-width: 760px) { .dl-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .dl-grid { grid-template-columns: 1fr; } }
 
 /* Setup strip */
 .strip { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; counter-reset: s; }
@@ -279,14 +281,14 @@ mark { background: #f8e6c6; color: var(--ink); border-radius: 3px; padding: 0 3p
 }
 
 /* 9. Gift */
-.gift { background: var(--night); color: var(--night-ink); padding: 104px 0; }
-.gift .content { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 56px; align-items: end; }
+.gift { background: radial-gradient(80% 120% at 15% 0%, #3a2814 0%, var(--night) 60%); color: var(--night-ink); padding: 112px 0; border-top: 1px solid rgba(217,144,47,.25); border-bottom: 1px solid rgba(217,144,47,.25); }
+.gift .content.gift-inner { display: grid; grid-template-columns: 200px 1fr; gap: 56px; align-items: center; }
 .gift h2 { font-size: clamp(32px, 4vw, 52px); line-height: 1.05; margin-bottom: 20px; }
 .gift p { color: var(--night-muted); }
 .gift .fine { font-size: 14px; max-width: 40em; }
 .gift .fine a { color: var(--night-ink); }
-.gift .give { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
-@media (max-width: 860px) { .gift .content { grid-template-columns: 1fr; gap: 24px; } }
+.gift .give { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 8px 0 22px; }
+@media (max-width: 860px) { .gift .content.gift-inner { grid-template-columns: 1fr; gap: 20px; } .gift-art svg { width: 84px; } }
 
 /* 10. Questions */
 details { border-bottom: 1px solid var(--line); }
@@ -295,6 +297,11 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: ""; position: absolute; right: 6px; top: 50%; width: 10px; height: 10px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: translateY(-70%) rotate(45deg); transition: transform .15s; }
 details[open] summary::after { transform: translateY(-30%) rotate(225deg); }
 details p { color: var(--ink-2); margin: -6px 0 22px; }
+details p + p, details ul + p { margin-top: 0; }
+details ul { color: var(--ink-2); margin: 0 0 18px; padding-left: 1.2em; }
+details ul li { margin: 0 0 8px; }
+details ul + p:last-child, details p:last-child { margin-bottom: 22px; }
+details .faq-note { font-size: 14px; color: var(--ink-3); }
 .questions { border-top: 1px solid var(--line); }
 
 /* Close */
@@ -331,7 +338,7 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .toc b { font-weight: 600; }
 .toc ul { margin: 8px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; }
 .toc li { margin-bottom: 4px; }
-@media (max-width: 600px) { .toc ul { columns: 1; } .doc table { font-size: 14px; } }
+@media (max-width: 600px) { .toc ul { columns: 1; } .doc table { font-size: 14px; } .doc td, .doc th { overflow-wrap: anywhere; padding-right: 8px; } }
 
 /* Hero: the speaking part */
 .hero-icon { display: block; width: 72px; height: 72px; margin: 0 0 22px; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
@@ -351,11 +358,11 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .say-bubble { flex: 0 1 400px; position: relative; margin-bottom: 64px; background: rgba(243,239,230,.96); color: #16140f; border-radius: 18px 18px 18px 4px; padding: 14px 16px 12px; box-shadow: 0 20px 50px rgba(0,0,0,.45); }
 .say-bubble::before { content: ""; position: absolute; left: -9px; bottom: 0; width: 14px; height: 14px; background: inherit; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
 .words { margin: 0 0 12px; font-size: clamp(14px, 1.35vw, 18px); line-height: 1.45; }
-.words mark { opacity: 0; animation: word .3s ease-out 1.35s forwards; background: rgba(217,144,47,.28); color: #7a4a10; border-radius: 4px; padding: 0 3px; font-weight: 600; }
-.words span { opacity: 0; animation: word .35s ease-out forwards; }
-.words > span:nth-child(1) { animation-delay: .3s } .words > span:nth-child(2) { animation-delay: .7s } .words > span:nth-child(3) { animation-delay: 1.05s }
-.words mark span:nth-child(1) { animation-delay: 1.4s } .words mark span:nth-child(2) { animation-delay: 1.9s } .words > span:last-child { animation-delay: 2.2s }
-.detected { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #f3efe6; background: #16140f; border-radius: 999px; padding: 5px 12px 5px 8px; opacity: 0; transform: translateY(4px); animation: pop .35s ease-out 2.5s forwards; }
+.words mark { opacity: 0; animation: word .2s ease-out .55s forwards; background: rgba(217,144,47,.28); color: #7a4a10; border-radius: 4px; padding: 0 3px; font-weight: 600; }
+.words span { opacity: 0; animation: word .2s ease-out forwards; }
+.words > span:nth-child(1) { animation-delay: .15s } .words > span:nth-child(2) { animation-delay: .3s } .words > span:nth-child(3) { animation-delay: .45s }
+.words mark span:nth-child(1) { animation-delay: .6s } .words mark span:nth-child(2) { animation-delay: .8s } .words > span:last-child { animation-delay: .95s }
+.detected { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #f3efe6; background: #16140f; border-radius: 999px; padding: 5px 12px 5px 8px; opacity: 0; transform: translateY(4px); animation: pop .25s ease-out 1.05s forwards; }
 .detected svg { width: 14px; height: 14px; fill: none; stroke: #4fd08a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .projector .card { animation: verse-in .6s ease-out 2.8s both; }
 @keyframes talk { 0%,24%,48%,72% { transform: scaleY(1) } 12%,36%,60%,84% { transform: scaleY(.3) } 100% { transform: scaleY(.25) } }
@@ -451,3 +458,101 @@ details p { color: var(--ink-2); margin: -6px 0 22px; }
 .release-dl { margin: 0; color: var(--ink-3); font-size: 15px; display: flex; flex-wrap: wrap; gap: 16px; }
 .release-dl a { font-weight: 600; }
 .gift .church { display: inline-block; margin: 4px 0 16px; padding: 10px 14px; border-radius: 12px; background: rgba(217,144,47,.14); font-size: 16px; }
+
+/* Hero: the sanctuary seen from the pews */
+.scene { position: relative; aspect-ratio: 16 / 9; border-radius: 14px 14px 0 0; overflow: hidden; container-type: inline-size; background: #15110d; box-shadow: 0 0 0 1px rgba(255,255,255,.06); }
+.scene .screen { position: absolute; left: 39.25%; top: 6.44%; width: 56.5%; height: 57.67%; z-index: 2; overflow: hidden; border-radius: 3px; box-shadow: 0 0 6cqw rgba(159,180,216,.18); }
+.scene .say-bubble { position: absolute; z-index: 4; left: 4%; top: 6%; width: min(34%, 380px); margin: 0; }
+@keyframes screen-in { from { opacity: 0 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) { .scene.photo .say-bubble { opacity: 1; } .scene * { animation: none !important; } .scene .app-out, .scene .screen::before { opacity: 1; } }
+@media (max-width: 760px) {
+  .scene { overflow: visible; margin-bottom: 118px; border-radius: 10px; }
+          .scene .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; border-radius: 4px 18px 18px 18px; }
+  .scene .say-bubble::before { top: -9px; bottom: auto; left: 22%; clip-path: polygon(0 100%, 0 0, 100% 100%); }
+  .scene .say-bubble .words { font-size: 15px; }
+}
+/* Donate */
+.nav-give { display: inline-flex; align-items: center; gap: 6px; color: var(--night) !important; background: var(--amber); padding: 7px 14px; border-radius: 999px; font-weight: 600; margin: -7px 0; }
+.nav-give:hover { background: #e8a243; }
+.nav-give svg { width: 15px; height: 15px; fill: currentColor; }
+.button.give-btn { background: var(--amber); color: #1d1206; }
+.button.give-btn:hover { background: #e8a243; }
+.button.give-btn.big { min-height: 56px; padding: 0 30px; font-size: 18px; border-radius: 12px; }
+.gift .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 600; color: var(--amber); margin: 0 0 12px; }
+.gift .give-note { font-size: 15px; color: var(--night-muted); }
+.gift-art svg { width: 180px; height: auto; display: block; }
+.gift-art .ring { fill: rgba(217,144,47,.12); stroke: rgba(217,144,47,.5); stroke-width: 1.5; }
+.gift-art .heart { fill: var(--amber); }
+/* Features page */
+.more-link { margin: 40px 0 0; font-weight: 600; }
+.more-link a { color: var(--ink); }
+.page-intro { padding-bottom: 0; }
+.page-intro h1 { font-size: clamp(36px, 5vw, 60px); line-height: 1.05; margin-bottom: 16px; }
+.actions.centered { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.page-intro p.sub.center { margin-top: 0; }
+
+/* Hero photo: AI-generated chapel, the verse drawn on its screen */
+.scene.photo { aspect-ratio: 16 / 9; background: #d9cdb8; }
+.scene.photo picture, .scene.photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; display: block; }
+.scene.photo .screen { left: 0; top: 0; width: 1100px; height: 600px; overflow: visible; background: none; box-shadow: none; border-radius: 0; transform-origin: 0 0; transform: scale(var(--k, .77)) matrix3d(0.76716062,0.0091540617,0,1.8265383e-05,0.0063301265,0.76275281,0,1.9676428e-06,0,0,1,0,673,95,0,1); mix-blend-mode: screen; }
+.scene.photo .screen::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 80% at 50% 45%, rgba(255,246,230,.07), rgba(255,246,230,.02) 70%, transparent); opacity: 0; animation: screen-in .3s ease-out 1.15s forwards; }
+.scene.photo .say-bubble { left: 1.5%; top: 72%; width: min(30%, 340px); transform-origin: 0 100%; animation: bubble-in .35s cubic-bezier(.2,.8,.2,1) both; }
+/* Hero animations wait until the photo is on screen (site.js adds .wait, then removes it). */
+.scene.wait *, .scene.wait *::before { animation-play-state: paused !important; }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) {
+        .scene.photo .say-bubble { left: 0; right: 0; top: calc(100% + 14px); width: auto; }
+  .scene.photo .say-bubble::before { left: 32%; }
+  .scene.photo .say-bubble { transform-origin: 32% 0; }
+}
+
+/* The verse on the hero photo uses the app's own projector layout (ui/output/styles.css),
+   drawn at 600 px tall, so every size is the app's 1080p size × 0.5556. */
+@font-face { font-family: "STV Verse Serif"; src: url(/fonts/noto-serif-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "STV Verse Serif KR"; src: url(/fonts/noto-serif-kr-verse.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "STV Verse Sans KR"; src: url(/fonts/noto-sans-kr-ref.woff2) format("woff2"); font-weight: 500; font-display: swap; }
+.app-out { position: absolute; inset: 0; opacity: 0; animation: screen-in .25s linear 1.15s forwards; }
+.app-out .out-card { position: absolute; inset: 36px 88px; display: flex; flex-direction: column; justify-content: center; color: #fff; text-align: center; line-height: 1.35; font-size: 31px; filter: blur(.6px); text-shadow: 0 0 12px rgba(255,244,225,.3); }
+.app-out .text { margin: 0; font-family: "STV Verse Serif", "Noto Serif", Georgia, serif; }
+.app-out .text.ko { font-family: "STV Verse Serif KR", "Noto Serif KR", "AppleMyungjo", serif; word-break: keep-all; line-height: 1.5; }
+.app-out hr { border: 0; border-top: 1px solid rgba(255,255,255,.35); width: 30%; margin: .6em auto; }
+.app-out .reference { margin-top: .8em; font-family: "STV Verse Sans KR", "Noto Sans KR", sans-serif; font-weight: 500; font-size: .55em; opacity: .9; }
+.app-out .reference .ko { word-break: keep-all; }
+.app-out .reference .translations { display: block; font-size: .6em; font-weight: 400; opacity: .7; margin-top: .2em; }
+@media (prefers-reduced-motion: reduce) { .app-out { animation: none; opacity: 1; } }
+/* The hero photo runs edge to edge; its caption stays in the column. */
+.opening .stage { width: 100vw; margin-left: calc(50% - 50vw); }
+.opening .stage .scene.photo { border-radius: 0; }
+.opening .stage .stage-note { padding-left: 24px; padding-right: 24px; max-width: 1232px; margin: 0 auto; }
+.scene.photo .say-bubble { left: max(1.5%, calc(50vw - 592px)); }
+@media (max-width: 760px) { .opening .stage .scene.photo .say-bubble { left: 16px; right: 16px; } }
+
+/* Wide screens: the headline sits on the empty wall at the photo's upper left. */
+@media (min-width: 1100px) {
+  .opening { padding-top: 68px; }
+  .opening > .wide { position: relative; }
+  .opening .stage { margin-top: 0; }
+  .hero-copy { position: absolute; z-index: 3; top: 3.6vw; left: calc(50% - 50vw + 4.5vw); width: 35vw; color: #1b1813; }
+  .hero-copy .hero-icon { display: none; }
+  .opening .hero-copy h1 { font-size: clamp(40px, 3.9vw, 76px); max-width: none; }
+  .opening .hero-copy .lede { color: #4d463b; font-size: clamp(16px, 1.3vw, 22px); margin: 1.1vw 0 1.6vw; }
+  .hero-copy .button.light { background: #1b1813; color: #f3efe6; }
+  .hero-copy .button.light:hover { background: #000; }
+  .hero-copy .button.outline-light { color: #1b1813; border-color: rgba(27,24,19,.45); }
+  .hero-copy .button.outline-light:hover { border-color: #1b1813; background: rgba(27,24,19,.06); }
+  .opening .hero-copy .meta { color: #5b5446; font-size: clamp(13px, 1vw, 16px); }
+  .opening .hero-copy .meta a { color: #1b1813; }
+  .scene.photo .say-bubble { left: 4.5vw; top: 56%; }
+}
+
+/* Below 1100 px the headline sits above the photo, so the earlier, centred photo is used (see the <picture> sources). */
+@media (max-width: 1099px) {
+  .scene.photo .screen { transform: scale(var(--k,.77)) matrix3d(0.91352808,-0.049330412,0,-6.6825283e-05,-0.051192363,0.94378212,0,-6.5837431e-05,0,0,1,0,194,108,0,1); }
+}
+
+/* The AI-photo note sits quietly over the photo's bottom-right corner (outside the role="img" scene so screen readers get it). */
+.opening .stage > .stage-note { position: absolute; z-index: 3; top: calc(100vw * 9 / 16 - 9px); transform: translateY(-100%); right: 12px; left: auto; max-width: none; margin: 0; padding: 0; text-align: right; font-size: 11px; line-height: 1.3; color: rgba(255,255,255,.6); text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; }
+@media (max-width: 760px) { .opening .stage > .stage-note { font-size: 9px; top: calc(100vw * 9 / 16 - 5px); right: 8px; left: 8px; } }
+@media (max-width: 760px) { .opening .stage { padding-bottom: 22px; } }
+/* A soft shade along the photo's bottom edge so the AI-photo note stays legible. */
+.scene.photo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 12%; z-index: 1; background: linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,.38)); pointer-events: none; }
