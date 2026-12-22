@@ -70,6 +70,7 @@ code { font: 14px ui-monospace, SFMono-Regular, Menlo, monospace; background: rg
 .site-header nav a:hover { color: var(--night-ink); }
 @media (max-width: 760px) { .site-header nav a.more { display: none; } .site-header nav { gap: 14px; align-items: center; } }
 @media (max-width: 480px) { .site-header nav a[href$="#download"] { display: none; } }
+@media (max-width: 360px) { .site-header .wide { gap: 14px; } .site-header nav { gap: 14px; font-size: 15px; } }
 
 /* 1. Opening */
 .opening { background: var(--night); color: var(--night-ink); padding: 132px 0 0; overflow: hidden; }
