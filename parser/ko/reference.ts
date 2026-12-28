@@ -101,8 +101,32 @@ function readPart(sc: Scan, i: number): Num | null {
   return null;
 }
 
+/** What a speaker may say between two tries at a number. */
+const HESITATION = /(?:음|어|그)*/y;
+
+/**
+ * A stuttered number: "이 이장", "20 28절", "두 두 장". The word at i is a whole number, the next number starts the
+ * same way, and only the second has its 장 or 절. Returns the second. "20 21절" is left alone: it is two verses.
+ */
+function readRestarted(sc: Scan, i: number): Num | null {
+  const { s, first } = sc;
+  const wordEnd = first.indexOf(true, i + 1);
+  if (!first[i] || wordEnd < 0) return null;
+  const word = s.slice(i, wordEnd);
+  const native = nativeKorean(word, 0);
+  const tried = /^\d+$/.test(word) ? parseInt(word, 10) : native?.end === word.length ? native.value : sinoKorean(word);
+  if (!tried) return null;
+  const j = skip(s, wordEnd, HESITATION);
+  const again = readNum(sc, j);
+  if (!again || !/[장편절]/.test(s[again.end] ?? '') || again.value === tried + 1) return null;
+  const sameStart = again.digits ? tried % 10 === 0 && again.value > tried && again.value < tried + 10 : s.startsWith(word, j);
+  return again.value === tried || sameStart ? again : null;
+}
+
 /** A number at i, joining one the engine wrote in pieces: "20 3" is 23, "백 이십 1" is 121. */
 function readNum(sc: Scan, i: number): Num | null {
+  const restarted = readRestarted(sc, i);
+  if (restarted) return restarted;
   let n = readPart(sc, i);
   while (n && n.value > 0 && n.value % 10 === 0) {
     const next = readPart(sc, n.end);
@@ -160,7 +184,8 @@ function readRange(sc: Scan, i: number, start: number): VerseTail {
   const from = s.startsWith('말씀', i) ? i + 2 : i;
   const conn = startsWith(s, from, RANGE);
   if (!conn) return readNextVerses(sc, i, start);
-  const j = from + conn.length;
+  let j = from + conn.length;
+  while (s.startsWith(conn, j)) j += conn.length; // "부터 부터"
   const n = readNum(sc, j);
   if (!n) return { ...none, wait: stillTalking(j) };
   let k = n.end;
@@ -177,6 +202,8 @@ function readRange(sc: Scan, i: number, start: number): VerseTail {
   const hasJeol = isVerseUnit(sc, k);
   if (hasJeol) k += 1;
   if (s.startsWith('말씀까지', k)) k += 2;
+  // "28절부터 28절부터 30절까지"
+  if (hasJeol && n.value === start && startsWith(s, k, RANGE)) return readRange(sc, k, start);
   const hasUntil = s.startsWith('까지', k);
   if (hasUntil) k += 2;
   if (n.native && hasJeol && !hasUntil) {
@@ -469,7 +496,7 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
         const confidence = other.sure && !cv.count ? 'high' : 'low';
         if (cv.verse) toReference(refOf(other.book, cv.chapter, cv.verse), confidence, i, cv.stop);
         else toChapter(other.book, cv.chapter, confidence, i, cv.stop);
-      } else if (cur.book !== null && !meansThis(sc, i)) {
+      } else if (cur.book !== null && (!meansThis(sc, i) || (cv.verse && cv.chapter === cur.chapter))) {
         if (cv.verse) toVerse(refOf(cur.book, cv.chapter, cv.verse), i, cv.stop, cv.count);
         else if (cv.chapter !== cur.chapter && !SHEETS.test(s.slice(0, i))) {
           // "9장을 보면 … 3절": 3 is no longer in chapter 8, but 장 alone is too weak to be sure it is in 9,

@@ -282,6 +282,34 @@ describe('native Korean numbers, which the engine sometimes writes for 이 장 �
   });
 });
 
+describe('Korean stutters and repeats', () => {
+  const genesis = { book: 1, chapter: 1, lastVerse: 1 };
+
+  it.each([
+    '갈라 갈라디아서 2장 3절', '갈라디아서 갈라디아서 2장 3절', '갈라디아서 2장 2장 3절', '갈라디아서 이 장 이 장 삼 절', '갈라디아서 2 2장 3 3절',
+    '갈라디아서 이 이장 삼 삼절', '갈라디아서 삼 삼장 삼절 아니 2장 3절', '갈라디아서 두 두 장 세 세 절', '갈라디아서 2 어 2장 음 3절', '갈라디아서 2 2 2장 3절',
+  ])('%s', (text) => {
+    expect(heard(text, genesis).at(-1)).toBe('Galatians 2:3');
+  });
+
+  it.each([
+    ['로마서 8장 28 28절', ['Romans 8:28']],
+    ['로마서 8장 20 28절', ['Romans 8:28']],
+    ['로마서 팔 팔장 이십 이십팔 절', ['Romans 8:28']],
+    ['요한복음 세 장 열 열여섯 절', ['John 3:16']],
+    ['로마서 8장 28절부터 28절부터 30절까지', ['Romans 8:28-30']],
+    ['로마서 8장 28절부터 부터 30절까지', ['Romans 8:28-30']],
+    ['3 3절', ['Genesis 1:3']],
+    // two verses, not a stutter
+    ['로마서 8장 3 4절', ['Romans 8:3-4']],
+    ['로마서 8장 20 21절', ['Romans 8:20-21']],
+    // one number written in two pieces
+    ['로마서 8장 20 8절', ['Romans 8:28']],
+  ])('%s, while in Genesis 1', (text, want) => {
+    expect(heard(text, genesis)).toEqual(want);
+  });
+});
+
 describe('Korean book names', () => {
   const DIGITS = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
   const spell = (n: number): string => {

@@ -200,10 +200,15 @@ export class Controller {
     }
     this.trimWindow(st, Math.max(e.endMs, st.finals[st.finals.length - 1]?.endMs ?? 0));
     const said = [...st.finals, ...st.interim].map((t) => t.text).join(' ');
-    st.tail = (st.pack.showTranscript?.(said) ?? said).slice(-TAIL_CHARS);
+    st.tail = this.shown(st, said).slice(-TAIL_CHARS);
     this.updateTail();
     this.process(st, true);
     this.emit();
+  }
+
+  /** What was heard, as the operator should see it. */
+  private shown(st: Stream, said: string): string {
+    return st.pack.showTranscript?.(said) ?? said;
   }
 
   private updateTail(): void {
@@ -446,7 +451,7 @@ export class Controller {
   private offer(st: Stream, ref: VerseRef, confidence: 'high' | 'low', heardAs: string): void {
     if (!isValidRef(ref, this.bible)) return;
     if (this.repeated(st, ref)) return;
-    const card = this.card(ref, heardAs, confidence);
+    const card = this.card(ref, this.shown(st, heardAs), confidence);
     if (!card) return;
     this.remember(st, ref, ref.verseStart === ref.verseEnd);
     if (this.state.mode === 'auto' && confidence === 'high') this.putLive(card);
@@ -465,7 +470,7 @@ export class Controller {
     if (!isValidRef(r.ref, this.bible)) return;
     // The interpreter repeating a correction the pastor already made.
     if (this.interpreted && this.recentFires.some((f) => f.stream !== st.id && sameRef(f.ref, r.ref) && this.clock.now() - f.at < INTERPRETER_GUARD_MS)) return;
-    const card = this.card(r.ref, r.heardAs, r.confidence);
+    const card = this.card(r.ref, this.shown(st, r.heardAs), r.confidence);
     if (!card) return;
     this.remember(st, r.ref, r.ref.verseStart === r.ref.verseEnd);
     if (this.state.live && r.confidence === 'high' && this.state.mode === 'auto') {
