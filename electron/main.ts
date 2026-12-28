@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RemoteBibles, describeError } from './apibible/remote';
-import { AutoUpdate } from './autoUpdate';
+import { AutoUpdate, reopensWindow } from './autoUpdate';
 import { BACKGROUND_SCHEME, readBackground } from './background';
 import { CompositeBible } from './bible/composite';
 import { BibleStore } from './bible/store';
@@ -255,7 +255,10 @@ function main(): void {
     find: () => findUpdate(app.getVersion(), (input, init) => fetch(input, init)),
     settings: loadSettings,
     installer: process.platform === 'win32' && app.isPackaged ? windowsInstaller((m) => console.warn(m)) : null,
-    onChange: (patch) => controller.patch(patch),
+    onChange: (update) => {
+      const { update: last, updateDismissed } = controller.state;
+      controller.patch({ update, updateDismissed: updateDismissed && !reopensWindow(last, update) });
+    },
   });
   beforeQuit = () => updates.beforeQuit();
   // The clicker (by default) and the emergency shortcut hide the overlay instantly.
@@ -296,6 +299,7 @@ function main(): void {
   if (app.runningUnderARM64Translation) {
     controller.notice('This is the Intel version of the app, but this Mac has Apple silicon. It works, but it opens slowly. For a faster start, download the Apple silicon version from letsturnto.com.');
   }
+  controller.patch({ appVersion: app.getVersion() });
   controllerRef = controller;
   const firstWindow = createOperator();
   operator = firstWindow;
@@ -311,7 +315,7 @@ function main(): void {
     overlay: () => overlay,
     rebuildOverlay,
     hideKeys,
-    installUpdate: () => updates.installNow(),
+    updates,
   };
 
   function rebuildOverlay(): void {

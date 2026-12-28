@@ -1,4 +1,4 @@
-// Settings, in five tabs: Setup (first run), Bible versions, Display, Voice commands, Advanced.
+// Settings, in six tabs: Setup (first run), Bible versions, Display, Voice commands, Advanced, Updates.
 // First run: microphone (watch the meter) -> projector (test verse) -> speech key -> Start.
 
 import { useEffect, useRef, useState } from 'react';
@@ -7,6 +7,7 @@ import { acceleratorFromKey, showAccelerator } from './accelerator';
 import { listInputs } from './audio';
 import { INSTALL_GUIDE } from './links';
 import { BackgroundPicture } from './BackgroundPicture';
+import { UpdatesTab } from './Updates';
 import { audioCost, type UsageSnapshot } from '../../electron/usage';
 import { DEFAULT_COMMANDS, type VoiceCommands } from '../../parser/shared/commands';
 
@@ -14,7 +15,7 @@ type Display = Awaited<ReturnType<typeof window.stv.listDisplays>>[number];
 type Translation = Awaited<ReturnType<typeof window.stv.listTranslations>>[number];
 type Loaded = Settings & { hasKey: boolean; hasApiBibleKey: boolean };
 type Save = (p: Partial<Settings>) => Promise<void>;
-export type SettingsTab = 'setup' | 'versions' | 'display' | 'voice' | 'advanced';
+export type SettingsTab = 'setup' | 'versions' | 'display' | 'voice' | 'advanced' | 'updates';
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'setup', label: 'Setup' },
@@ -22,6 +23,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'display', label: 'Display' },
   { id: 'voice', label: 'Voice commands' },
   { id: 'advanced', label: 'Advanced' },
+  { id: 'updates', label: 'Updates' },
 ];
 
 export function SettingsPanel({
@@ -100,6 +102,7 @@ export function SettingsPanel({
         {tab === 'display' && <DisplayTab s={s} save={save} />}
         {tab === 'voice' && <VoiceTab s={s} save={save} />}
         {tab === 'advanced' && <AdvancedTab s={s} save={save} />}
+        {tab === 'updates' && <UpdatesTab state={state} s={s} save={save} />}
       </div>
     </div>
   );
@@ -712,8 +715,6 @@ function PhraseList({ phrases, placeholder, onChange }: { phrases: string[]; pla
 
 // ------------------------------------------------------------------ Advanced
 
-const ON_WINDOWS = navigator.userAgent.includes('Windows');
-
 function AdvancedTab({ s, save }: { s: Loaded; save: Save }) {
   return (
     <div className="tabpanel">
@@ -722,25 +723,6 @@ function AdvancedTab({ s, save }: { s: Loaded; save: Save }) {
           <input type="checkbox" checked={s.openAtLogin} onChange={(e) => void save({ openAtLogin: e.target.checked })} />
           Open when the Mac starts
         </label>
-        <label className="check">
-          <input type="checkbox" checked={s.checkForUpdates} onChange={(e) => void save({ checkForUpdates: e.target.checked })} />
-          Tell me when a new version is available
-        </label>
-        {ON_WINDOWS && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={s.checkForUpdates && s.installUpdates}
-              disabled={!s.checkForUpdates}
-              onChange={(e) => void save({ installUpdates: e.target.checked })}
-            />
-            Download new versions and install them when I quit the app
-          </label>
-        )}
-        <p className="hint">
-          Asks GitHub once a day.{' '}
-          {ON_WINDOWS ? 'Nothing is downloaded or installed while the app is listening.' : 'It never downloads or installs anything by itself.'}
-        </p>
       </section>
       <UsageSection s={s} save={save} />
       <ScheduleEditor s={s} save={save} />

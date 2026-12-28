@@ -18,17 +18,17 @@ describe('updates', () => {
 
   it('returns the newer version and sends nothing about the user', async () => {
     const f = reply({ tag_name: 'v0.3.0' });
-    expect(await findUpdate('0.2.0', f)).toBe('0.3.0');
+    expect(await findUpdate('0.2.0', f)).toEqual({ version: '0.3.0' });
     const [url, init] = f.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe(LATEST_RELEASE_URL);
     expect(init.body).toBeUndefined();
     expect(init.headers).toEqual({ accept: 'application/vnd.github+json', 'user-agent': 'letsturnto' });
   });
 
-  it('stays quiet when up to date, refused, offline or given nonsense', async () => {
-    expect(await findUpdate('0.3.0', reply({ tag_name: 'v0.3.0' }))).toBeNull();
-    expect(await findUpdate('0.2.0', reply({ message: 'rate limited' }, 403))).toBeNull();
-    expect(await findUpdate('0.2.0', reply({ tag_name: 7 }))).toBeNull();
-    expect(await findUpdate('0.2.0', vi.fn(async () => Promise.reject(new Error('offline'))))).toBeNull();
+  it('tells being up to date from a check that failed', async () => {
+    expect(await findUpdate('0.3.0', reply({ tag_name: 'v0.3.0' }))).toBe('upToDate');
+    expect(await findUpdate('0.2.0', reply({ message: 'rate limited' }, 403))).toBe('failed');
+    expect(await findUpdate('0.2.0', reply({ tag_name: 7 }))).toBe('failed');
+    expect(await findUpdate('0.2.0', vi.fn(async () => Promise.reject(new Error('offline'))))).toBe('failed');
   });
 });

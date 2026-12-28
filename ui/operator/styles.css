@@ -40,7 +40,6 @@ input, select, textarea { font: inherit; padding: 6px 8px; border-radius: 7px; b
 .banner.action { display: flex; align-items: center; gap: 10px; }
 .banner.action span { flex: 1; }
 .banner.action button { flex: none; }
-.banner.info { display: flex; align-items: center; gap: 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
 
 .lookup { padding: 10px 14px 0; }
 .lookup input { width: 100%; font-size: 16px; padding: 10px 12px; }
@@ -79,7 +78,7 @@ fieldset label.check { flex-direction: row; align-items: center; }
 /* Settings */
 .sheet { padding: 18px 22px 22px; width: min(620px, 100%); }
 .tabs { display: flex; gap: 4px; margin: 14px 0 4px; border-bottom: 1px solid var(--line); }
-.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--muted); font-weight: 600; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 9px; color: var(--muted); font-weight: 600; white-space: nowrap; }
 .tabs button.on { color: var(--ink); border-bottom-color: var(--accent); }
 .tabpanel section { padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .tabpanel section:last-child { border-bottom: 0; }
@@ -172,3 +171,12 @@ input.num { width: 64px; padding: 3px 6px; text-align: right; }
 .modal.touring { justify-content: flex-start; }
 .modal.touring .sheet { width: min(620px, calc(100vw - 410px)); }
 .modal.touring .tabs { flex-wrap: wrap; }
+
+/* Above the footer, so its buttons stay in reach. */
+.update-window { position: fixed; right: 14px; bottom: 64px; z-index: 5; width: 360px; max-width: calc(100vw - 28px); padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,0.35); }
+.update-window h3 { margin: 0 28px 6px 0; font-size: 15px; }
+.update-window p { margin: 0 0 10px; line-height: 1.45; }
+.update-window .close { position: absolute; top: 8px; right: 8px; padding: 0 8px; border: 0; background: none; font-size: 20px; line-height: 28px; color: var(--muted); }
+.progress { display: flex; align-items: center; gap: 10px; margin: 8px 0 12px; }
+.progress progress { flex: 1; height: 10px; accent-color: var(--accent); }
+.progress span { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }

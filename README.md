@@ -40,7 +40,7 @@ Download the installer for that computer. You don't need Node, the source code, 
 
 **First run**: a short tutorial opens by itself, once, also after an update from a version without it. It explains the control window, then walks through the settings so you can set them up as you go. Skip it at any time, and run it again with the **Tutorial** button at the bottom of the window. Until a Deepgram key is saved, Settings also opens by itself. Paste the Deepgram key, pick the microphone and the projector, and press **Show a test verse**. If you use NIV, NLT, MSG or Korean (KLB), add the API.Bible key under **Bible versions**. Keys and settings stay on that computer only and are never part of the installer.
 
-**Building the installers** (on a Mac, from this repo): `npm run dist:mac` makes both Mac .dmg files and `npm run dist:win` makes the Windows .exe. They go in `release/`. **On the GitHub release, upload `latest.yml` and the `.exe.blockmap` file along with the `.exe`.** Installed Windows apps read `latest.yml` to update themselves; without it they only show that a new version is out. The Mac apps are ad-hoc signed but not notarized, because that needs a paid Apple Developer ID. The Windows installer is unsigned. Installing, updating by hand and self-updating were tested on GitHub's Windows machines, which never show the administrator prompt.
+**Building the installers** (on a Mac, from this repo): `npm run dist:mac` makes both Mac .dmg files and `npm run dist:win` makes the Windows .exe. They go in `release/`. The app shows a new version in a small window at the bottom right, and under **Settings → Updates**. On Windows it downloads when the operator presses **Install update**, or by itself if they turn on automatic updates (off by default), and installs with **Quit and restart**. On a Mac the button opens the download page. **On the GitHub release, upload `latest.yml` and the `.exe.blockmap` file along with the `.exe`.** Installed Windows apps read `latest.yml` to update themselves; without it they only show that a new version is out. The Mac apps are ad-hoc signed but not notarized, because that needs a paid Apple Developer ID. The Windows installer is unsigned. Installing, updating by hand and self-updating were tested on GitHub's Windows machines, which never show the administrator prompt.
 
 ## On the church Mac (from source)
 
@@ -86,7 +86,7 @@ electron/            main process: all logic
   main.ts            windows, overlay, menu bar, displays, emergency shortcut
   ipc.ts             commands, audio frames, listening session, schedule, silence gate
   audioWatch.ts      notices when microphone audio stops arriving
-  updates.ts         asks GitHub once a day for a newer release
+  updates.ts         asks GitHub for a newer release, once a day or when the operator asks
   autoUpdate.ts      when a newer release is announced, downloaded and installed; never while listening
   windowsInstaller.ts  downloads the Windows installer and runs it, through electron-updater
   controller.ts      state machine: settle, consume, guards, modes, navigation, corrections, hiding
@@ -99,7 +99,7 @@ parser/              pure: no Electron, Node or DOM (enforced by ESLint)
   shared/            types, 66 books with Korean names, canonical verse counts
   en/                numbers, normalise, aliases + mishearings.json, reference parser
   __tests__/         fixtures.tsv and the table, generated and negative suites
-ui/operator/         control window and audio worklet; the tutorial's words are in tutorialSteps.ts
+ui/operator/         control window and audio worklet; the tutorial's words are in tutorialSteps.ts, the update window and Updates tab in Updates.tsx
 ui/output/           projector overlay: scrim, bilingual card, auto-fit, paging
 data/                import script and schema; bible.sqlite is generated, not committed
 scripts/             capture-transcript.ts, replay-report.ts

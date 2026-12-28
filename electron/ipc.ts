@@ -32,6 +32,7 @@ import {
 } from './settings';
 import type { HideKeys } from './hideKeys';
 import type { UiCommand } from './state';
+import type { AutoUpdate } from './autoUpdate';
 import { RELEASES_PAGE } from './updates';
 import { type UsageMeter } from './usage';
 
@@ -46,7 +47,7 @@ export type Session = {
   overlay: () => BrowserWindow | null;
   rebuildOverlay: () => void;
   hideKeys: HideKeys;
-  installUpdate: () => void;
+  updates: Pick<AutoUpdate, 'checkNow' | 'install' | 'cancel' | 'restart'>;
 };
 
 const SCHEDULE_CHECK_MS = 30_000;
@@ -202,10 +203,19 @@ export function wireIpc(s: Session): { stopListening: () => void } {
         break;
       }
       case 'dismissUpdate':
-        controller.patch({ updateVersion: null });
+        controller.patch({ updateDismissed: true });
+        break;
+      case 'checkForUpdate':
+        void s.updates.checkNow();
         break;
       case 'installUpdate':
-        s.installUpdate();
+        void s.updates.install();
+        break;
+      case 'cancelUpdate':
+        s.updates.cancel();
+        break;
+      case 'restartToUpdate':
+        s.updates.restart();
         break;
     }
   });

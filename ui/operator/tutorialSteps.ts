@@ -162,6 +162,15 @@ export const TUTORIAL: TutorialStep[] = [
     ],
   },
   {
+    title: 'Updates',
+    target: 'updates',
+    tab: 'updates',
+    text: [
+      'Updates shows which version you have, and Check for updates looks for a newer one.',
+      'When a new version comes out, a small window at the bottom right tells you. It never appears while the app is listening.',
+    ],
+  },
+  {
     title: 'You’re ready',
     target: 'help',
     text: [
