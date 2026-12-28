@@ -199,10 +199,8 @@ export class Controller {
       st.interim = toks; // an empty interim retracts the previous one
     }
     this.trimWindow(st, Math.max(e.endMs, st.finals[st.finals.length - 1]?.endMs ?? 0));
-    st.tail = [...st.finals, ...st.interim]
-      .map((t) => t.text)
-      .join(' ')
-      .slice(-TAIL_CHARS);
+    const said = [...st.finals, ...st.interim].map((t) => t.text).join(' ');
+    st.tail = (st.pack.showTranscript?.(said) ?? said).slice(-TAIL_CHARS);
     this.updateTail();
     this.process(st, true);
     this.emit();

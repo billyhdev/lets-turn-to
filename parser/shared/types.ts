@@ -55,4 +55,6 @@ export interface LanguagePack {
   keyterms: string[];
   parse(window: TranscriptWindow, ctx: ParserContext, bible: Counts): Intent[];
   formatReference(ref: VerseRef): string;
+  /** The transcript as the operator should see it, when that differs from the engine's words. */
+  showTranscript?(text: string): string;
 }

@@ -113,13 +113,13 @@ function readNum(sc: Scan, i: number): Num | null {
 }
 
 /** Words such as 절기 (festival) and 절반 (half) that start like the word for verse. */
-const NOT_A_VERSE = '기반망벽차실제약묘정';
+export const NOT_A_VERSE = '기반망벽차실제약묘정';
 /** True if the word for verse is at i. */
 const isVerseUnit = (sc: Scan, i: number): boolean =>
   sc.s[i] === '절' && (i + 1 >= sc.s.length || sc.first[i + 1]! || !NOT_A_VERSE.includes(sc.s[i + 1]!));
 
 /** 장로 (elder), 장면 (scene), 장소 (place) and others that start like the word for chapter: "두 장로". */
-const NOT_A_CHAPTER = '로면소점군기애비래수벽';
+export const NOT_A_CHAPTER = '로면소점군기애비래수벽';
 /** After a native number, words that make it a count: "세 절만", "한 절 더", "한 절 한 절". */
 const COUNTED = /(?:만|더|정도|씩|이나)/y;
 /** "한 절 한 절" (verse by verse): the words at a..b are said again just before or after. */

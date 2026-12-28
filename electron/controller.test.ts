@@ -607,6 +607,11 @@ describe('Korean speech', () => {
     expect(live()).toBe('Galatians 2:4');
   });
 
+  it('shows native verse numbers as digits in the transcript', () => {
+    say('갈라디아서 두 장 세 절', { stream: 'ko', interim: true });
+    expect(c.state.transcriptTail).toContain('갈라디아서 2장 3절');
+  });
+
   it('takes the book, the chapter and the verse one at a time', () => {
     for (const text of ['요한복음 3장 16절', '로마서를 펴 주시기 바랍니다', '8장', '28절']) {
       say(text, { stream: 'ko' });
