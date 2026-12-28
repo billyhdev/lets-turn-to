@@ -104,7 +104,7 @@ function skip(s: string, i: number, pattern: RegExp): number {
 }
 /** What pastors say between the book and the chapter: "로마서 말씀입니다 8장", "시편 제 23편". */
 const AFTER_BOOK =
-  /(?:에서|에는|에|의|은|는|을|를|제(?!사장)|말씀|본문|성경|입니다|이고요|오늘|우리|다같이|함께|같이|먼저|보시면|보면|펴시고|펴서|(?:펴|찾아)주(?:시고|시기바랍니다|시길바랍니다|세요|십시오)|(?:보|읽|봉독하)겠습니다|보시겠습니다)*/y;
+  /(?:에서|에는|에|의|은|는|을|를|제(?!사장)|말씀|본문|성경|입니다|이고요|음|어|책|이제|저기|한번|바로|그리고|여러분|오늘|우리|다같이|함께|같이|먼저|보시면|보면|펴시고|펴서|(?:펴|찾아)주(?:시고|시기바랍니다|시길바랍니다|세요|십시오)|(?:보|읽|봉독하)겠습니다|보시겠습니다)*/y;
 /** And between the chapter and the verse: "8장 말씀 28절", "8장에 보시면 28절". */
 const AFTER_CHAPTER = /(?:에서|에는|에|의|제|말씀|중에|가운데|보시면|보면|나오는|있는)*/y;
 
@@ -251,6 +251,13 @@ const isChapterLikeWord = (sc: Scan, i: number) => SINO.includes(sc.s[i]!) && /[
 
 /** Things counted with 장 (sheets): "사진 3장". */
 const SHEETS = /(종이|사진|그림|카드|슬라이드|티켓|수건|지폐)$/;
+/**
+ * "갈라디아서 사도 바울이 쓴 편지 2장 3절": this many syllables or fewer after the book, a chapter belongs to it.
+ * Further on the operator decides.
+ */
+const NEAR_BOOK_SYLLABLES = 10;
+/** "에스겔서에 나오는 것처럼 3장 5절": the chapter may be in the book being read, not the one compared. */
+const COMPARED = /처럼|듯이|마찬가지/;
 /** What follows a chapter that the pastor turns to: "9장을 보면", "9장입니다". */
 const TURNS_TO_CHAPTER = /(?:에|을|를|은|말씀|입니다|으로|보|펴|읽)/y;
 /**
@@ -302,10 +309,17 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
   // The chapter being read, kept up to date within the window: "로마서 8장 … 28절" in one breath.
   let cur: { book: number | null; chapter: number | null; low: boolean } = { book: ctx.book, chapter: ctx.chapter, low: !!ctx.low };
   /** A book named without a chapter yet: "로마서를 펴겠습니다 … 8장 28절". */
-  let mentioned: Name | null = null;
+  let mentioned: { name: Name; end: number } | null = null;
   /** After 찬송가 (hymnal), 장 and 절 are a hymn number and its verses. */
   let hymn = false;
 
+  /** The book just mentioned. A name that is also a person ("다니엘") counts only close by, and is never sure. */
+  const mentionedBook = (at: number): HeardBook | null => {
+    if (!mentioned) return null;
+    const near = at - mentioned.end <= NEAR_BOOK_SYLLABLES;
+    const onlyABook = isOnlyABook(mentioned.name);
+    return near || onlyABook ? { book: mentioned.name.book, sure: near && onlyABook && !COMPARED.test(s.slice(mentioned.end, at)) } : null;
+  };
   const refOf = (book: number, chapter: number, v: Verses): VerseRef => ({ book, chapter, verseStart: v.start, verseEnd: v.end ?? v.start });
   const toChapter = (book: number, chapter: number, confidence: Confidence, a: number, b: number) => {
     if (chapter < 1 || chapter > bible.chapters(book)) return;
@@ -366,8 +380,10 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
           mentioned = null;
           hymn = false;
         } else if (sure) {
-          mentioned = name;
+          mentioned = { name, end: after };
           hymn = false;
+        } else {
+          mentioned = { name, end: after };
         }
         i = after;
         continue;
@@ -394,7 +410,7 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
       }
       const heard = bookHeardBefore(s, sc.first, i);
       const guess = (book: number | undefined): HeardBook | null => (book === undefined ? null : { book, sure: false });
-      const other = heard ?? guess(mentioned?.book) ?? guess(cv.psalm && cur.book !== PSALMS ? PSALMS : undefined);
+      const other = heard ?? mentionedBook(i) ?? guess(cv.psalm && cur.book !== PSALMS ? PSALMS : undefined);
       if (other === 'unclear') {
         // A book was named, but not one we can tell: its verses must not be looked up in the last book.
         toBook(null, i, cv.stop);

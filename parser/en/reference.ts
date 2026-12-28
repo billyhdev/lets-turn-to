@@ -4,6 +4,7 @@
 
 import type { Confidence, Counts, Intent, ParserContext, Token, VerseRef } from '../shared/types';
 import { SINGLE_CHAPTER_BOOKS, isValidRef } from '../shared/books';
+import { ONLY_A_BOOK } from './aliases';
 import { type NTok, matchBook, normalise } from './normalise';
 import { DEFAULT_COMMANDS, isKorean, phraseWords } from '../shared/commands';
 
@@ -55,6 +56,11 @@ export const CORRECTION_WINDOW_MS = 4000;
 /** Ranges longer than this are low confidence. */
 const MAX_CONFIDENT_RANGE = 10;
 const MAX_NUMBERS = 5;
+/** "galatians um chapter two": this many words or fewer after a book, a chapter belongs to it and not to the last book. */
+const NEAR_BOOK_WORDS = 8;
+/** "turn to galatians" and a pause: the chapter may come much later. */
+const TURN_VERBS = new Set(['turn', 'turning', 'go', 'going', 'open', 'move', 'moving', 'flip', 'look', 'read', 'jump']);
+const TURN_LEAD_WORDS = 7;
 
 type Item =
   | { kind: 'num'; tok: NTok; idx: number }
@@ -327,6 +333,15 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     });
   };
 
+  /** A book named without its chapter yet. */
+  let mentioned: { book: number; end: number; low: boolean } | null = null;
+  /** "let's turn over to the book of" just before token k, in the same breath. */
+  const turnsTo = (k: number) => {
+    const lead = toks.slice(Math.max(0, k - TURN_LEAD_WORDS), k).filter((x) => x.segment === toks[k]!.segment).map((x) => x.text);
+    while (lead.length && ['the', 'book', 'of', 'letter'].includes(lead[lead.length - 1]!)) lead.pop();
+    return lead[lead.length - 1] === 'to' && lead.some((w) => TURN_VERBS.has(w));
+  };
+
   let i = 0;
   while (i < toks.length) {
     const t = toks[i]!;
@@ -373,7 +388,7 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     const bm = matchBook(toks, i);
     if (bm) {
       const j = i + bm.len;
-      const { items } = collectItems(toks, j, bm.ambiguous && wholeFrom === null);
+      const { items, next } = collectItems(toks, j, bm.ambiguous && wholeFrom === null);
       const parsed = items.length ? interpret(items, bm.book) : null;
       if (parsed && wholeFrom !== null) preferChapters(parsed, bm.book, bible);
       const res = parsed ? resolveCandidates(parsed, bm.book, bible) : null;
@@ -401,32 +416,49 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
           if (ref.verseEnd - ref.verseStart + 1 > MAX_CONFIDENT_RANGE) confidence = 'low';
           emit({ kind: 'reference', ref, confidence, heardAs: heard(toks, i, res.endIdx), startMs: t.startMs, endMs: endTok.endMs });
         }
+        mentioned = null;
         i = res.endIdx + 1;
         continue;
       }
+      if (parsed) {
+        // "galatians seven three": no such chapter, and it must not be looked up in the last book instead.
+        mentioned = null;
+        i = next;
+        continue;
+      }
+      const low = bm.confidence === 'low' || bm.fuzzy || !ONLY_A_BOOK.has(bm.book);
+      if (!low && turnsTo(i) && endsSegment(j - 1)) {
+        // Until a chapter is named, "verse 17" belongs to neither book.
+        emit({ kind: 'context', book: bm.book, chapter: null, confidence: 'high', startMs: t.startMs, endMs: toks[j - 1]!.endMs });
+        mentioned = null;
+      } else mentioned = { book: bm.book, end: j, low };
       i += bm.len;
       continue;
     }
 
     // "chapter N [verse M]" in the context book
-    if (t.text === 'chapter' && ctx.book !== null) {
+    // An unsure name ("told mark") only casts doubt on the last book; with no last book it means nothing.
+    const other = mentioned && mentioned.book !== ctx.book && !(mentioned.low && ctx.book === null) && i - mentioned.end <= NEAR_BOOK_WORDS ? mentioned : null;
+    const book = other?.book ?? ctx.book;
+    if (t.text === 'chapter' && book !== null) {
       const { items } = collectItems(toks, i, true);
-      const parsed = items.length ? interpret(items, ctx.book) : null;
-      if (parsed && wholeFrom !== null) preferChapters(parsed, ctx.book, bible);
-      const res = parsed ? resolveCandidates(parsed, ctx.book, bible) : null;
+      const parsed = items.length ? interpret(items, book) : null;
+      if (parsed && wholeFrom !== null) preferChapters(parsed, book, bible);
+      const res = parsed ? resolveCandidates(parsed, book, bible) : null;
       if (parsed && res) {
         const endTok = toks[res.endIdx]!;
         const { cand } = res;
-        const low = res.ambiguous || !!ctx.low;
+        const low = res.ambiguous || (other ? other.low : !!ctx.low);
+        mentioned = null;
         if (cand.verseStart === null && wholeFrom !== null) {
-          emitWhole(ctx.book, cand.chapter, low, wholeFrom, res.endIdx);
+          emitWhole(book, cand.chapter, low, wholeFrom, res.endIdx);
         } else if (cand.verseStart === null) {
-          emit({ kind: 'context', book: ctx.book, chapter: cand.chapter, confidence: low ? 'low' : 'high', startMs: t.startMs, endMs: endTok.endMs });
+          emit({ kind: 'context', book, chapter: cand.chapter, confidence: low ? 'low' : 'high', startMs: t.startMs, endMs: endTok.endMs });
         } else {
           const span = cand.verseEnd! - cand.verseStart + 1;
           emit({
             kind: 'reference',
-            ref: { book: ctx.book, chapter: cand.chapter, verseStart: cand.verseStart, verseEnd: cand.verseEnd! },
+            ref: { book, chapter: cand.chapter, verseStart: cand.verseStart, verseEnd: cand.verseEnd! },
             confidence: low || span > MAX_CONFIDENT_RANGE ? 'low' : 'high',
             heardAs: heard(toks, i, res.endIdx),
             startMs: t.startMs,

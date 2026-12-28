@@ -203,6 +203,12 @@ describe('a full reference in another Korean book', () => {
     '가라디아서 2장 3절',
     // the English name
     'Galatians 2장 3절',
+    // words between the book and the chapter
+    '갈라디아서 음 2장 3절',
+    '갈라디아서 그 2장 3절',
+    '갈라디아서 책 2장 3절',
+    '갈라디아서 말씀 중에서 2장 3절',
+    '갈라디아서 사도 바울이 쓴 편지 2장 3절',
     // the 절 swallowed before a pause
     '갈라디아서 2장 3',
   ])('%s', (text) => {
@@ -217,6 +223,10 @@ describe('a full reference in another Korean book', () => {
     ['로마소 8장 28절', ['Romans 8:28?']],
     ['고린도 저서 13장 4절', ['1 Corinthians 13:4?']],
     ['고린도서 13장 4절', ['unknown book']],
+    // also a person, so the operator decides unless only filler words come between
+    ['이사야 그리고 2장 3절', ['Isaiah 2:3']],
+    ['다니엘도 2장 3절', ['Daniel 2:3?']],
+    ['로마서에서 바울이 말한 것처럼 2장 3절', ['Romans 2:3?']],
     // a book, but not one we can tell
     ['걸레이션스 2장 3절', ['unknown book']],
     ['욕기 2장 3절', ['unknown book']],

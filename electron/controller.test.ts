@@ -95,6 +95,23 @@ describe('auto mode', () => {
     expect(c.state.live!.label.ko).toBe('요한복음 3:16');
   });
 
+  it.each([
+    [['galatians um chapter two verse three'], 0],
+    [['galatians', 'chapter two verse three'], 0],
+    [["let's turn to the book of galatians", 'chapter two verse three'], 30_000],
+  ])('switches from Genesis on %j', (parts, gapMs) => {
+    say('genesis chapter one verse one');
+    expect(live()).toBe('Genesis 1:1');
+    for (const part of parts) {
+      audioMs += gapMs;
+      clock.advance(gapMs);
+      say(part);
+    }
+    expect(live()).toBe('Galatians 2:3');
+    say('verse four');
+    expect(live()).toBe('Galatians 2:4');
+  });
+
   it('shows a whole chapter for "all of"', () => {
     say('all of psalm ninety eight');
     expect(live()).toBe('Psalms 98:1-9');

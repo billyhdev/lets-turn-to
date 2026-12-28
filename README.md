@@ -120,7 +120,8 @@ scripts/             capture-transcript.ts, replay-report.ts
 - **A range that goes past the chapter** ("john three sixteen through forty") produces nothing rather than a truncated range. An "and" that does not join consecutive verses just ends the reference.
 - **Corrections need a recently shown or pending verse;** otherwise the replacement is treated as a new reference.
 - **Korean: an unknown book is never the last book.** A misheard name before "3장 16절" used to be ignored, so the verse was looked up in the book read before, and shown. Now a long name one or two sounds off and close to no other book ("갈라티아서") counts as heard, a shorter or less clear one goes to the operator, and one that fits two books ("고린도 13장"), or only looks like a book, shows nothing.
-- **Korean: naming a book turns to it.** "로마서를 펴 주시기 바랍니다" switches the context to Romans with no chapter, so "17절" shows nothing until a chapter is named. A book only mentioned ("로마서에서 바울이 말한 것처럼") does not switch it.
+- **Korean: naming a book turns to it.** "로마서를 펴 주시기 바랍니다" switches the context to Romans with no chapter, so "17절" shows nothing until a chapter is named. A book only mentioned ("로마서에서 바울이 말한 것처럼") does not switch it. "Turn to Galatians" does the same in English.
+- **A book named just before a chapter owns that chapter.** "갈라디아서 사도 바울이 쓴 편지 2장 3절" and "Galatians, um, chapter two verse three" are Galatians, never the book before. If the name is also a person or an everyday word (Isaiah, Romans), it waits for Show.
 - **Korean keyterms leave out 전서/후서 and 상/하**, because boosting one of a pair could turn the other into it.
 - Read-along and the hide timer are a first version, to be tuned on recorded sermons.
 

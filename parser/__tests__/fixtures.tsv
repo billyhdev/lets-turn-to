@@ -384,3 +384,13 @@ none	no i meant all of psalm ninety eight	correction Psalms 98:1-9
 none	all of romans eight twenty eight	Romans 8:28 high	a verse wins over "all of"
 none	all of us need grace	nothing	
 none	all of psalm two hundred	nothing	no such chapter
+# --- another book, with words before its chapter ---
+Genesis 1:1 live	galatians chapter two verse three	Galatians 2:3 high	
+Genesis 1:1 live	galatians um chapter two verse three	Galatians 2:3 high	
+Genesis 1:1 live	let's look at galatians together in chapter two verse three	Galatians 2:3 high	
+Genesis 1:1 live	isaiah um chapter two verse three	Isaiah 2:3 low	also a person
+Genesis 1:1 live	as paul told the romans in chapter two verse three	Romans 2:3 low	an everyday word
+Genesis 1:1 live	galatians chapter seven verse three	nothing	Galatians has 6 chapters; not Genesis 7:3
+Genesis 1:1 live	let's turn to the book of galatians	context Galatians null	the chapter comes later
+Genesis 1:1 live	paul wrote about this to the galatians	nothing	only mentioned
+Genesis 1:1 live	paul wrote galatians to churches he had started himself some years before this and now chapter two verse three	Genesis 2:3 high	too far from the book name
