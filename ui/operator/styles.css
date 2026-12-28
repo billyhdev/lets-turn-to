@@ -37,6 +37,9 @@ input, select, textarea { font: inherit; padding: 6px 8px; border-radius: 7px; b
 .segmented button.on { background: var(--ink); color: var(--panel); border-color: var(--ink); }
 .banner { padding: 8px 14px; font-weight: 600; }
 .banner.bad { background: var(--bad); color: #fff; }
+.banner.action { display: flex; align-items: center; gap: 10px; }
+.banner.action span { flex: 1; }
+.banner.action button { flex: none; }
 .banner.info { display: flex; align-items: center; gap: 10px; background: var(--panel); border-bottom: 1px solid var(--line); }
 
 .lookup { padding: 10px 14px 0; }

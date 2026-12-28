@@ -344,7 +344,7 @@ function updateTray(): void {
   if (!tray) return;
   const statusWords: Record<string, string> = { off: 'Off', connecting: 'Connecting', live: 'Listening', reconnecting: 'Reconnecting', error: 'Error' };
   const status = currentStatus();
-  const problem = controllerRef?.state.listenProblem ?? null;
+  const problem = controllerRef?.state.listenProblem ?? controllerRef?.state.keyProblem ?? null;
   tray.setTitle(problem ? ' !' : status === 'live' ? ' ●' : status === 'off' ? '' : ' !'); // the logo, plus a dot while listening
   const words = problem ? 'Not hearing the sermon' : (statusWords[status] ?? status);
   tray.setToolTip(`${APP_NAME}: ${words}`);
