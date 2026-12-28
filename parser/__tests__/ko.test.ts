@@ -244,6 +244,44 @@ describe('a full reference in another Korean book', () => {
   );
 });
 
+describe('native Korean numbers, which the engine sometimes writes for 이 장 삼 절', () => {
+  const genesis = { book: 1, chapter: 1, lastVerse: 1 };
+
+  it.each([
+    ['갈라디아서 두 장 세 절', ['Galatians 2:3']],
+    ['갈라디아서 두장 세절', ['Galatians 2:3']],
+    ['갈라디아서 두 장 3절', ['Galatians 2:3']],
+    ['갈라디아서 2장 세 절', ['Galatians 2:3']],
+    ['갈라디아서 둘 장 셋 절', ['Galatians 2:3']],
+    ['로마서 여덟 장 스물여덟 절', ['Romans 8:28']],
+    ['로마서 열두 장 한 절부터 두 절까지', ['Romans 12:1-2']],
+    ['시편 스물세 편 한 절', ['Psalms 23:1']],
+    ['시편 백 열아홉 편 백 다섯 절', ['Psalms 119:105']],
+    ['요한복음 세 장 열여섯 절에서 열여덟 절까지', ['John 3:16-18']],
+    // in the book and chapter being read
+    ['두 장 세 절', ['Genesis 2:3']],
+    ['세 절', ['Genesis 1:3']],
+    ['스물여덟 절을 보면', ['Genesis 1:28']],
+    // maybe a number of verses, so the operator decides
+    ['로마서 8장에서 세 절을 읽겠습니다', ['Romans 8:3?']],
+    ['로마서 8장 한 절', ['Romans 8:1?']],
+    ['세 절을 읽겠습니다', ['Genesis 1:3?']],
+    // three verses from 28, not "to verse 3"
+    ['로마서 8장 28절부터 세 절', ['Romans 8:28']],
+    // a chapter that can't be read: not verse 3 of the last book
+    ['갈라디아서 둔 장 3절', ['Galatians']],
+  ])('%s, while in Genesis 1', (text, want) => {
+    expect(heard(text, genesis)).toEqual(want);
+  });
+
+  it.each([
+    '오늘은 두 장을 읽고', '한 절 더 읽겠습니다', '두 절만 읽겠습니다', '한 절 한 절 살펴보겠습니다', '두 절을 읽겠습니다', '종이 두 장을 나눠 주세요',
+    '두 장로님이 오셨습니다', '한 장면을 떠올려 보십시오', '한편 바울은', '네 절기를 지켰습니다', '세 절반으로 나누어', '한 장 한 장 넘기면서',
+  ])('counts, or is another word: %s', (text) => {
+    expect(heard(text, genesis)).toEqual([]);
+  });
+});
+
 describe('Korean book names', () => {
   const DIGITS = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
   const spell = (n: number): string => {

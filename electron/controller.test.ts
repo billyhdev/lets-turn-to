@@ -596,7 +596,7 @@ describe('Korean speech', () => {
     expect(live()).toBe('Romans 8:29');
   });
 
-  it.each(['갈라디아서 2장 3절', '갈라디아 2장 3절', '갈라티아서 2장 3절', 'Galatians 2장 3절'])('switches from Genesis on "%s"', (text) => {
+  it.each(['갈라디아서 2장 3절', '갈라디아 2장 3절', '갈라티아서 2장 3절', 'Galatians 2장 3절', '갈라디아서 두 장 세 절', '갈라디아서 두 장 3절'])('switches from Genesis on "%s"', (text) => {
     say('창세기 1장 1절', { stream: 'ko' });
     expect(live()).toBe('Genesis 1:1');
     audioMs += 60_000;

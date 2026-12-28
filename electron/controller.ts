@@ -102,7 +102,7 @@ const HANGUL = /[\uac00-\ud7a3]/;
 
 const RANGE_WORDS = new Set(['through', 'to', 'thru', 'and']);
 /** "부터 18절까지" or "18절까지" after a pause: the end of a range whose first verse has already fired. */
-const KO_RANGE_END = /^(에서부터|부터|에서)?([\d영일이삼사오육륙칠팔구십백]+)절(말씀)?까지/;
+const KO_RANGE_END = /^(에서부터|부터|에서)?([\d영일이삼사오육륙칠팔구십백열스물무서른마흔쉰예순여든아한두세네다섯곱덟홉]+)절(말씀)?까지/;
 const TENS_WORDS = new Set(['twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety', 'hundred']);
 
 export class Controller {
