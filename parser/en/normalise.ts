@@ -24,6 +24,9 @@ export type NTok = {
   segmentSize?: number;
 };
 
+/** Sounds of hesitation, dropped so that "chapter uh two" is "chapter two". */
+const HESITATIONS = new Set(['uh', 'um', 'uhh', 'umm', 'erm', 'hmm']);
+
 const PREFIX_WORDS: Record<string, number> = {
   first: 1, '1st': 1, one: 1, i: 1, '1': 1,
   second: 2, '2nd': 2, two: 2, ii: 2, '2': 2,
@@ -45,6 +48,7 @@ export function normalise(tokens: Token[]): NTok[] {
   const words: NTok[] = [];
   for (const t of tokens) {
     for (const w of splitRaw(t.text)) {
+      if (HESITATIONS.has(w)) continue;
       words.push({
         text: w === 'colon' ? ':' : w,
         startMs: t.startMs,

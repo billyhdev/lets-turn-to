@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppState, Card } from '../shared/api';
 import { useAppState } from '../shared/useAppState';
-import { formatRef } from '../../parser/shared/books';
+import { book, formatRef } from '../../parser/shared/books';
 import { SettingsPanel } from './Settings';
+import { INSTALL_GUIDE } from './links';
 import { VersePicker, type PickerFill } from './Picker';
 import { Tutorial } from './Tutorial';
 import { TUTORIAL } from './tutorialSteps';
@@ -20,10 +21,19 @@ const STATUS: Record<AppState['engineStatus'], { word: string; cls: string }> = 
   error: { word: 'Error', cls: 'bad' },
 };
 
+const KEY_PROBLEM: Record<NonNullable<AppState['keyProblem']>, string> = {
+  missing:
+    'Can’t start listening: no Deepgram key is saved. Deepgram is the service that turns speech into text. Add your key, then press Start listening. You can still show verses yourself without one.',
+  locked:
+    'Can’t start listening: your saved Deepgram key could not be opened. Quit the app and open it again. If your computer asks for your password, allow it. If that doesn’t help, paste the key again.',
+};
+
 export function App() {
   const state = useAppState();
   const [lookup, setLookup] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  /** Settings was opened to add the Deepgram key, so it starts at that box. */
+  const [addingKey, setAddingKey] = useState(false);
   /** The tutorial step showing, or null when it is not running. */
   const [tutorialStep, setTutorialStep] = useState<number | null>(null);
   const pickBookRef = useRef<HTMLInputElement>(null);
@@ -117,6 +127,22 @@ export function App() {
       {state.listenProblem && (
         <div className="banner bad" role="alert">
           {state.listenProblem}
+        </div>
+      )}
+      {state.keyProblem && (
+        <div className="banner bad action" role="alert">
+          <span>{KEY_PROBLEM[state.keyProblem]}</span>
+          <button
+            onClick={() => {
+              setAddingKey(true);
+              setSettingsOpen(true);
+            }}
+          >
+            {state.keyProblem === 'missing' ? 'Add key' : 'Paste key again'}
+          </button>
+          {state.keyProblem === 'missing' && (
+            <button onClick={() => void window.stv.openExternal(INSTALL_GUIDE)}>How to get a key</button>
+          )}
         </div>
       )}
       {state.updateVersion && !state.listening && (
@@ -215,7 +241,7 @@ export function App() {
           <p className="tail">{state.transcriptTail || <span className="empty">…</span>}</p>
           {state.context && (
             <p className="heard">
-              Context: {formatRef({ book: state.context.book, chapter: state.context.chapter, verseStart: 1, verseEnd: 1 }).replace(/:1$/, '')}
+              Context: {book(state.context.book).name} {state.context.chapter}
             </p>
           )}
           {state.notices.length > 0 && (
@@ -256,7 +282,17 @@ export function App() {
         <button onClick={() => setSettingsOpen(true)}>Settings</button>
       </footer>
 
-      {(settingsOpen || tutorialTab) && <SettingsPanel state={state} onClose={() => setSettingsOpen(false)} tutorialTab={tutorialTab} />}
+      {(settingsOpen || tutorialTab) && (
+        <SettingsPanel
+          state={state}
+          onClose={() => {
+            setSettingsOpen(false);
+            setAddingKey(false);
+          }}
+          tutorialTab={tutorialTab}
+          focusKey={addingKey && !tutorialTab}
+        />
+      )}
       {tutorialStep !== null && <Tutorial index={tutorialStep} onMove={setTutorialStep} onClose={closeTutorial} />}
     </div>
   );

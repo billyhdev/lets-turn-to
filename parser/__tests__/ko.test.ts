@@ -69,7 +69,7 @@ const heard = (text: string, c: Parameters<typeof parse>[1] = ctx) =>
   parse(tokensFromText(text), c, canonicalCounts).map((i) => {
     if (i.kind === 'reference') return formatRef(i.ref) + (i.confidence === 'low' ? '?' : '');
     if (i.kind === 'verseInContext') return formatRef(i) + (i.confidence === 'low' ? '?' : '');
-    if (i.kind === 'context') return `${BOOKS[i.book - 1]!.name} ${i.chapter}${i.confidence === 'low' ? '?' : ''}`;
+    if (i.kind === 'context') return i.book === null ? 'unknown book' : `${BOOKS[i.book - 1]!.name}${i.chapter === null ? '' : ` ${i.chapter}`}${i.confidence === 'low' ? '?' : ''}`;
     return i.kind === 'navigate' ? i.action : i.kind;
   });
 
@@ -128,10 +128,11 @@ describe('Korean speech that must not show the wrong verse', () => {
     // a misheard book must not turn into the book spoken before
     ['하바꾹 3장 2절', ['Habakkuk 3:2?']],
     ['고린도 저서 13장 4절', ['1 Corinthians 13:4?']],
-    ['사무엘 3장 10절', []],
-    ['베드로 1장 3절', []],
+    ['사무엘 3장 10절', ['unknown book']],
+    ['베드로 1장 3절', ['unknown book']],
     ['요한 3장 16절', ['John 3:16?']],
-    ['에스겔서를 펴신 분은 거기 3장 5절', ['Ezekiel 3:5?']],
+    ['에스겔서를 펴신 분은 거기 3장 5절', ['Ezekiel', 'Ezekiel 3:5']],
+    ['에스겔서에 나오는 것처럼 3장 5절', ['Ezekiel 3:5?']],
     ['23편 1절', ['Psalms 23:1?']],
     // hymns
     ['찬송가 8장 1절', []],
@@ -160,6 +161,152 @@ describe('Korean speech that must not show the wrong verse', () => {
     const csv = readFileSync(join(import.meta.dirname, '..', '..', 'data', 'raw', 'KorRV.csv'), 'utf8');
     const fired = csv.split('\n').filter((line) => heard(line.replace(/^[^가-힣]*/, ''), romans8).length > 0);
     expect(fired).toEqual([]);
+  });
+});
+
+describe('turning to another Korean book', () => {
+  it.each([
+    ['이제 로마서로 가겠습니다', ['Romans']],
+    ['로마서를 펴 주시기 바랍니다', ['Romans']],
+    ['로마서를 다 같이 찾아 보겠습니다', ['Romans']],
+    ['이번에는 로마서', ['Romans']],
+    ['오늘 본문은 로마서 말씀입니다', ['Romans']],
+    ['이사야 말씀을 보겠습니다', ['Isaiah']],
+    ['다니엘로 넘어가겠습니다', ['Daniel']],
+    ['유다서를 보겠습니다 5절', ['Jude 1', 'Jude 1:5']],
+    ['로마서를 펴 주시고 거기 8장을 보면 28절', ['Romans', 'Romans 8', 'Romans 8:28']],
+    // the verse is no longer in John 3, and the new chapter isn't known yet
+    ['로마서를 보겠습니다 17절', ['Romans']],
+    // only mentioned
+    ['로마서에서 바울이 말한 것처럼 17절', ['John 3:17']],
+    ['로마서를 보내신 바울', []],
+    ['로마서를 읽은 루터', []],
+    ['요나를 보면 순종하지 않았습니다', []],
+    ['다니엘은 기도했습니다', []],
+  ])('%s, while in John 3', (text, want) => {
+    expect(heard(text, { book: 43, chapter: 3, lastVerse: 16 })).toEqual(want);
+  });
+});
+
+describe('a full reference in another Korean book', () => {
+  const genesis = { book: 1, chapter: 1, lastVerse: 1 };
+
+  it.each([
+    '갈라디아서 2장 3절',
+    '갈라디아서 이장 삼절',
+    // without the last syllable, or misheard by a sound or two
+    '갈라디아 2장 3절',
+    '갈라디아 이 장 삼 절',
+    '갈라디아스 2장 3절',
+    '갈라티아서 2장 3절',
+    '칼라디아서 2장 3절',
+    '가라디아서 2장 3절',
+    // the English name
+    'Galatians 2장 3절',
+    // words between the book and the chapter
+    '갈라디아서 음 2장 3절',
+    '갈라디아서 그 2장 3절',
+    '갈라디아서 책 2장 3절',
+    '갈라디아서 말씀 중에서 2장 3절',
+    '갈라디아서 사도 바울이 쓴 편지 2장 3절',
+    // the 절 swallowed before a pause
+    '갈라디아서 2장 3',
+  ])('%s', (text) => {
+    expect(heard(text, genesis).at(-1)).toBe('Galatians 2:3');
+  });
+
+  it.each([
+    ['마태 5장 3절', ['Matthew 5:3']],
+    ['로마 8장 28절', ['Romans 8:28']],
+    ['1 Corinthians 13장 4절', ['1 Corinthians 13:4']],
+    // too short, or too near another book, to be sure
+    ['로마소 8장 28절', ['Romans 8:28?']],
+    ['고린도 저서 13장 4절', ['1 Corinthians 13:4?']],
+    ['고린도서 13장 4절', ['unknown book']],
+    // also a person, so the operator decides unless only filler words come between
+    ['이사야 그리고 2장 3절', ['Isaiah 2:3']],
+    ['다니엘도 2장 3절', ['Daniel 2:3?']],
+    ['로마서에서 바울이 말한 것처럼 2장 3절', ['Romans 2:3?']],
+    // a book, but not one we can tell
+    ['걸레이션스 2장 3절', ['unknown book']],
+    ['욕기 2장 3절', ['unknown book']],
+    // the chapter was misheard: verse 3 is not in Genesis 1
+    ['갈라디아서 2정 3절', ['Galatians']],
+  ])('%s, while in Genesis 1', (text, want) => {
+    expect(heard(text, genesis)).toEqual(want);
+  });
+
+  it.each(['그래서', '제가', '아까', '여기', '예수님은', '계속해서', '하나님 안에서', '다시 돌아가서', '말씀을 따라가서', '사도 바울은'])(
+    'still reads "%s 2장 3절" in the same book',
+    (words) => {
+      expect(heard(`${words} 2장 3절`, genesis)).toEqual(['Genesis 2:3']);
+    },
+  );
+});
+
+describe('native Korean numbers, which the engine sometimes writes for 이 장 삼 절', () => {
+  const genesis = { book: 1, chapter: 1, lastVerse: 1 };
+
+  it.each([
+    ['갈라디아서 두 장 세 절', ['Galatians 2:3']],
+    ['갈라디아서 두장 세절', ['Galatians 2:3']],
+    ['갈라디아서 두 장 3절', ['Galatians 2:3']],
+    ['갈라디아서 2장 세 절', ['Galatians 2:3']],
+    ['갈라디아서 둘 장 셋 절', ['Galatians 2:3']],
+    ['로마서 여덟 장 스물여덟 절', ['Romans 8:28']],
+    ['로마서 열두 장 한 절부터 두 절까지', ['Romans 12:1-2']],
+    ['시편 스물세 편 한 절', ['Psalms 23:1']],
+    ['시편 백 열아홉 편 백 다섯 절', ['Psalms 119:105']],
+    ['요한복음 세 장 열여섯 절에서 열여덟 절까지', ['John 3:16-18']],
+    // in the book and chapter being read
+    ['두 장 세 절', ['Genesis 2:3']],
+    ['세 절', ['Genesis 1:3']],
+    ['스물여덟 절을 보면', ['Genesis 1:28']],
+    // maybe a number of verses, so the operator decides
+    ['로마서 8장에서 세 절을 읽겠습니다', ['Romans 8:3?']],
+    ['로마서 8장 한 절', ['Romans 8:1?']],
+    ['세 절을 읽겠습니다', ['Genesis 1:3?']],
+    // three verses from 28, not "to verse 3"
+    ['로마서 8장 28절부터 세 절', ['Romans 8:28']],
+    // a chapter that can't be read: not verse 3 of the last book
+    ['갈라디아서 둔 장 3절', ['Galatians']],
+  ])('%s, while in Genesis 1', (text, want) => {
+    expect(heard(text, genesis)).toEqual(want);
+  });
+
+  it.each([
+    '오늘은 두 장을 읽고', '한 절 더 읽겠습니다', '두 절만 읽겠습니다', '한 절 한 절 살펴보겠습니다', '두 절을 읽겠습니다', '종이 두 장을 나눠 주세요',
+    '두 장로님이 오셨습니다', '한 장면을 떠올려 보십시오', '한편 바울은', '네 절기를 지켰습니다', '세 절반으로 나누어', '한 장 한 장 넘기면서',
+  ])('counts, or is another word: %s', (text) => {
+    expect(heard(text, genesis)).toEqual([]);
+  });
+});
+
+describe('Korean stutters and repeats', () => {
+  const genesis = { book: 1, chapter: 1, lastVerse: 1 };
+
+  it.each([
+    '갈라 갈라디아서 2장 3절', '갈라디아서 갈라디아서 2장 3절', '갈라디아서 2장 2장 3절', '갈라디아서 이 장 이 장 삼 절', '갈라디아서 2 2장 3 3절',
+    '갈라디아서 이 이장 삼 삼절', '갈라디아서 삼 삼장 삼절 아니 2장 3절', '갈라디아서 두 두 장 세 세 절', '갈라디아서 2 어 2장 음 3절', '갈라디아서 2 2 2장 3절',
+  ])('%s', (text) => {
+    expect(heard(text, genesis).at(-1)).toBe('Galatians 2:3');
+  });
+
+  it.each([
+    ['로마서 8장 28 28절', ['Romans 8:28']],
+    ['로마서 8장 20 28절', ['Romans 8:28']],
+    ['로마서 팔 팔장 이십 이십팔 절', ['Romans 8:28']],
+    ['요한복음 세 장 열 열여섯 절', ['John 3:16']],
+    ['로마서 8장 28절부터 28절부터 30절까지', ['Romans 8:28-30']],
+    ['로마서 8장 28절부터 부터 30절까지', ['Romans 8:28-30']],
+    ['3 3절', ['Genesis 1:3']],
+    // two verses, not a stutter
+    ['로마서 8장 3 4절', ['Romans 8:3-4']],
+    ['로마서 8장 20 21절', ['Romans 8:20-21']],
+    // one number written in two pieces
+    ['로마서 8장 20 8절', ['Romans 8:28']],
+  ])('%s, while in Genesis 1', (text, want) => {
+    expect(heard(text, genesis)).toEqual(want);
   });
 });
 

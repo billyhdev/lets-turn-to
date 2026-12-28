@@ -52,6 +52,7 @@ export type Session = {
 const SCHEDULE_CHECK_MS = 30_000;
 const AUDIO_CHECK_MS = 1_000;
 const AUDIO_RETRY_MS = 10_000;
+const INSTALL_GUIDE = 'https://letsturnto.com/install';
 const AUDIO_LOST = 'The app has stopped hearing the microphone. Check that it is plugged in. The app keeps trying.';
 
 /** One recogniser per language heard: the pastor's, and the interpreter's when there is one. */
@@ -97,8 +98,7 @@ export function wireIpc(s: Session): { stopListening: () => void } {
     if (engines.length) return;
     const key = getApiKey();
     if (!key) {
-      controller.notice('Enter the Deepgram key in Settings before starting.');
-      controller.patch({ engineStatus: 'error' });
+      controller.patch({ keyProblem: hasApiKey() ? 'locked' : 'missing', listenProblem: null });
       return;
     }
     const st = loadSettings();
@@ -123,7 +123,7 @@ export function wireIpc(s: Session): { stopListening: () => void } {
     lastLoudAt = Date.now();
     listeningSince = Date.now();
     audioWatch.reset();
-    controller.patch({ listening: true, listenProblem: null });
+    controller.patch({ listening: true, listenProblem: null, keyProblem: null });
     await Promise.all(list.map(({ e, keyterms }) => e.start({ sampleRate: 16000, keyterms })));
     audioControl('start');
   }
@@ -280,6 +280,7 @@ export function wireIpc(s: Session): { stopListening: () => void } {
   // Saves the key, then says whether Deepgram accepts it.
   ipcMain.handle('settings:key', async (_ev, key: string): Promise<string> => {
     setApiKey(key);
+    controller.patch({ keyProblem: null });
     return checkDeepgramKey();
   });
   ipcMain.handle('settings:checkKey', () => checkDeepgramKey());
@@ -324,8 +325,8 @@ export function wireIpc(s: Session): { stopListening: () => void } {
   ipcMain.handle('apibible:credits', () =>
     s.remote.list().map(({ code, name, copyright, info, publisherSite }) => ({ code, name, copyright, info, publisherSite })),
   );
-  // Only these sites open in the browser (Powered by API.Bible, publisher links, our releases page).
-  const EXTERNAL = ['https://api.bible', 'https://www.biblica.com', 'https://www.tyndale.com', 'https://www.navpress.com', RELEASES_PAGE];
+  // Only these sites open in the browser (Powered by API.Bible, publisher links, our releases page and install guide).
+  const EXTERNAL = ['https://api.bible', 'https://www.biblica.com', 'https://www.tyndale.com', 'https://www.navpress.com', RELEASES_PAGE, INSTALL_GUIDE];
   ipcMain.handle('openExternal', (_ev, url: string) => {
     if (EXTERNAL.some((x) => url === x || url.startsWith(`${x}/`))) void shell.openExternal(url);
   });

@@ -51,7 +51,7 @@ export function describe(intent: Intent, ctx: ParserContext, counts: Counts = ca
     case 'reference':
       return `${formatRef(intent.ref)} ${intent.confidence}`;
     case 'context':
-      return `context ${BOOKS[intent.book - 1]!.name} ${intent.chapter}`;
+      return `context ${intent.book === null ? 'unknown' : BOOKS[intent.book - 1]!.name} ${intent.chapter}`;
     case 'verseInContext':
       return `${formatRef({ book: ctx.book!, chapter: ctx.chapter!, verseStart: intent.verseStart, verseEnd: intent.verseEnd })} ${intent.confidence}`;
     case 'navigate': {

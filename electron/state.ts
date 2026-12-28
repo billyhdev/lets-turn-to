@@ -35,7 +35,7 @@ export type AppState = {
   mode: 'auto' | 'ask';
   translations: string[]; // codes shown on screen, top to bottom, e.g. ['WEB', 'KRV']
   transcriptTail: string; // last ~200 characters
-  context: { book: number; chapter: number } | null;
+  context: { book: number; chapter: number | null } | null;
   pending: Card | null;
   live: (Card & { page: number; pages: number; shownAt: number }) | null; // shownAt: when it went live, to tell displays apart
   blanked: boolean;
@@ -45,6 +45,8 @@ export type AppState = {
   outputDisplayMissing: boolean;
   /** Why the app can't hear the sermon, and what to do. Shown as a banner in the control window. */
   listenProblem: string | null;
+  /** Why Start listening had no Deepgram key to use: none is saved, or the saved one can't be opened. */
+  keyProblem: 'missing' | 'locked' | null;
   /** A newer version that can be downloaded, such as "0.3.0". */
   updateVersion: string | null;
   /** The new version is downloaded and can be installed from here. */
@@ -66,6 +68,7 @@ export const initialState = (): AppState => ({
   inputLevel: 0,
   outputDisplayMissing: false,
   listenProblem: null,
+  keyProblem: null,
   updateVersion: null,
   updateReady: false,
 });

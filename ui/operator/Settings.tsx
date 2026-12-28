@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { AppState, Settings } from '../shared/api';
 import { acceleratorFromKey, showAccelerator } from './accelerator';
 import { listInputs } from './audio';
+import { INSTALL_GUIDE } from './links';
 import { BackgroundPicture } from './BackgroundPicture';
 import { audioCost, type UsageSnapshot } from '../../electron/usage';
 import { DEFAULT_COMMANDS, type VoiceCommands } from '../../parser/shared/commands';
@@ -27,11 +28,14 @@ export function SettingsPanel({
   state,
   onClose,
   tutorialTab,
+  focusKey = false,
 }: {
   state: AppState;
   onClose: () => void;
   /** The tab the tutorial is explaining, while it runs. */
   tutorialTab?: SettingsTab;
+  /** Opened to add the Deepgram key: scroll to its box and put the cursor there. */
+  focusKey?: boolean;
 }) {
   const [s, setS] = useState<Loaded | null>(null);
   const [keys, setKeys] = useState<{ deepgram: string | null; apiBible: string | null }>({ deepgram: null, apiBible: null });
@@ -74,6 +78,7 @@ export function SettingsPanel({
             save={save}
             state={state}
             deepgramKey={keys.deepgram}
+            focusKey={focusKey}
             onDeepgramSaved={(k) => {
               setKeys({ ...keys, deepgram: k });
               setS({ ...s, hasKey: true });
@@ -117,12 +122,14 @@ function SetupTab({
   save,
   state,
   deepgramKey,
+  focusKey,
   onDeepgramSaved,
 }: {
   s: Loaded;
   save: Save;
   state: AppState;
   deepgramKey: string | null;
+  focusKey: boolean;
   onDeepgramSaved: (k: string) => void;
 }) {
   const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
@@ -197,8 +204,24 @@ function SetupTab({
       <section data-tutorial="speech-key">
         <h3>Speech recognition key</h3>
         <p className="hint">From Deepgram. Needed for listening; typing a verse works without it.</p>
+        {!s.hasKey && (
+          <p className="hint">
+            No key yet?{' '}
+            <a
+              href={INSTALL_GUIDE}
+              onClick={(e) => {
+                e.preventDefault();
+                void window.stv.openExternal(INSTALL_GUIDE);
+              }}
+            >
+              See how to get one
+            </a>
+            , then paste it here and press Save.
+          </p>
+        )}
         <KeyField
           label="Deepgram key"
+          autoFocus={focusKey}
           saved={deepgramKey}
           onSave={async (k) => {
             const message = await window.stv.setApiKey(k);
@@ -853,6 +876,7 @@ function KeyField({
   onRemove,
   onCheck,
   saveOnPaste = false,
+  autoFocus = false,
 }: {
   label: string;
   saved: string | null;
@@ -861,7 +885,14 @@ function KeyField({
   onCheck?: () => Promise<string>;
   /** Pasting the first key saves it at once. Replacing a saved key still takes Save, so a stray paste can't lose it. */
   saveOnPaste?: boolean;
+  autoFocus?: boolean;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!autoFocus) return;
+    inputRef.current?.focus();
+    inputRef.current?.scrollIntoView({ block: 'center' }); // focus alone can leave it at the very edge
+  }, [autoFocus]);
   const [draft, setDraft] = useState(saved ?? '');
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -891,6 +922,7 @@ function KeyField({
         <input
           type={visible ? 'text' : 'password'}
           aria-label={label}
+          ref={inputRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onPaste={(e) => {
