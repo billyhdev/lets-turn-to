@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppState, Card } from '../shared/api';
 import { useAppState } from '../shared/useAppState';
-import { formatRef } from '../../parser/shared/books';
+import { book, formatRef } from '../../parser/shared/books';
 import { SettingsPanel } from './Settings';
 import { VersePicker, type PickerFill } from './Picker';
 import { Tutorial } from './Tutorial';
@@ -214,7 +214,7 @@ export function App() {
           <p className="tail">{state.transcriptTail || <span className="empty">…</span>}</p>
           {state.context && (
             <p className="heard">
-              Context: {formatRef({ book: state.context.book, chapter: state.context.chapter, verseStart: 1, verseEnd: 1 }).replace(/:1$/, '')}
+              Context: {book(state.context.book).name} {state.context.chapter}
             </p>
           )}
           {state.notices.length > 0 && (

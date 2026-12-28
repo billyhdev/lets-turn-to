@@ -1,6 +1,7 @@
 // Korean language pack.
 import type { LanguagePack } from '../shared/types';
 import { formatRef } from '../shared/books';
+import { showVerseNumbers } from './display';
 import { parse } from './reference';
 
 /**
@@ -18,6 +19,7 @@ export const ko: LanguagePack = {
   keyterms: KO_KEYTERMS,
   parse,
   formatReference: (ref) => formatRef(ref, 'ko'),
+  showTranscript: showVerseNumbers,
 };
 
 export { parse, sinoKorean, tokensFromText } from './reference';

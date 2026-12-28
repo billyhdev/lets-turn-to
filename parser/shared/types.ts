@@ -22,7 +22,9 @@ export type Confidence = 'high' | 'low';
 
 export type Intent =
   | { kind: 'reference'; ref: VerseRef; confidence: Confidence; heardAs: string; startMs: number; endMs: number }
-  | { kind: 'context'; book: number; chapter: number; confidence: Confidence; startMs: number; endMs: number } // chapter named, no verse
+  // The place turned to, without a verse. chapter is null when only the book was named, and both are null when a
+  // book was named but not one we can tell: nothing may be looked up in the book before it.
+  | { kind: 'context'; book: number | null; chapter: number | null; confidence: Confidence; startMs: number; endMs: number }
   | { kind: 'navigate'; action: 'next' | 'previous'; startMs: number; endMs: number }
   | { kind: 'verseInContext'; book: number; chapter: number; verseStart: number; verseEnd: number; confidence: Confidence; heardAs: string; startMs: number; endMs: number }
   | { kind: 'correction'; replacement: Intent; startMs: number; endMs: number };
@@ -53,4 +55,6 @@ export interface LanguagePack {
   keyterms: string[];
   parse(window: TranscriptWindow, ctx: ParserContext, bible: Counts): Intent[];
   formatReference(ref: VerseRef): string;
+  /** The transcript as the operator should see it, when that differs from the engine's words. */
+  showTranscript?(text: string): string;
 }
