@@ -83,6 +83,11 @@ export const AMBIGUOUS_BOOK_WORDS: ReadonlySet<string> = new Set([
   'job', 'mark', 'john', 'james', 'luke', 'ruth', 'acts', 'numbers', 'judges', 'kings', 'proverbs', 'romans', 'hebrews',
 ]);
 
+/** Names that can only mean the book. The others are also people ("isaiah said") or everyday words. */
+export const ONLY_A_BOOK: ReadonlySet<number> = new Set([
+  1, 2, 3, 5, 9, 10, 11, 12, 13, 14, 19, 21, 22, 25, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 60, 61, 62, 63, 64,
+]);
+
 /** Base names of books that take a 1/2/3 prefix. */
 export const NUMBERED_BOOK_BASES: ReadonlySet<string> = new Set([
   'samuel', 'kings', 'chronicles', 'corinthians', 'thessalonians', 'timothy', 'peter', 'john',

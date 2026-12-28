@@ -4,6 +4,7 @@
 
 import type { Confidence, Counts, Intent, ParserContext, Token, VerseRef } from '../shared/types';
 import { SINGLE_CHAPTER_BOOKS, isValidRef } from '../shared/books';
+import { ONLY_A_BOOK } from './aliases';
 import { type NTok, matchBook, normalise } from './normalise';
 import { DEFAULT_COMMANDS, isKorean, phraseWords } from '../shared/commands';
 
@@ -55,6 +56,11 @@ export const CORRECTION_WINDOW_MS = 4000;
 /** Ranges longer than this are low confidence. */
 const MAX_CONFIDENT_RANGE = 10;
 const MAX_NUMBERS = 5;
+/** "galatians um chapter two": this many words or fewer after a book, a chapter belongs to it and not to the last book. */
+const NEAR_BOOK_WORDS = 8;
+/** "turn to galatians" and a pause: the chapter may come much later. */
+const TURN_VERBS = new Set(['turn', 'turning', 'go', 'going', 'open', 'move', 'moving', 'flip', 'look', 'read', 'jump']);
+const TURN_LEAD_WORDS = 7;
 
 type Item =
   | { kind: 'num'; tok: NTok; idx: number }
@@ -98,18 +104,55 @@ function fusedSplits(digits: string): Candidate[] {
   return out;
 }
 
-/** Collects the numbers, markers and connectors that follow position j. */
-function collectItems(toks: NTok[], j: number, strictStart: boolean): { items: Item[]; next: number } {
+/** "twenty, twenty eight": the second try at a number that starts the same way. */
+const isRestart = (a: number, b: number): boolean => a >= 20 && a % 10 === 0 && b > a && b < (a % 100 === 0 ? a + 100 : a + 10);
+
+/**
+ * True if the number at k repeats the one before it because the speaker stuttered: "chapter two two verse three",
+ * "verse three three". Without the word "verse" nearby, "three three" is 3:3.
+ */
+function isStutter(toks: NTok[], k: number, prev: number, sawVerseMarker: boolean): 'sure' | 'unsure' | null {
+  const n = toks[k]!.num!;
+  const same = n === prev;
+  if (!same && !isRestart(prev, n)) return null;
+  // "verse twenty twenty" and still talking: "eight" may follow.
+  if (same && isRestart(prev, n + 1) && k === toks.length - 1 && !toks[k]!.segmentClosed) return null;
+  // "verse twenty twenty five years later" is not verse 25.
+  if (sawVerseMarker) return same ? 'sure' : 'unsure';
+  let end = k;
+  while (toks[end]?.num !== undefined) end++;
+  return /^(verses?|:)$/.test(toks[end]?.text ?? '') ? 'sure' : null;
+}
+
+/**
+ * "romans eight eight twenty eight" makes no reference as it stands; without the repeat it is 8:28. Never for
+ * "one one", which is how some people read out 11. Returns null if there is no such repeat.
+ */
+function withoutRepeats(items: Item[]): Item[] | null {
+  // With only two numbers it is a chapter and a verse that don't exist ("revelation twenty two twenty two").
+  if (items.some((x) => x.kind !== 'num' && x.kind !== 'chapter') || items.filter((x) => x.kind === 'num').length < 3) return null;
+  const isRepeat = (x: Item, prev: Item | undefined) => x.kind === 'num' && prev?.kind === 'num' && x.tok.num === prev.tok.num && x.tok.num !== 1;
+  const kept = items.filter((x, k) => !isRepeat(x, items[k - 1]));
+  return kept.length < items.length ? kept : null;
+}
+
+/** Collects the numbers, markers and connectors that follow position j. unsure: a stutter was only guessed at. */
+function collectItems(toks: NTok[], j: number, strictStart: boolean): { items: Item[]; next: number; unsure: boolean } {
   const items: Item[] = [];
   let k = j;
   let nums = 0;
   let sawVerseMarker = false;
+  let unsure = false;
   while (k < toks.length) {
     const t = toks[k]!;
     const first = items.length === 0;
     const prev = items[items.length - 1];
     const nextTok = toks[k + 1];
-    if (t.num !== undefined) {
+    const stutter = t.num !== undefined && prev?.kind === 'num' ? isStutter(toks, k, prev.tok.num!, sawVerseMarker) : null;
+    if (stutter) {
+      items[items.length - 1] = { kind: 'num', tok: t, idx: k };
+      if (stutter === 'unsure') unsure = true;
+    } else if (t.num !== undefined) {
       if (++nums > MAX_NUMBERS) break;
       items.push({ kind: 'num', tok: t, idx: k });
     } else if (t.text === 'chapter' && !sawVerseMarker && !items.some((x) => x.kind === 'num')) {
@@ -117,16 +160,20 @@ function collectItems(toks: NTok[], j: number, strictStart: boolean): { items: I
     } else if ((t.text === 'verse' || t.text === 'verses') && !sawVerseMarker) {
       sawVerseMarker = true;
       items.push({ kind: 'verse', idx: k });
+    } else if (t.text === 'verse' && prev?.kind === 'verse') {
+      // "verse verse three"
     } else if (t.text === ':' && prev?.kind === 'num' && !sawVerseMarker) {
       sawVerseMarker = true;
       items.push({ kind: 'colon', idx: k });
     } else if (
       RANGE_WORDS.has(t.text) &&
       prev?.kind === 'num' &&
-      (nextTok?.num !== undefined || ((nextTok?.text === 'verse' || nextTok?.text === 'verses') && toks[k + 2]?.num !== undefined))
+      (nextTok?.num !== undefined || nextTok?.text === t.text || ((nextTok?.text === 'verse' || nextTok?.text === 'verses') && toks[k + 2]?.num !== undefined))
     ) {
       items.push({ kind: 'range', via: t.text === 'to' ? 'to' : 'through', idx: k });
-      if (nextTok?.num === undefined) k++; // skip "verse" in "through verse eighteen"
+      if (nextTok?.num === undefined && nextTok?.text !== t.text) k++; // skip "verse" in "through verse eighteen"
+    } else if (prev?.kind === 'range' && prev.via === 'through' && RANGE_WORDS.has(t.text) && nextTok?.num !== undefined) {
+      // "through through eighteen"
     } else if (t.text === 'and' && prev?.kind === 'num' && nextTok?.num !== undefined) {
       items.push({ kind: 'range', via: 'and', idx: k });
     } else if (!strictStart && first && (FILLERS.has(t.text) || t.text === 'and')) {
@@ -146,7 +193,7 @@ function collectItems(toks: NTok[], j: number, strictStart: boolean): { items: I
     items.pop();
   }
   const lastItem = items[items.length - 1];
-  return { items, next: lastItem ? lastItem.idx + 1 : j };
+  return { items, next: lastItem ? lastItem.idx + 1 : j, unsure };
 }
 
 type Parsed = { candidates: Candidate[]; range: { k: number; via: RangeVia } | null; endIdx: number; explicitChapter: boolean; rangeIdx: number };
@@ -327,6 +374,15 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     });
   };
 
+  /** A book named without its chapter yet. */
+  let mentioned: { book: number; end: number; low: boolean } | null = null;
+  /** "let's turn over to the book of" just before token k, in the same breath. */
+  const turnsTo = (k: number) => {
+    const lead = toks.slice(Math.max(0, k - TURN_LEAD_WORDS), k).filter((x) => x.segment === toks[k]!.segment).map((x) => x.text);
+    while (lead.length && ['the', 'book', 'of', 'letter'].includes(lead[lead.length - 1]!)) lead.pop();
+    return lead[lead.length - 1] === 'to' && lead.some((w) => TURN_VERBS.has(w));
+  };
+
   let i = 0;
   while (i < toks.length) {
     const t = toks[i]!;
@@ -373,10 +429,15 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
     const bm = matchBook(toks, i);
     if (bm) {
       const j = i + bm.len;
-      const { items } = collectItems(toks, j, bm.ambiguous && wholeFrom === null);
-      const parsed = items.length ? interpret(items, bm.book) : null;
+      const { items, next, unsure } = collectItems(toks, j, bm.ambiguous && wholeFrom === null);
+      let parsed = items.length ? interpret(items, bm.book) : null;
       if (parsed && wholeFrom !== null) preferChapters(parsed, bm.book, bible);
-      const res = parsed ? resolveCandidates(parsed, bm.book, bible) : null;
+      let res = parsed ? resolveCandidates(parsed, bm.book, bible) : null;
+      const kept = parsed && !res ? withoutRepeats(items) : null;
+      if (kept) {
+        parsed = interpret(kept, bm.book);
+        res = parsed ? resolveCandidates(parsed, bm.book, bible) : null;
+      }
       // "all of jude": a one-chapter book needs no chapter number
       if (wholeFrom !== null && !res && SINGLE_CHAPTER_BOOKS.has(bm.book)) {
         emitWhole(bm.book, 1, bm.confidence === 'low' || bm.fuzzy, wholeFrom, i + bm.len - 1);
@@ -386,7 +447,7 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
       if (parsed && res) {
         const endTok = toks[res.endIdx]!;
         const { cand } = res;
-        const low = bm.confidence === 'low' || bm.fuzzy || res.ambiguous;
+        const low = bm.confidence === 'low' || bm.fuzzy || res.ambiguous || unsure || kept !== null;
         if (cand.verseStart === null && wholeFrom !== null) {
           // "all of" makes even a common word ("mark", "acts", "romans") a request for the chapter.
           emitWhole(bm.book, cand.chapter, low, wholeFrom, res.endIdx);
@@ -401,32 +462,49 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
           if (ref.verseEnd - ref.verseStart + 1 > MAX_CONFIDENT_RANGE) confidence = 'low';
           emit({ kind: 'reference', ref, confidence, heardAs: heard(toks, i, res.endIdx), startMs: t.startMs, endMs: endTok.endMs });
         }
+        mentioned = null;
         i = res.endIdx + 1;
         continue;
       }
+      if (parsed) {
+        // "galatians seven three": no such chapter, and it must not be looked up in the last book instead.
+        mentioned = null;
+        i = next;
+        continue;
+      }
+      const low = bm.confidence === 'low' || bm.fuzzy || !ONLY_A_BOOK.has(bm.book);
+      if (!low && turnsTo(i) && endsSegment(j - 1)) {
+        // Until a chapter is named, "verse 17" belongs to neither book.
+        emit({ kind: 'context', book: bm.book, chapter: null, confidence: 'high', startMs: t.startMs, endMs: toks[j - 1]!.endMs });
+        mentioned = null;
+      } else mentioned = { book: bm.book, end: j, low };
       i += bm.len;
       continue;
     }
 
     // "chapter N [verse M]" in the context book
-    if (t.text === 'chapter' && ctx.book !== null) {
-      const { items } = collectItems(toks, i, true);
-      const parsed = items.length ? interpret(items, ctx.book) : null;
-      if (parsed && wholeFrom !== null) preferChapters(parsed, ctx.book, bible);
-      const res = parsed ? resolveCandidates(parsed, ctx.book, bible) : null;
+    // An unsure name ("told mark") only casts doubt on the last book; with no last book it means nothing.
+    const other = mentioned && mentioned.book !== ctx.book && !(mentioned.low && ctx.book === null) && i - mentioned.end <= NEAR_BOOK_WORDS ? mentioned : null;
+    const book = other?.book ?? ctx.book;
+    if (t.text === 'chapter' && book !== null) {
+      const { items, unsure } = collectItems(toks, i, true);
+      const parsed = items.length ? interpret(items, book) : null;
+      if (parsed && wholeFrom !== null) preferChapters(parsed, book, bible);
+      const res = parsed ? resolveCandidates(parsed, book, bible) : null;
       if (parsed && res) {
         const endTok = toks[res.endIdx]!;
         const { cand } = res;
-        const low = res.ambiguous || !!ctx.low;
+        const low = res.ambiguous || unsure || (other ? other.low : !!ctx.low);
+        mentioned = null;
         if (cand.verseStart === null && wholeFrom !== null) {
-          emitWhole(ctx.book, cand.chapter, low, wholeFrom, res.endIdx);
+          emitWhole(book, cand.chapter, low, wholeFrom, res.endIdx);
         } else if (cand.verseStart === null) {
-          emit({ kind: 'context', book: ctx.book, chapter: cand.chapter, confidence: low ? 'low' : 'high', startMs: t.startMs, endMs: endTok.endMs });
+          emit({ kind: 'context', book, chapter: cand.chapter, confidence: low ? 'low' : 'high', startMs: t.startMs, endMs: endTok.endMs });
         } else {
           const span = cand.verseEnd! - cand.verseStart + 1;
           emit({
             kind: 'reference',
-            ref: { book: ctx.book, chapter: cand.chapter, verseStart: cand.verseStart, verseEnd: cand.verseEnd! },
+            ref: { book, chapter: cand.chapter, verseStart: cand.verseStart, verseEnd: cand.verseEnd! },
             confidence: low || span > MAX_CONFIDENT_RANGE ? 'low' : 'high',
             heardAs: heard(toks, i, res.endIdx),
             startMs: t.startMs,
@@ -440,7 +518,14 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
 
     // "verse M [through K]" in the context chapter
     if ((t.text === 'verse' || t.text === 'verses') && ctx.book !== null && ctx.chapter !== null) {
-      const { items } = collectItems(toks, i, true);
+      if (other && !other.low && toks.slice(other.end, i).some((x) => x.text === 'chapter')) {
+        // "galatians chapter ... verse three" with a chapter we could not read: verse 3 is not in the last book.
+        emit({ kind: 'context', book: other.book, chapter: null, confidence: 'high', startMs: t.startMs, endMs: t.endMs });
+        mentioned = null;
+        i += 1;
+        continue;
+      }
+      const { items, unsure } = collectItems(toks, i, true);
       const parsed = items.length ? interpret(items, ctx.book, ctx.chapter) : null;
       if (parsed) {
         const res = resolveCandidates(parsed, ctx.book, bible);
@@ -453,7 +538,7 @@ export function parseNormalised(toks: NTok[], ctxIn: ParserContext, bible: Count
             chapter: ctx.chapter,
             verseStart: res.cand.verseStart,
             verseEnd: res.cand.verseEnd!,
-            confidence: res.ambiguous || span > MAX_CONFIDENT_RANGE || ctx.low ? 'low' : 'high',
+            confidence: res.ambiguous || unsure || span > MAX_CONFIDENT_RANGE || ctx.low ? 'low' : 'high',
             heardAs: heard(toks, i, res.endIdx),
             startMs: t.startMs,
             endMs: endTok.endMs,

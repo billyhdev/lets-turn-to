@@ -384,3 +384,31 @@ none	no i meant all of psalm ninety eight	correction Psalms 98:1-9
 none	all of romans eight twenty eight	Romans 8:28 high	a verse wins over "all of"
 none	all of us need grace	nothing	
 none	all of psalm two hundred	nothing	no such chapter
+# --- another book, with words before its chapter ---
+Genesis 1:1 live	galatians chapter two verse three	Galatians 2:3 high	
+Genesis 1:1 live	galatians um chapter two verse three	Galatians 2:3 high	
+Genesis 1:1 live	let's look at galatians together in chapter two verse three	Galatians 2:3 high	
+Genesis 1:1 live	isaiah says in chapter two verse three	Isaiah 2:3 low	also a person
+Genesis 1:1 live	as paul told the romans in chapter two verse three	Romans 2:3 low	an everyday word
+Genesis 1:1 live	galatians chapter seven verse three	nothing	Galatians has 6 chapters; not Genesis 7:3
+Genesis 1:1 live	let's turn to the book of galatians	context Galatians null	the chapter comes later
+Genesis 1:1 live	paul wrote about this to the galatians	nothing	only mentioned
+Genesis 1:1 live	paul wrote galatians to churches he had started himself some years before this and now chapter two verse three	Genesis 2:3 high	too far from the book name
+# --- stutters and repeats ---
+Genesis 1:1 live	galatians galatians chapter two verse three	Galatians 2:3 high	
+Genesis 1:1 live	gala galatians chapter two verse three	Galatians 2:3 high	
+Genesis 1:1 live	galatians chapter two two verse three	Galatians 2:3 high	
+Genesis 1:1 live	galatians chapter two verse three three	Galatians 2:3 high	
+Genesis 1:1 live	galatians chapter chapter two two verse verse three three	Galatians 2:3 high	
+Genesis 1:1 live	galatians chapter two chapter two verse three	context Galatians 2 | Galatians 2:3 high	
+Genesis 1:1 live	galatians chapter uh two verse um three	Galatians 2:3 high	
+Genesis 1:1 live	romans chapter eight verse twenty eight twenty eight	Romans 8:28 high	
+Genesis 1:1 live	psalm twenty twenty three verse one	Psalms 23:1 high	
+Genesis 1:1 live	romans eight eight twenty eight	Romans 8:28 low	no other word says which number is the chapter
+Genesis 1:1 live	john three three sixteen	John 3:16 low	
+Genesis 1:1 live	romans chapter eight verse twenty twenty eight	Romans 8:28 low	could be verse 20 and then a number
+Genesis 1:1 live	john three sixteen through through eighteen	John 3:16-18 high	
+Genesis 1:1 live	chapter two two verse three	Genesis 2:3 high	context book
+Genesis 1:1 live	john three three	John 3:3 high	not a stutter
+Genesis 1:1 live	romans eight one one	nothing	8:1 or 8:11
+Genesis 1:1 live	galatians chapter something verse three	context Galatians null	not Genesis 1:3
