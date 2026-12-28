@@ -287,7 +287,7 @@ export class Controller {
       if (intent.kind === 'context') {
         // Context never consumes tokens: a longer reference may still grow out of them.
         this.ctx = { book: intent.book, chapter: intent.chapter, lastVerse: null, low: intent.confidence === 'low' };
-        this.state.context = { book: intent.book, chapter: intent.chapter };
+        this.state.context = intent.book === null ? null : { book: intent.book, chapter: intent.chapter };
         continue;
       }
       if (!this.unsettled(st, intent)) {
@@ -722,7 +722,7 @@ export class Controller {
     for (const i of intents) {
       if (i.kind === 'context') {
         this.ctx = { book: i.book, chapter: i.chapter, lastVerse: null };
-        this.state.context = { book: i.book, chapter: i.chapter };
+        this.state.context = i.book === null ? null : { book: i.book, chapter: i.chapter };
       }
     }
     const last = [...intents].reverse().find((i) => i.kind !== 'context');

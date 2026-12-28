@@ -564,6 +564,42 @@ describe('Korean speech', () => {
     expect(live()).toBe('Romans 8:28-30');
   });
 
+  it.each([
+    ['이제 로마서로 가겠습니다', '8장 28절'],
+    ['로마서를 펴 주시기 바랍니다', '8장 28절'],
+  ])('stays in the new book long after "%s"', (turn, verse) => {
+    say('요한복음 3장 16절', { stream: 'ko' });
+    say(turn, { stream: 'ko' });
+    expect(c.state.context).toEqual({ book: 45, chapter: null });
+    audioMs += 60_000; // the pastor talks on, and the book name leaves the window
+    clock.advance(60_000);
+    say(verse, { stream: 'ko' });
+    expect(live()).toBe('Romans 8:28');
+    say('29절', { stream: 'ko' });
+    expect(live()).toBe('Romans 8:29');
+  });
+
+  it('takes the book, the chapter and the verse one at a time', () => {
+    for (const text of ['요한복음 3장 16절', '로마서를 펴 주시기 바랍니다', '8장', '28절']) {
+      say(text, { stream: 'ko' });
+      audioMs += 60_000;
+      clock.advance(60_000);
+    }
+    expect(c.state.history[0] && formatRef(c.state.history[0])).toBe('Romans 8:28');
+  });
+
+  it('shows nothing from the earlier book once a new one is named', () => {
+    for (const text of ['로마서를 보겠습니다', '사무엘 3장을 보겠습니다']) {
+      say('요한복음 3장 16절', { stream: 'ko' });
+      say(text, { stream: 'ko' });
+      audioMs += 60_000;
+      clock.advance(60_000);
+      say('17절', { stream: 'ko' });
+      expect(live()).not.toBe('John 3:17');
+      expect(c.state.pending).toBeNull();
+    }
+  });
+
   it('does not show a misheard book as the book read before', () => {
     say('로마서 8장 28절', { stream: 'ko' });
     say('하바꾹 3장 2절', { stream: 'ko' });

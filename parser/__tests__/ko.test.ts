@@ -69,7 +69,7 @@ const heard = (text: string, c: Parameters<typeof parse>[1] = ctx) =>
   parse(tokensFromText(text), c, canonicalCounts).map((i) => {
     if (i.kind === 'reference') return formatRef(i.ref) + (i.confidence === 'low' ? '?' : '');
     if (i.kind === 'verseInContext') return formatRef(i) + (i.confidence === 'low' ? '?' : '');
-    if (i.kind === 'context') return `${BOOKS[i.book - 1]!.name} ${i.chapter}${i.confidence === 'low' ? '?' : ''}`;
+    if (i.kind === 'context') return i.book === null ? 'unknown book' : `${BOOKS[i.book - 1]!.name}${i.chapter === null ? '' : ` ${i.chapter}`}${i.confidence === 'low' ? '?' : ''}`;
     return i.kind === 'navigate' ? i.action : i.kind;
   });
 
@@ -128,10 +128,11 @@ describe('Korean speech that must not show the wrong verse', () => {
     // a misheard book must not turn into the book spoken before
     ['하바꾹 3장 2절', ['Habakkuk 3:2?']],
     ['고린도 저서 13장 4절', ['1 Corinthians 13:4?']],
-    ['사무엘 3장 10절', []],
-    ['베드로 1장 3절', []],
+    ['사무엘 3장 10절', ['unknown book']],
+    ['베드로 1장 3절', ['unknown book']],
     ['요한 3장 16절', ['John 3:16?']],
-    ['에스겔서를 펴신 분은 거기 3장 5절', ['Ezekiel 3:5?']],
+    ['에스겔서를 펴신 분은 거기 3장 5절', ['Ezekiel', 'Ezekiel 3:5']],
+    ['에스겔서에 나오는 것처럼 3장 5절', ['Ezekiel 3:5?']],
     ['23편 1절', ['Psalms 23:1?']],
     // hymns
     ['찬송가 8장 1절', []],
@@ -160,6 +161,30 @@ describe('Korean speech that must not show the wrong verse', () => {
     const csv = readFileSync(join(import.meta.dirname, '..', '..', 'data', 'raw', 'KorRV.csv'), 'utf8');
     const fired = csv.split('\n').filter((line) => heard(line.replace(/^[^가-힣]*/, ''), romans8).length > 0);
     expect(fired).toEqual([]);
+  });
+});
+
+describe('turning to another Korean book', () => {
+  it.each([
+    ['이제 로마서로 가겠습니다', ['Romans']],
+    ['로마서를 펴 주시기 바랍니다', ['Romans']],
+    ['로마서를 다 같이 찾아 보겠습니다', ['Romans']],
+    ['이번에는 로마서', ['Romans']],
+    ['오늘 본문은 로마서 말씀입니다', ['Romans']],
+    ['이사야 말씀을 보겠습니다', ['Isaiah']],
+    ['다니엘로 넘어가겠습니다', ['Daniel']],
+    ['유다서를 보겠습니다 5절', ['Jude 1', 'Jude 1:5']],
+    ['로마서를 펴 주시고 거기 8장을 보면 28절', ['Romans', 'Romans 8', 'Romans 8:28']],
+    // the verse is no longer in John 3, and the new chapter isn't known yet
+    ['로마서를 보겠습니다 17절', ['Romans']],
+    // only mentioned
+    ['로마서에서 바울이 말한 것처럼 17절', ['John 3:17']],
+    ['로마서를 보내신 바울', []],
+    ['로마서를 읽은 루터', []],
+    ['요나를 보면 순종하지 않았습니다', []],
+    ['다니엘은 기도했습니다', []],
+  ])('%s, while in John 3', (text, want) => {
+    expect(heard(text, { book: 43, chapter: 3, lastVerse: 16 })).toEqual(want);
   });
 });
 

@@ -35,7 +35,7 @@ export type AppState = {
   mode: 'auto' | 'ask';
   translations: string[]; // codes shown on screen, top to bottom, e.g. ['WEB', 'KRV']
   transcriptTail: string; // last ~200 characters
-  context: { book: number; chapter: number } | null;
+  context: { book: number; chapter: number | null } | null;
   pending: Card | null;
   live: (Card & { page: number; pages: number; shownAt: number }) | null; // shownAt: when it went live, to tell displays apart
   blanked: boolean;

@@ -6,6 +6,7 @@
 // A spoken reference needs 장/편 and 절 (or a colon when typed), which keeps ordinary sentences out.
 // Book names, and what to do with misheard ones, are in names.ts.
 
+import { SINGLE_CHAPTER_BOOKS } from '../shared/books';
 import { DEFAULT_COMMANDS, compactKorean, isKorean } from '../shared/commands';
 import type { Confidence, Counts, Intent, ParserContext, Token, TranscriptWindow, VerseRef } from '../shared/types';
 import { type Name, bookHeardBefore, foldVowels, isOnlyABook, nameAt } from './names';
@@ -246,6 +247,17 @@ const isChapterLikeWord = (sc: Scan, i: number) => SINO.includes(sc.s[i]!) && /[
 const SHEETS = /(종이|사진|그림|카드|슬라이드|티켓|수건|지폐)$/;
 /** What follows a chapter that the pastor turns to: "9장을 보면", "9장입니다". */
 const TURNS_TO_CHAPTER = /(?:에|을|를|은|말씀|입니다|으로|보|펴|읽)/y;
+/**
+ * After a book name, words that turn to that book: "로마서로 가겠습니다", "로마서를 펴 주시기", "로마서 말씀입니다".
+ * Quoting it in passing ("로마서에서 바울이 말한 것처럼") is left out, because the next "17절" is still in the first book.
+ */
+const TURN = '(?:입니다|이고요|으?로(?:가|넘어|옮|들어|돌아)|(?:을|를)?(?:다같이|함께|같이|우리)?(?:펴|찾|보(?!내|낸|냈)|읽(?!은|던|었)|봉독))';
+const TURNS_TO_BOOK = new RegExp(`(?:말씀|본문)?${TURN}`, 'y');
+/** Names that are also people need more: "요나를 보면" is about the man. */
+const TURNS_TO_NAME = new RegExp(`(?:말씀|본문)${TURN}|으?로(?:가|넘어|옮)`, 'y');
+/** The name can also be the last thing said before a pause: "이번에는 로마서". */
+const LAST_WORDS = /(?:말씀|본문)?(?:을|를|로)?/y;
+
 const HYMN = /찬송가?제?$/;
 
 const ENDINGS = '(로|요|입니다|이요|말씀입니다|(을|를|도|은)?(같이|함께)?(보|읽|보시|읽으시)겠습니다|(을|를|도|은)?(같이|함께)?(봅시다|읽읍시다))?';
@@ -294,6 +306,11 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
     out.push({ kind: 'context', book, chapter, confidence, ...span(sc, a, b) });
     cur = { book, chapter, low: confidence === 'low' };
   };
+  const toBook = (book: number | null, a: number, b: number) => {
+    const chapter = book !== null && SINGLE_CHAPTER_BOOKS.has(book) ? 1 : null;
+    out.push({ kind: 'context', book, chapter, confidence: 'high', ...span(sc, a, b) });
+    cur = { book, chapter, low: false };
+  };
   const toReference = (ref: VerseRef, confidence: Confidence, a: number, b: number) => {
     if (!valid(ref, bible)) return;
     out.push({ kind: 'reference', ref, confidence, ...span(sc, a, b) });
@@ -334,7 +351,14 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
         continue;
       }
       if (!name.abbrev) {
-        if (isOnlyABook(name)) {
+        const sure = isOnlyABook(name);
+        const last = skip(s, after, LAST_WORDS);
+        const pausedAfter = sure && last >= s.length && sc.closed[last - 1]!;
+        if (pausedAfter || skip(s, after, sure ? TURNS_TO_BOOK : TURNS_TO_NAME) > after) {
+          toBook(name.book, i, after);
+          mentioned = null;
+          hymn = false;
+        } else if (sure) {
           mentioned = name;
           hymn = false;
         }
@@ -365,16 +389,17 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
       const other = heard ?? mentioned?.book ?? (cv.psalm && cur.book !== PSALMS ? PSALMS : null);
       if (other === 'unclear') {
         // A book was named, but not one we can tell: its verses must not be looked up in the last book.
-        cur = { book: null, chapter: null, low: true };
+        toBook(null, i, cv.stop);
       } else if (other !== null && other !== cur.book) {
         if (cv.verse) toReference(refOf(other, cv.chapter, cv.verse), 'low', i, cv.stop);
         else toChapter(other, cv.chapter, 'low', i, cv.stop);
       } else if (cur.book !== null && !meansThis(sc, i)) {
         if (cv.verse) toVerse(refOf(cur.book, cv.chapter, cv.verse), i, cv.stop);
         else if (cv.chapter !== cur.chapter && !SHEETS.test(s.slice(0, i))) {
-          // "9장을 보면 … 3절": 3 is no longer in chapter 8, but 장 alone is too weak to be sure it is in 9.
+          // "9장을 보면 … 3절": 3 is no longer in chapter 8, but 장 alone is too weak to be sure it is in 9,
+          // unless the pastor has just turned to a new book.
           const ended = cv.stop >= s.length && sc.closed[cv.stop - 1]!;
-          if (ended || skip(s, cv.stop, TURNS_TO_CHAPTER) > cv.stop) toChapter(cur.book, cv.chapter, 'low', i, cv.stop);
+          if (ended || skip(s, cv.stop, TURNS_TO_CHAPTER) > cv.stop) toChapter(cur.book, cv.chapter, cur.chapter === null && !cur.low ? 'high' : 'low', i, cv.stop);
         }
       }
       i = cv.stop;
