@@ -9,7 +9,7 @@ const card = { width: 340, height: 220 };
 describe('tutorial steps', () => {
   it('only points at parts of the window that exist', () => {
     const windowSource = read('./App.tsx') + read('./Picker.tsx');
-    const settingsSource = read('./Settings.tsx');
+    const settingsSource = read('./Settings.tsx') + read('./Updates.tsx');
     for (const step of TUTORIAL) {
       if (!step.target) continue;
       const source = step.tab ? settingsSource : windowSource;

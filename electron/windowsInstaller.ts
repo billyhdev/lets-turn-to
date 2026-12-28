@@ -16,15 +16,18 @@ export function windowsInstaller(log: (message: string) => void): UpdateInstalle
   let token: CancellationToken | null = null;
 
   return {
-    async download(version) {
+    async download(version, onProgress) {
       const mine = new CancellationToken();
       token = mine;
+      const report = (p: { percent: number }) => onProgress(p.percent);
+      updater.on('download-progress', report);
       try {
         const found = await updater.checkForUpdates();
         if (!found?.isUpdateAvailable || found.updateInfo.version !== version) throw new Error(`No installer for ${version}`);
         if (mine.cancelled) throw new Error('Cancelled');
         await updater.downloadUpdate(mine);
       } finally {
+        updater.off('download-progress', report);
         if (token === mine) token = null;
       }
     },

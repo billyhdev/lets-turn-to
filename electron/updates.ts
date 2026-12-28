@@ -20,17 +20,20 @@ export function isNewer(candidate: string, current: string): boolean {
   return false;
 }
 
-/** The newer version, such as "0.3.0", or null when up to date or when the check fails. */
-export async function findUpdate(current: string, fetchFn: typeof fetch): Promise<string | null> {
+/** What a check found. failed: offline, blocked, or an answer we can't read. */
+export type UpdateCheck = { version: string } | 'upToDate' | 'failed';
+
+export async function findUpdate(current: string, fetchFn: typeof fetch): Promise<UpdateCheck> {
   try {
     const res = await fetchFn(LATEST_RELEASE_URL, {
       headers: { accept: 'application/vnd.github+json', 'user-agent': 'letsturnto' },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (!res.ok) return null;
+    if (!res.ok) return 'failed';
     const { tag_name: tag } = (await res.json()) as { tag_name?: unknown };
-    return typeof tag === 'string' && isNewer(tag, current) ? tag.trim().replace(/^v/, '') : null;
+    if (typeof tag !== 'string' || !parse(tag)) return 'failed';
+    return isNewer(tag, current) ? { version: tag.trim().replace(/^v/, '') } : 'upToDate';
   } catch {
-    return null; // offline or blocked: try again at the next check
+    return 'failed';
   }
 }

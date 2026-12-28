@@ -115,7 +115,7 @@ export const defaultSettings = (): Settings => ({
   scheduleEnabled: false,
   openAtLogin: true,
   checkForUpdates: true,
-  installUpdates: true,
+  installUpdates: false,
   overlayWindowType: 'default',
   numerals: false,
   shareAudioForTraining: false,

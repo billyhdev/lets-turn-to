@@ -8,6 +8,7 @@ import { SettingsPanel } from './Settings';
 import { INSTALL_GUIDE } from './links';
 import { VersePicker, type PickerFill } from './Picker';
 import { Tutorial } from './Tutorial';
+import { UpdateWindow } from './Updates';
 import { TUTORIAL } from './tutorialSteps';
 import { isTyping } from './typing';
 
@@ -143,14 +144,6 @@ export function App() {
           {state.keyProblem === 'missing' && (
             <button onClick={() => void window.stv.openExternal(INSTALL_GUIDE)}>How to get a key</button>
           )}
-        </div>
-      )}
-      {state.updateVersion && !state.listening && (
-        <div className="banner info">
-          {state.updateReady ? `Version ${state.updateVersion} is ready. It installs when you quit the app, or now:` : `Version ${state.updateVersion} is available.`}
-          {state.updateReady && <button onClick={() => send({ type: 'installUpdate' })}>Restart and update</button>}
-          <button onClick={() => void window.stv.openExternal('https://letsturnto.com/releases')}>See what’s new</button>
-          <button onClick={() => send({ type: 'dismissUpdate' })}>Later</button>
         </div>
       )}
 
@@ -293,6 +286,7 @@ export function App() {
           focusKey={addingKey && !tutorialTab}
         />
       )}
+      {tutorialStep === null && !settingsOpen && <UpdateWindow state={state} />}
       {tutorialStep !== null && <Tutorial index={tutorialStep} onMove={setTutorialStep} onClose={closeTutorial} />}
     </div>
   );

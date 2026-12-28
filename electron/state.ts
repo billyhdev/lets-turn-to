@@ -47,10 +47,22 @@ export type AppState = {
   listenProblem: string | null;
   /** Why Start listening had no Deepgram key to use: none is saved, or the saved one can't be opened. */
   keyProblem: 'missing' | 'locked' | null;
-  /** A newer version that can be downloaded, such as "0.3.0". */
-  updateVersion: string | null;
-  /** The new version is downloaded and can be installed from here. */
-  updateReady: boolean;
+  /** The version that is running, such as "0.4.2". */
+  appVersion: string;
+  update: UpdateState;
+  /** The operator pressed "Later", so the update window stays away. Settings still shows the update. */
+  updateDismissed: boolean;
+};
+
+export type UpdateState = {
+  /** idle: nothing to tell. downloading: the operator asked for it; a download by itself in the background stays "available". */
+  phase: 'idle' | 'checking' | 'upToDate' | 'failed' | 'available' | 'downloading' | 'downloadFailed' | 'ready';
+  /** The newer version, such as "0.5.0". */
+  version: string | null;
+  /** How much is downloaded, 0 to 100. */
+  percent: number;
+  /** False where the app can't replace itself (Macs), so the operator downloads it from the website. */
+  canInstall: boolean;
 };
 
 export const initialState = (): AppState => ({
@@ -69,8 +81,9 @@ export const initialState = (): AppState => ({
   outputDisplayMissing: false,
   listenProblem: null,
   keyProblem: null,
-  updateVersion: null,
-  updateReady: false,
+  appVersion: '',
+  update: { phase: 'idle', version: null, percent: 0, canInstall: false },
+  updateDismissed: false,
 });
 
 /** Messages from the windows to the main process. */
@@ -93,4 +106,7 @@ export type UiCommand =
   | { type: 'level'; level: number }
   | { type: 'micFailed'; message: string }
   | { type: 'dismissUpdate' }
-  | { type: 'installUpdate' };
+  | { type: 'checkForUpdate' }
+  | { type: 'installUpdate' }
+  | { type: 'cancelUpdate' }
+  | { type: 'restartToUpdate' };
