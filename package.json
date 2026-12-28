@@ -21,7 +21,7 @@
     "replay": "tsx scripts/replay-report.ts",
     "capture": "tsx scripts/capture-transcript.ts",
     "dist:mac": "npm run build && electron-builder --mac --arm64 --x64",
-    "dist:win": "npm run build && electron-builder --win --x64"
+    "dist:win": "npm run build && electron-builder --win --x64 --publish never"
   },
   "dependencies": {
     "better-sqlite3": "^13.2.0"
@@ -42,6 +42,7 @@
     "cross-env": "^10.1.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -100,7 +101,12 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "letsturnto-${version}-win-${arch}.${ext}"
+      "artifactName": "letsturnto-${version}-win-${arch}.${ext}",
+      "publish": {
+        "provider": "github",
+        "owner": "billyhdev",
+        "repo": "lets-turn-to"
+      }
     },
     "nsis": {
       "guid": "de69a557-0089-527f-8137-ec418d80400c",

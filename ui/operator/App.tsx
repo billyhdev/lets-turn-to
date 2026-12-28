@@ -121,7 +121,8 @@ export function App() {
       )}
       {state.updateVersion && !state.listening && (
         <div className="banner info">
-          Version {state.updateVersion} is available.
+          {state.updateReady ? `Version ${state.updateVersion} is ready. It installs when you quit the app, or now:` : `Version ${state.updateVersion} is available.`}
+          {state.updateReady && <button onClick={() => send({ type: 'installUpdate' })}>Restart and update</button>}
           <button onClick={() => void window.stv.openExternal('https://letsturnto.com/releases')}>See what’s new</button>
           <button onClick={() => send({ type: 'dismissUpdate' })}>Later</button>
         </div>

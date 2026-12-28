@@ -1,4 +1,4 @@
-// Checks GitHub for a newer release and tells the operator. It never downloads or installs anything.
+// Asks GitHub whether a newer release is out. autoUpdate.ts decides what to do about it.
 // Electron-free: the network is passed in.
 
 export const LATEST_RELEASE_URL = 'https://api.github.com/repos/billyhdev/lets-turn-to/releases/latest';

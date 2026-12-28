@@ -47,6 +47,8 @@ export type AppState = {
   listenProblem: string | null;
   /** A newer version that can be downloaded, such as "0.3.0". */
   updateVersion: string | null;
+  /** The new version is downloaded and can be installed from here. */
+  updateReady: boolean;
 };
 
 export const initialState = (): AppState => ({
@@ -65,6 +67,7 @@ export const initialState = (): AppState => ({
   outputDisplayMissing: false,
   listenProblem: null,
   updateVersion: null,
+  updateReady: false,
 });
 
 /** Messages from the windows to the main process. */
@@ -86,4 +89,5 @@ export type UiCommand =
   | { type: 'pages'; pages: number; pageStarts: number[] }
   | { type: 'level'; level: number }
   | { type: 'micFailed'; message: string }
-  | { type: 'dismissUpdate' };
+  | { type: 'dismissUpdate' }
+  | { type: 'installUpdate' };
