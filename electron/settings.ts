@@ -55,8 +55,10 @@ export type Settings = {
   schedule: ScheduleSlot[];
   scheduleEnabled: boolean; // off: the schedule never starts or stops listening
   openAtLogin: boolean;
-  /** Ask GitHub once a day whether a newer version is out. Nothing is downloaded or installed. */
+  /** Ask GitHub once a day whether a newer version is out. */
   checkForUpdates: boolean;
+  /** Windows: download a newer version, and install it when the app quits. */
+  installUpdates: boolean;
   overlayWindowType: 'default' | 'panel'; // spike variant for full-screen layering
   numerals: boolean;
   /** Let Deepgram use the audio to improve its models. Off by default: every connection sends mip_opt_out=true. */
@@ -113,6 +115,7 @@ export const defaultSettings = (): Settings => ({
   scheduleEnabled: false,
   openAtLogin: true,
   checkForUpdates: true,
+  installUpdates: true,
   overlayWindowType: 'default',
   numerals: false,
   shareAudioForTraining: false,

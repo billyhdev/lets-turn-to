@@ -46,6 +46,7 @@ export type Session = {
   overlay: () => BrowserWindow | null;
   rebuildOverlay: () => void;
   hideKeys: HideKeys;
+  installUpdate: () => void;
 };
 
 const SCHEDULE_CHECK_MS = 30_000;
@@ -202,6 +203,9 @@ export function wireIpc(s: Session): { stopListening: () => void } {
       }
       case 'dismissUpdate':
         controller.patch({ updateVersion: null });
+        break;
+      case 'installUpdate':
+        s.installUpdate();
         break;
     }
   });

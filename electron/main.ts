@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RemoteBibles, describeError } from './apibible/remote';
+import { AutoUpdate } from './autoUpdate';
 import { BACKGROUND_SCHEME, readBackground } from './background';
 import { CompositeBible } from './bible/composite';
 import { BibleStore } from './bible/store';
@@ -16,6 +17,7 @@ import { backgroundsDir, displayTranslationsFrom, getApiBibleKey, getApiKey, has
 import { wireIpc, type Session } from './ipc';
 import { UPDATE_CHECK_EVERY_MS, findUpdate } from './updates';
 import { UsageMeter } from './usage';
+import { windowsInstaller } from './windowsInstaller';
 
 const APP_NAME = "Let's Turn To";
 // The app was called Speech to Verse up to 0.2.0. Its settings folder, and the Mac keychain entry that
@@ -31,6 +33,7 @@ let tray: Tray | null = null;
 let controllerRef: Controller | null = null;
 let stopListening: () => void = () => {};
 let quitting = false;
+let beforeQuit: () => void = () => {};
 
 const API_BIBLE_LIST_VERSION = 2; // 1: only NIV, NLT, MSG and KLB. 2: every English and Korean version on the key
 const KEYS_AFTER_SHOW_MS = 1_000; // let the window draw first: the keychain prompt freezes it
@@ -244,8 +247,17 @@ function main(): void {
     for (const w of [operator, overlay]) if (w && !w.isDestroyed()) w.webContents.send('state', controller.state);
     updateTray();
     reportUsage();
+    updates.setListening(controller.state.listening);
     hideKeys.sync(!!controller.state.live && !controller.state.blanked);
   };
+  // A Mac app can only replace itself when it is signed with an Apple Developer ID, so Macs are only told.
+  const updates = new AutoUpdate({
+    find: () => findUpdate(app.getVersion(), (input, init) => fetch(input, init)),
+    settings: loadSettings,
+    installer: process.platform === 'win32' && app.isPackaged ? windowsInstaller((m) => console.warn(m)) : null,
+    onChange: (patch) => controller.patch(patch),
+  });
+  beforeQuit = () => updates.beforeQuit();
   // The clicker (by default) and the emergency shortcut hide the overlay instantly.
   const hideKeys = new HideKeys({
     shortcuts: globalShortcut,
@@ -299,6 +311,7 @@ function main(): void {
     overlay: () => overlay,
     rebuildOverlay,
     hideKeys,
+    installUpdate: () => updates.installNow(),
   };
 
   function rebuildOverlay(): void {
@@ -331,13 +344,8 @@ function main(): void {
   updateTray();
   stopListening = wireIpc(session).stopListening;
 
-  const checkForUpdate = async () => {
-    if (!loadSettings().checkForUpdates) return;
-    const updateVersion = await findUpdate(app.getVersion(), (input, init) => fetch(input, init));
-    if (updateVersion) controller.patch({ updateVersion });
-  };
-  setTimeout(() => void checkForUpdate(), UPDATE_FIRST_CHECK_MS);
-  setInterval(() => void checkForUpdate(), UPDATE_CHECK_EVERY_MS);
+  setTimeout(() => void updates.check(), UPDATE_FIRST_CHECK_MS);
+  setInterval(() => void updates.check(), UPDATE_CHECK_EVERY_MS);
 }
 
 function updateTray(): void {
@@ -370,7 +378,10 @@ if (app.requestSingleInstanceLock()) {
     if (controllerRef) showOperator();
   });
 } else app.quit();
-app.on('before-quit', () => (quitting = true));
+app.on('before-quit', () => {
+  quitting = true;
+  beforeQuit();
+});
 app.on('window-all-closed', () => {
   // Stay in the menu bar; the overlay window keeps the app alive.
 });

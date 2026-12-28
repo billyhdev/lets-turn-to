@@ -712,6 +712,8 @@ function PhraseList({ phrases, placeholder, onChange }: { phrases: string[]; pla
 
 // ------------------------------------------------------------------ Advanced
 
+const ON_WINDOWS = navigator.userAgent.includes('Windows');
+
 function AdvancedTab({ s, save }: { s: Loaded; save: Save }) {
   return (
     <div className="tabpanel">
@@ -724,7 +726,21 @@ function AdvancedTab({ s, save }: { s: Loaded; save: Save }) {
           <input type="checkbox" checked={s.checkForUpdates} onChange={(e) => void save({ checkForUpdates: e.target.checked })} />
           Tell me when a new version is available
         </label>
-        <p className="hint">Asks GitHub once a day. It never downloads or installs anything by itself.</p>
+        {ON_WINDOWS && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={s.checkForUpdates && s.installUpdates}
+              disabled={!s.checkForUpdates}
+              onChange={(e) => void save({ installUpdates: e.target.checked })}
+            />
+            Download new versions and install them when I quit the app
+          </label>
+        )}
+        <p className="hint">
+          Asks GitHub once a day.{' '}
+          {ON_WINDOWS ? 'Nothing is downloaded or installed while the app is listening.' : 'It never downloads or installs anything by itself.'}
+        </p>
       </section>
       <UsageSection s={s} save={save} />
       <ScheduleEditor s={s} save={save} />
