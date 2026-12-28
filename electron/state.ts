@@ -45,6 +45,8 @@ export type AppState = {
   outputDisplayMissing: boolean;
   /** Why the app can't hear the sermon, and what to do. Shown as a banner in the control window. */
   listenProblem: string | null;
+  /** Why Start listening had no Deepgram key to use: none is saved, or the saved one can't be opened. */
+  keyProblem: 'missing' | 'locked' | null;
   /** A newer version that can be downloaded, such as "0.3.0". */
   updateVersion: string | null;
 };
@@ -64,6 +66,7 @@ export const initialState = (): AppState => ({
   inputLevel: 0,
   outputDisplayMissing: false,
   listenProblem: null,
+  keyProblem: null,
   updateVersion: null,
 });
 
