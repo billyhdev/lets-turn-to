@@ -10,6 +10,11 @@ const SPOKEN_ALIASES: [string, number][] = [
   ['예레미야애가서', 25], ['에스겔서', 26], ['다니엘서', 27], ['호세아서', 28], ['요엘서', 29], ['아모스서', 30], ['오바댜서', 31],
   ['요나서', 32], ['미가서', 33], ['나훔서', 34], ['하박국서', 35], ['스바냐서', 36], ['학개서', 37], ['스가랴서', 38], ['말라기서', 39],
 ];
+/** Names said without their last syllable ("갈라디아 2장 3절"). Only straight before a chapter: some are places or people. */
+const SHORT_NAMES: [string, number][] = [
+  ['창세', 1], ['출애굽', 2], ['레위', 3], ['민수', 4], ['신명', 5], ['전도', 21], ['마태', 40], ['마가', 41], ['사도행', 44], ['로마', 45],
+  ['갈라디아', 48], ['에베소', 49], ['빌립보', 50], ['골로새', 51], ['디도', 56], ['빌레몬', 57], ['히브리', 58], ['야고보', 59],
+];
 /** The standard abbreviations, only with digits and a colon, as typed. */
 const ABBREVIATIONS: [string, number][] = [
   ['창', 1], ['출', 2], ['레', 3], ['민', 4], ['신', 5], ['수', 6], ['삿', 7], ['룻', 8], ['삼상', 9], ['삼하', 10], ['왕상', 11],
@@ -75,8 +80,8 @@ export const isOnlyABook = (n: Name): boolean => !n.abbrev && /(복음|서|기|�
 
 /** A first half that names a pair of books: without 전서/후서 or 상/하 nobody can tell which. */
 const HALF_NAMES = ['사무엘', '열왕기', '역대기', '역대', '고린도', '데살로니가', '디모데', '베드로'];
-/** Gospels said without 복음. They are also people, so the operator decides. */
-const SHORT_GOSPELS: [string, number][] = [['마태', 40], ['마가', 41], ['누가', 42], ['요한', 43]];
+/** Gospels said without 복음 that could mean something else (누가 is also "who", 요한 also his letters), so the operator decides. */
+const UNSURE_GOSPELS: [string, number][] = [['누가', 42], ['요한', 43]];
 
 function toJamo(s: string): number[] {
   const out: number[] = [];
@@ -104,35 +109,59 @@ function editDistance(a: number[], b: number[]): number {
 
 /** At most one sound in four may differ. */
 const MAX_MISHEARD = 0.25;
+/** Up to this much, the name is too far off to say which book it is, and too close to one to ignore. */
+const MAX_LIKE_A_BOOK = 0.3;
+/** A misheard name is as good as heard when it is long, nearly right, and nowhere near any other book. */
+const SURE = { syllables: 4, sounds: 2, share: 0.2, leadOverNext: 3 };
+/** English names in Latin letters, as the engine writes them when a Korean speaker uses one. */
+const ENGLISH_NAMES: [string, number][] = BOOKS.map((b): [string, number] => [b.name.toLowerCase().replace(/ /g, ''), b.id]).sort((a, b) => b[0].length - a[0].length);
 const LONGEST_NAME = Math.max(...NAMES.map((n) => n.text.length));
-const BENDABLE = NAMES.filter((n) => n.folded !== null).map((n) => ({ book: n.book, jamo: toJamo(n.text) }));
+const BENDABLE = NAMES.filter((n) => n.folded !== null).map((n) => ({ book: n.book, syllables: n.text.length, jamo: toJamo(n.text) }));
+
+const SHORTEST_WORD = 2;
+/** Without 아가, 애가 and 미가, which are one sound from 제가 and 내가 ("I"). */
+const SHORT_JAMO = NAMES.filter((n) => !n.abbrev && n.text.length === SHORTEST_WORD && !n.text.endsWith('가')).map((n) => toJamo(n.text));
+
+/** sure: false when the operator should decide. */
+export type HeardBook = { book: number; sure: boolean };
 
 /**
  * What the words just before an unnamed "3장 16절" say about its book: a misheard or shortened name (its book),
  * a name that fits more than one book ('unclear'), or nothing. Without this the verse would be looked up in
  * the book spoken before, which is the wrong one. wordStarts[k] is true where a word starts.
  */
-export function bookHeardBefore(s: string, wordStarts: boolean[], i: number): number | 'unclear' | null {
+export function bookHeardBefore(s: string, wordStarts: boolean[], i: number): HeardBook | 'unclear' | null {
   const text = s.slice(0, i);
   const endsWithWord = (w: string) => text.endsWith(w) && !!wordStarts[i - w.length];
-  if (HALF_NAMES.some(endsWithWord)) return 'unclear';
-  const gospel = SHORT_GOSPELS.find(([w]) => endsWithWord(w));
-  if (gospel) return gospel[1];
+  if (HALF_NAMES.some((w) => endsWithWord(w) || endsWithWord(`${w}서`))) return 'unclear';
+  const gospel = UNSURE_GOSPELS.find(([w]) => endsWithWord(w));
+  if (gospel) return { book: gospel[1], sure: false };
+  const short = SHORT_NAMES.find(([w]) => endsWithWord(w));
+  if (short) return { book: short[1], sure: true };
+  const english = ENGLISH_NAMES.find(([w]) => endsWithWord(w));
+  if (english) return { book: english[1], sure: true };
 
-  let best = Infinity;
-  let books = new Set<number>();
+  // The closest name of each book, over every word start it could begin at.
+  const closest = new Map<number, { sounds: number; share: number; syllables: number }>();
   for (let k = Math.max(0, i - LONGEST_NAME - 1); k <= i - MIN_SYLLABLES_TO_BEND; k++) {
     if (!wordStarts[k]) continue;
     const heard = toJamo(s.slice(k, i));
     for (const n of BENDABLE) {
-      const d = editDistance(heard, n.jamo);
-      if (d > n.jamo.length * MAX_MISHEARD || d > best) continue;
-      if (d < best) books = new Set();
-      best = d;
-      books.add(n.book);
+      const sounds = editDistance(heard, n.jamo);
+      if (sounds < (closest.get(n.book)?.sounds ?? Infinity)) closest.set(n.book, { sounds, share: sounds / n.jamo.length, syllables: n.syllables });
     }
   }
-  if (books.size === 1) return [...books][0]!;
-  if (books.size > 1 || /(복음|전서|후서|계시록)$/.test(text)) return 'unclear';
-  return null;
+  const [first, second] = [...closest].map(([book, c]) => ({ book, ...c })).sort((a, b) => a.sounds - b.sounds);
+  if (first && first.share <= MAX_MISHEARD) {
+    const lead = (second?.sounds ?? Infinity) - first.sounds;
+    if (lead === 0) return 'unclear';
+    const sure = first.syllables >= SURE.syllables && first.sounds <= SURE.sounds && first.share <= SURE.share && lead >= SURE.leadOverNext;
+    return { book: first.book, sure };
+  }
+  // A two-syllable name is too short to guess at, but one sound off is enough to doubt the last book.
+  const lastWord = wordStarts.lastIndexOf(true, i - 1);
+  if (i - lastWord <= SHORTEST_WORD && SHORT_JAMO.some((n) => editDistance(toJamo(s.slice(lastWord, i)), n) <= 1)) return 'unclear';
+  if ([...closest.values()].some((c) => c.syllables >= SURE.syllables && c.share <= MAX_LIKE_A_BOOK)) return 'unclear';
+  // An English name, in letters or in Hangul ("걸레이션스"), and names ending like a book.
+  return /([a-z]{3}|[가-힣]{2}[스즈]|복음|전서|후서|계시록)$/.test(text) ? 'unclear' : null;
 }

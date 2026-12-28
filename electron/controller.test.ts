@@ -579,6 +579,17 @@ describe('Korean speech', () => {
     expect(live()).toBe('Romans 8:29');
   });
 
+  it.each(['갈라디아서 2장 3절', '갈라디아 2장 3절', '갈라티아서 2장 3절', 'Galatians 2장 3절'])('switches from Genesis on "%s"', (text) => {
+    say('창세기 1장 1절', { stream: 'ko' });
+    expect(live()).toBe('Genesis 1:1');
+    audioMs += 60_000;
+    clock.advance(60_000);
+    say(text, { stream: 'ko' });
+    expect(live()).toBe('Galatians 2:3');
+    say('4절', { stream: 'ko' });
+    expect(live()).toBe('Galatians 2:4');
+  });
+
   it('takes the book, the chapter and the verse one at a time', () => {
     for (const text of ['요한복음 3장 16절', '로마서를 펴 주시기 바랍니다', '8장', '28절']) {
       say(text, { stream: 'ko' });

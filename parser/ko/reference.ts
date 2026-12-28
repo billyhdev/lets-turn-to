@@ -9,7 +9,7 @@
 import { SINGLE_CHAPTER_BOOKS } from '../shared/books';
 import { DEFAULT_COMMANDS, compactKorean, isKorean } from '../shared/commands';
 import type { Confidence, Counts, Intent, ParserContext, Token, TranscriptWindow, VerseRef } from '../shared/types';
-import { type Name, bookHeardBefore, foldVowels, isOnlyABook, nameAt } from './names';
+import { type HeardBook, type Name, bookHeardBefore, foldVowels, isOnlyABook, nameAt } from './names';
 
 const PSALMS = 19;
 const SINO = '영일이삼사오육륙칠팔구십백';
@@ -45,7 +45,7 @@ function compact(window: TranscriptWindow): Scan {
   for (const t of window) {
     // "3,4절" is two numbers, so the part after the comma counts as a new word.
     for (const part of t.text.split(',')) {
-      const text = part.replace(/[\s.!?·'"“”‘’()]/g, '');
+      const text = part.replace(/[\s.!?·'"“”‘’()]/g, '').toLowerCase();
       for (let k = 0; k < text.length; k++) {
         s += text[k];
         at.push(t);
@@ -195,7 +195,7 @@ const valid = (ref: VerseRef, bible: Counts) =>
 type ChapterVerse = { chapter: number; psalm: boolean; verse: Verses | null; stop: number };
 
 /** Chapter and verse after a book name (or alone, in context). */
-function readChapterVerse(sc: Scan, i: number, typedOnly: boolean): ChapterVerse | null {
+function readChapterVerse(sc: Scan, i: number, typedOnly: boolean, afterBook = false): ChapterVerse | null {
   const ch = readNum(sc, i);
   if (!ch) return null;
   if (typedOnly && !ch.digits) return null;
@@ -213,7 +213,13 @@ function readChapterVerse(sc: Scan, i: number, typedOnly: boolean): ChapterVerse
   const unit = startsWith(sc.s, j, ['장', '편']);
   if (!unit) return null;
   j += unit.length;
-  const verse = readVerses(sc, skip(sc.s, j, AFTER_CHAPTER));
+  const at = skip(sc.s, j, AFTER_CHAPTER);
+  let verse = readVerses(sc, at);
+  if (!verse && afterBook) {
+    // "갈라디아서 2장 3" and a pause: the 절 was swallowed.
+    const v = readNum(sc, at);
+    if (v?.digits && v.end >= sc.s.length && sc.closed[v.end - 1]) verse = { start: v.value, end: null, stop: v.end, wait: false };
+  }
   // No verse: "3장" alone, or "3장 16" still being spoken (no 절 yet).
   return { chapter: ch.value, psalm: unit === '편', verse, stop: verse?.stop ?? j };
 }
@@ -340,7 +346,7 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
     const name = nameAt(s, sc.folded, i, sc.first[i]!);
     if (name) {
       const after = i + name.text.length;
-      const cv = readChapterVerse(sc, name.abbrev ? after : skip(s, after, AFTER_BOOK), name.abbrev);
+      const cv = readChapterVerse(sc, name.abbrev ? after : skip(s, after, AFTER_BOOK), name.abbrev, true);
       if (cv) {
         if (cv.verse?.wait) break; // "16절부터" and still talking: wait for the end of the range
         if (cv.verse) toReference(refOf(name.book, cv.chapter, cv.verse), 'high', i, cv.stop);
@@ -351,10 +357,11 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
         continue;
       }
       if (!name.abbrev) {
+        // A number that makes no chapter ("갈라디아서 2정 3절") still belongs to this book, not to the last one.
         const sure = isOnlyABook(name);
         const last = skip(s, after, LAST_WORDS);
         const pausedAfter = sure && last >= s.length && sc.closed[last - 1]!;
-        if (pausedAfter || skip(s, after, sure ? TURNS_TO_BOOK : TURNS_TO_NAME) > after) {
+        if (pausedAfter || skip(s, after, sure ? TURNS_TO_BOOK : TURNS_TO_NAME) > after || (sure && readNum(sc, skip(s, after, AFTER_BOOK))?.digits)) {
           toBook(name.book, i, after);
           mentioned = null;
           hymn = false;
@@ -386,13 +393,15 @@ export function parse(window: TranscriptWindow, ctx: ParserContext, bible: Count
         continue;
       }
       const heard = bookHeardBefore(s, sc.first, i);
-      const other = heard ?? mentioned?.book ?? (cv.psalm && cur.book !== PSALMS ? PSALMS : null);
+      const guess = (book: number | undefined): HeardBook | null => (book === undefined ? null : { book, sure: false });
+      const other = heard ?? guess(mentioned?.book) ?? guess(cv.psalm && cur.book !== PSALMS ? PSALMS : undefined);
       if (other === 'unclear') {
         // A book was named, but not one we can tell: its verses must not be looked up in the last book.
         toBook(null, i, cv.stop);
-      } else if (other !== null && other !== cur.book) {
-        if (cv.verse) toReference(refOf(other, cv.chapter, cv.verse), 'low', i, cv.stop);
-        else toChapter(other, cv.chapter, 'low', i, cv.stop);
+      } else if (other !== null && other.book !== cur.book) {
+        const confidence = other.sure ? 'high' : 'low';
+        if (cv.verse) toReference(refOf(other.book, cv.chapter, cv.verse), confidence, i, cv.stop);
+        else toChapter(other.book, cv.chapter, confidence, i, cv.stop);
       } else if (cur.book !== null && !meansThis(sc, i)) {
         if (cv.verse) toVerse(refOf(cur.book, cv.chapter, cv.verse), i, cv.stop);
         else if (cv.chapter !== cur.chapter && !SHEETS.test(s.slice(0, i))) {

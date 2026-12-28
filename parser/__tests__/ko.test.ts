@@ -188,6 +188,52 @@ describe('turning to another Korean book', () => {
   });
 });
 
+describe('a full reference in another Korean book', () => {
+  const genesis = { book: 1, chapter: 1, lastVerse: 1 };
+
+  it.each([
+    '갈라디아서 2장 3절',
+    '갈라디아서 이장 삼절',
+    // without the last syllable, or misheard by a sound or two
+    '갈라디아 2장 3절',
+    '갈라디아 이 장 삼 절',
+    '갈라디아스 2장 3절',
+    '갈라티아서 2장 3절',
+    '칼라디아서 2장 3절',
+    '가라디아서 2장 3절',
+    // the English name
+    'Galatians 2장 3절',
+    // the 절 swallowed before a pause
+    '갈라디아서 2장 3',
+  ])('%s', (text) => {
+    expect(heard(text, genesis).at(-1)).toBe('Galatians 2:3');
+  });
+
+  it.each([
+    ['마태 5장 3절', ['Matthew 5:3']],
+    ['로마 8장 28절', ['Romans 8:28']],
+    ['1 Corinthians 13장 4절', ['1 Corinthians 13:4']],
+    // too short, or too near another book, to be sure
+    ['로마소 8장 28절', ['Romans 8:28?']],
+    ['고린도 저서 13장 4절', ['1 Corinthians 13:4?']],
+    ['고린도서 13장 4절', ['unknown book']],
+    // a book, but not one we can tell
+    ['걸레이션스 2장 3절', ['unknown book']],
+    ['욕기 2장 3절', ['unknown book']],
+    // the chapter was misheard: verse 3 is not in Genesis 1
+    ['갈라디아서 2정 3절', ['Galatians']],
+  ])('%s, while in Genesis 1', (text, want) => {
+    expect(heard(text, genesis)).toEqual(want);
+  });
+
+  it.each(['그래서', '제가', '아까', '여기', '예수님은', '계속해서', '하나님 안에서', '다시 돌아가서', '말씀을 따라가서', '사도 바울은'])(
+    'still reads "%s 2장 3절" in the same book',
+    (words) => {
+      expect(heard(`${words} 2장 3절`, genesis)).toEqual(['Genesis 2:3']);
+    },
+  );
+});
+
 describe('Korean book names', () => {
   const DIGITS = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
   const spell = (n: number): string => {
